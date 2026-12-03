@@ -1515,7 +1515,15 @@
       "runYear": "El año de la partida debe estar entre 1970 y, como mucho, el año que viene."
     },
     "invalidDiaryDate": "La fecha debe estar entre 1970 y mañana.",
-    "duplicateDiaryGame": "Ese juego ya está en el día."
+    "duplicateDiaryGame": "Ese juego ya está en el día.",
+    "parentGame": {
+      "generic": "No se puede usar ese juego como juego base.",
+      "PARENT_NOT_CONFIRMED": "El juego base tiene que estar en tu biblioteca, no pendiente de revisar.",
+      "PARENT_IS_SELF": "Un juego no puede ser DLC de sí mismo.",
+      "PARENT_IS_DLC": "Ese juego ya es un DLC: elige su juego base.",
+      "GAME_HAS_DLCS": "Este juego tiene DLC, así que no puede ser un DLC.",
+      "DLC_NOT_CONFIRMED": "Solo los juegos de tu biblioteca pueden ser DLC."
+    }
   },
   "diary": {
     "title": "Diario",

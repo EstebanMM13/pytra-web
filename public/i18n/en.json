@@ -1515,7 +1515,15 @@
       "runYear": "The run year must be between 1970 and next year at the latest."
     },
     "invalidDiaryDate": "The date must be between 1970 and tomorrow.",
-    "duplicateDiaryGame": "That game is already in the day."
+    "duplicateDiaryGame": "That game is already in the day.",
+    "parentGame": {
+      "generic": "That game can't be used as the base game.",
+      "PARENT_NOT_CONFIRMED": "The base game must be in your library, not pending review.",
+      "PARENT_IS_SELF": "A game can't be a DLC of itself.",
+      "PARENT_IS_DLC": "That game is already a DLC: pick its base game.",
+      "GAME_HAS_DLCS": "This game has DLCs, so it can't be a DLC.",
+      "DLC_NOT_CONFIRMED": "Only games in your library can be DLCs."
+    }
   },
   "diary": {
     "title": "Diary",

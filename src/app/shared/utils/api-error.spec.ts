@@ -40,6 +40,14 @@ describe('describeApiError', () => {
     });
   });
 
+  it('explains why the chosen base game of a DLC was refused', () => {
+    const parent = (rule: string) =>
+      httpError(400, { message: 'INVALID_PARENT_GAME', fieldErrors: { parentGameId: rule } });
+    expect(describeApiError(parent('PARENT_IS_DLC'), fallback)).toEqual({ key: 'errors.parentGame.PARENT_IS_DLC' });
+    expect(describeApiError(parent('GAME_HAS_DLCS'), fallback)).toEqual({ key: 'errors.parentGame.GAME_HAS_DLCS' });
+    expect(describeApiError(parent('SOMETHING_NEW'), fallback)).toEqual({ key: 'errors.parentGame.generic' });
+  });
+
   it('explains run date and year validation errors', () => {
     const dates = (field: string) => httpError(400, { message: 'Validation failed', fieldErrors: { [field]: 'x' } });
     expect(describeApiError(dates('startDate'), fallback)).toEqual({ key: 'errors.fields.runDates' });

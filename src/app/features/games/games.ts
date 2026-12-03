@@ -44,6 +44,7 @@ import {
   dlcCount,
   dlcIndex,
   libraryCards,
+  withDlcHours,
   PENDING_BANNER_KEYS,
   pendingSource,
   LIBRARY_VIEW_KEY,
@@ -273,8 +274,8 @@ export class Games {
   protected readonly libraryGames = computed(() => (this.allGames() ?? []).filter(isLibraryGame));
   /** DLCs of each base game: shown as a mark on the base game's card and matched by the search. */
   private readonly dlcs = computed(() => dlcIndex(this.libraryGames()));
-  /** Games with their own card: every library game but the DLCs (they live inside their base game). */
-  protected readonly cardGames = computed(() => libraryCards(this.libraryGames()));
+  /** Games with their own card: every library game but the DLCs (they live inside their base game), whose hours add up on it. */
+  protected readonly cardGames = computed(() => withDlcHours(libraryCards(this.libraryGames()), this.dlcs()));
   protected readonly dlcCount = (game: Game): number => dlcCount(game, this.dlcs());
   /** Games imported by Steam or PSN still waiting for review (not part of the library yet). */
   private readonly pendingGames = computed(() => (this.allGames() ?? []).filter((g) => !isLibraryGame(g)));

@@ -1,5 +1,6 @@
 import { Game } from '../../core/models/game.model';
 import {
+  withDlcHours,
   countByStatus,
   filterGames,
   orderLibraryResults,
@@ -626,5 +627,22 @@ describe('DLCs in the library', () => {
 
     const query = { text: 'echoes', status: 'ALL' as const, sort: 'name' as const };
     expect(filterGames(libraryCards(library), query, null, index).map((g) => g.id)).toEqual([10]);
+  });
+});
+
+describe('withDlcHours', () => {
+  it("adds each DLC's hours to its base game's card hours", () => {
+    const base = game({ id: 1, name: 'Outer Wilds', totalHours: 20 });
+    const dlc = game({ id: 2, name: 'Echoes of the Eye', totalHours: 8.5, parentGameId: 1 });
+    const solo = game({ id: 3, name: 'Hades', totalHours: 40 });
+    const unplayedBase = game({ id: 4, name: 'Hollow Knight: Silksong', totalHours: null });
+    const unplayedDlc = game({ id: 5, name: 'Sea of Sorrow', totalHours: null, parentGameId: 4 });
+
+    const cards = withDlcHours([base, solo, unplayedBase], dlcIndex([base, dlc, solo, unplayedBase, unplayedDlc]));
+
+    expect(cards.map((g) => g.totalHours)).toEqual([28.5, 40, null]);
+    // A standalone game keeps its object: nothing to add.
+    expect(cards[1]).toBe(solo);
+    expect(base.totalHours).toBe(20);
   });
 });

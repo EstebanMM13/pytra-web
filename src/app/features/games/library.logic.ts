@@ -109,6 +109,17 @@ export function dlcCount(game: Game, index: DlcIndex): number {
 }
 
 /**
+ * Card copies of `games` whose hours include their DLCs' hours (the DLCs have no card of their own).
+ * Games without DLC hours are returned as they are.
+ */
+export function withDlcHours(games: readonly Game[], index: DlcIndex): Game[] {
+  return games.map((game) => {
+    const dlcHours = (index.get(game.id) ?? []).reduce((sum, dlc) => sum + (dlc.totalHours ?? 0), 0);
+    return dlcHours > 0 ? { ...game, totalHours: (game.totalHours ?? 0) + dlcHours } : game;
+  });
+}
+
+/**
  * Games that get their own library card: every game but the DLCs, which live inside their base game.
  * A DLC whose base game is not in the list keeps its card, so it never disappears.
  */

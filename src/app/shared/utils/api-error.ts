@@ -28,6 +28,9 @@ const MESSAGE_KEYS: Record<string, string> = {
   INVALID_DIARY_RUN: 'diary.editor.runRequiredToast',
 };
 
+/** Rules the API names when it refuses a DLC's base game (fieldErrors.parentGameId of INVALID_PARENT_GAME). */
+const PARENT_GAME_RULES = new Set(['PARENT_NOT_CONFIRMED', 'PARENT_IS_SELF', 'PARENT_IS_DLC', 'GAME_HAS_DLCS', 'DLC_NOT_CONFIRMED']);
+
 /** Request fields whose validation error has a full translated sentence. */
 const FIELD_KEYS: Record<string, string> = {
   name: 'errors.fields.name',
@@ -65,6 +68,10 @@ export function describeApiError(err: unknown, fallbackKey: string): ApiErrorMes
   }
   if (err.status === 0) {
     return { key: 'errors.network' };
+  }
+  if (err.status === 400 && message === 'INVALID_PARENT_GAME') {
+    const rule = (body?.fieldErrors as Record<string, unknown> | undefined)?.['parentGameId'];
+    return { key: typeof rule === 'string' && PARENT_GAME_RULES.has(rule) ? `errors.parentGame.${rule}` : 'errors.parentGame.generic' };
   }
   const known = own(MESSAGE_KEYS, message);
   if (known) {
