@@ -38,7 +38,7 @@ import { OnlinePlaytimeCard } from './online-playtime-card';
 import { OnlinePlaytimeStore } from './online-playtime.store';
 import { CategoryBadge, UpcomingBadge } from '../../../shared/ui/game-badges';
 import { figureFontSize } from '../../../shared/ui/stat-card';
-import { gameRating, isUpcoming } from '../library.logic';
+import { dlcIndex, gameRating, isDlc, isUpcoming } from '../library.logic';
 
 /** Newest run first: end date, else start date, else stored year; ties by id. */
 function byRecencyDesc(a: Experience, b: Experience): number {
@@ -174,6 +174,8 @@ export class GameDetail {
   readonly experiences = signal<Experience[] | null>(null);
   readonly onlinePlaytime = this.online.onlinePlaytime;
   readonly sagaGames = signal<Game[]>([]);
+  /** DLCs of this game (when it is a base game), in release order. */
+  readonly dlcGames = signal<Game[]>([]);
   readonly loadError = signal(false);
   readonly editing = signal(false);
   /** The hero cover is open in the fullscreen viewer. */
@@ -210,6 +212,12 @@ export class GameDetail {
       fullCompletion: runs.some((r) => r.fullCompletion) || !!this.onlinePlaytime()?.fullCompletion,
     };
   });
+
+  /** Hours of the DLCs (their runs and online time), added to a base game's total. */
+  protected readonly dlcHours = computed(() => this.dlcGames().reduce((sum, d) => sum + (d.totalHours ?? 0), 0));
+
+  /** Hours card figure: the game's own hours plus, on a base game, its DLCs' hours. */
+  protected readonly hoursFigure = computed(() => this.stats().totalHours + this.dlcHours());
 
   /**
    * Any run or the online playtime earned the platinum (or the API says the game has one): the
@@ -343,6 +351,7 @@ export class GameDetail {
     this.game.set(null);
     this.experiences.set(null);
     this.sagaGames.set([]);
+    this.dlcGames.set([]);
     this.loadError.set(false);
     this.editing.set(false);
     this.coverOpen.set(false);
@@ -359,6 +368,7 @@ export class GameDetail {
       this.game.set(seeded);
       this.online.load(seeded);
       this.loadSaga(seeded);
+      this.loadDlcs(seeded);
     }
 
     // Every handler checks the id: a late answer for the previous game must not overwrite this one,
@@ -373,6 +383,7 @@ export class GameDetail {
         // After a seed, only reload what the fresh game changes (the online card keeps its edits).
         if (!previous || previous.category !== game.category) this.online.load(game);
         if (!previous || previous.sagaId !== game.sagaId) this.loadSaga(game);
+        if (!previous || previous.parentGameId !== game.parentGameId) this.loadDlcs(game);
       },
       error: (error: unknown) => {
         if (stale()) return;
@@ -405,7 +416,27 @@ export class GameDetail {
     });
   }
 
-  /** Sibling games come from the user's game list (the saga endpoints only return names). */
+  /** DLCs come from the user's game list too: the games whose base game is this one. A DLC has none. */
+  private loadDlcs(game: Game): void {
+    if (isDlc(game)) {
+      this.dlcGames.set([]);
+      return;
+    }
+    const id = game.id;
+    this.gameService.findAll().subscribe({
+      next: (games) => {
+        if (id === this.gameId() && !isDlc(this.game() ?? game)) {
+          this.dlcGames.set(dlcIndex(games).get(id) ?? []);
+        }
+      },
+      error: () => {},
+    });
+  }
+
+  /**
+   * Sibling games come from the user's game list (the saga endpoints only return names). DLCs are
+   * part of their base game, not saga games of their own.
+   */
   private loadSaga(game: Game): void {
     if (game.sagaId === null) {
       return;
@@ -414,7 +445,7 @@ export class GameDetail {
     this.gameService.findAll().subscribe({
       next: (games) => {
         if (id === this.gameId() && this.game()?.sagaId === game.sagaId) {
-          this.sagaGames.set(games.filter((g) => g.sagaId === game.sagaId).sort(byRelease));
+          this.sagaGames.set(games.filter((g) => g.sagaId === game.sagaId && !isDlc(g)).sort(byRelease));
         }
       },
       error: () => {},
@@ -445,7 +476,8 @@ export class GameDetail {
 
   protected onGameSaved(game: Game): void {
     this.online.localWrites++;
-    const sagaChanged = game.sagaId !== this.game()?.sagaId;
+    // Becoming (or no longer being) a DLC also changes whether the game is listed in its saga.
+    const sagaChanged = game.sagaId !== this.game()?.sagaId || isDlc(game) !== isDlc(this.game() ?? game);
     this.game.set(game);
     this.editing.set(false);
     if (sagaChanged) {
@@ -455,6 +487,7 @@ export class GameDetail {
       this.sagaGames.update((list) => list.map((g) => (g.id === game.id ? game : g)).sort(byRelease));
     }
     this.online.load(game);
+    this.loadDlcs(game);
   }
 
   protected onGameDeleted(): void {

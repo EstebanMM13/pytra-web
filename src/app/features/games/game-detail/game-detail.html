@@ -77,8 +77,18 @@
         <div class="flex min-w-0 flex-1 flex-col" [class.cover-legible]="!!g.coverImageUrl">
           <div class="flex items-start justify-between gap-4">
             <div class="min-w-0">
-              <!-- The saga line always takes its room, so the title sits at the same height with or without one -->
-              @if (g.sagaId !== null && g.sagaName) {
+              <!-- The saga line always takes its room, so the title sits at the same height with or without one.
+                   A DLC uses it to link back to its base game. -->
+              @if (g.parentGameId != null && g.parentGameName) {
+                <a
+                  [routerLink]="['/games', g.parentGameId]"
+                  data-parent-link
+                  class="tap-area mb-1 flex h-5 w-fit max-w-full items-center gap-1.5 rounded-md text-label font-medium text-brand-light hover:underline md:mb-2 md:h-6 md:text-sm"
+                >
+                  <svg [lucideIcon]="icons.library" [size]="14" class="shrink-0" aria-hidden="true"></svg>
+                  <span class="truncate">{{ 'game.dlc.of' | translate: { name: g.parentGameName } }}</span>
+                </a>
+              } @else if (g.sagaId !== null && g.sagaName) {
                 <a
                   [routerLink]="['/sagas', g.sagaId]"
                   data-saga-line
@@ -268,9 +278,9 @@
               <div class="mt-2 flex min-h-[var(--fig-max)] items-center gap-4">
                 <p
                   class="shrink-0 leading-none font-bold tracking-[-0.03em] whitespace-nowrap"
-                  [style.font-size]="figureSize(s.totalHours | hours, hoursLegendPx)"
+                  [style.font-size]="figureSize(hoursFigure() | hours, hoursLegendPx)"
                 >
-                  <span data-figure>{{ s.totalHours | hours }}</span>
+                  <span data-figure>{{ hoursFigure() | hours }}</span>
                 </p>
                 <!-- Bar + legend: 4 px bar, 4 px gap and two 14 px lines, the height of the 36 px figure -->
                 <div class="ml-auto min-w-0 max-w-52 flex-1" data-hours-breakdown>
@@ -295,9 +305,21 @@
             } @else {
               <p
                 class="mt-2 min-h-[var(--fig-max)] content-center leading-none font-bold tracking-[-0.03em] whitespace-nowrap"
-                [style.font-size]="figureSize(s.totalHours | hours)"
+                [style.font-size]="figureSize(hoursFigure() | hours)"
               >
-                <span data-figure>{{ s.totalHours | hours }}</span>
+                <span data-figure>{{ hoursFigure() | hours }}</span>
+              </p>
+            }
+            @if (dlcGames().length) {
+              <!-- Base game with DLCs: the figure is the total, split into the game's own hours and the DLCs' -->
+              <p class="mt-1.5 flex flex-wrap gap-x-1.5 text-caption leading-[14px] text-muted" data-dlc-hours>
+                <span class="whitespace-nowrap"
+                  >{{ 'game.dlc.baseGame' | translate }} <span class="font-mono text-text-2">{{ s.totalHours | hours }}</span></span
+                >
+                <span aria-hidden="true">·</span>
+                <span class="whitespace-nowrap"
+                  >{{ 'game.dlc.title' | translate }} <span class="font-mono text-text-2">{{ dlcHours() | hours }}</span></span
+                >
               </p>
             }
           </div>
@@ -475,6 +497,36 @@
           }
         </div>
       </section>
+
+        <!-- DLCs of a base game: each keeps its own page, cover, runs and rating -->
+        @if (dlcGames().length) {
+          <section class="md:rounded-[14px] md:border md:border-card-border md:card-glass md:p-[22px]" data-dlc-section>
+            <app-section-header collapseKey="game.dlc" class="mb-3 md:mb-4" [label]="'game.dlc.title' | translate" />
+            <ul class="flex flex-col gap-2.5">
+              @for (dlc of dlcGames(); track dlc.id) {
+                <li>
+                  <a
+                    [routerLink]="['/games', dlc.id]"
+                    class="hover-lift flex items-center gap-3 rounded-[10px] border border-card-border bg-surface p-2.5 md:card-glass"
+                  >
+                    <app-game-cover decorative size="sm" [url]="dlc.coverImageUrl" [name]="dlc.name" />
+                    <div class="min-w-0 flex-1">
+                      <p class="text-body font-medium wrap-break-word" [title]="dlc.name">{{ dlc.name }}</p>
+                      <p class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
+                        @if (dlc.lastExperienceStatus; as status) {
+                          <app-status-pill [status]="status" />
+                        } @else {
+                          <span>{{ 'game.notPlayed' | translate }}</span>
+                        }
+                      </p>
+                    </div>
+                    <span class="shrink-0 font-mono text-sm text-text-2">{{ dlc.totalHours | hours }}</span>
+                  </a>
+                </li>
+              }
+            </ul>
+          </section>
+        }
 
         <!-- Online data (ONLINE / HYBRID games): hours, rating, platforms, platinum / 100% -->
         @if (g.category && g.category !== 'SINGLEPLAYER') {

@@ -2,7 +2,7 @@ import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { NavigationEnd, Router, provideRouter, withViewTransitions } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { provideTranslateService } from '@ngx-translate/core';
+import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Subject, of, throwError } from 'rxjs';
 import { PlayFacts } from '../../core/models/stats.model';
@@ -690,5 +690,56 @@ describe('Games library order', () => {
   it('shows every result in the grid', async () => {
     const { listed } = await setup([online, ...many]);
     expect(listed().length).toBe(13);
+  });
+});
+
+describe('Games library DLCs', () => {
+  const base: Game = { ...game(1, [], 'Mobius'), name: 'Outer Wilds', lastExperienceStatus: 'COMPLETADO', experienceCount: 1 };
+  const dlc: Game = { ...game(2, [], 'Mobius'), name: 'Echoes of the Eye', parentGameId: 1, parentGameName: 'Outer Wilds', experienceCount: 1 };
+  const plain: Game = { ...game(3, [], 'Team Cherry'), name: 'Hollow Knight' };
+
+  afterEach(() => localStorage.clear());
+
+  async function setup(view: 'grid' | 'list', { wide = false, url = '/games' } = {}) {
+    localStorage.setItem('pytra_library_view', view);
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([{ path: 'games', component: Games }]),
+        provideTranslateService(),
+        { provide: GameService, useValue: { findAll: () => of([base, dlc, plain]) } },
+        { provide: CollapseStateService, useValue: { atLeast: () => signal(wide) } },
+        ...NO_PENDING,
+      ],
+    });
+    TestBed.overrideComponent(Games, { remove: { imports: [Navbar] }, add: { imports: [NavbarStub] } });
+    const harness = await RouterTestingHarness.create(url);
+    const el = harness.routeNativeElement!;
+    const listed = () => [...new Set([...el.querySelectorAll('a[href^="/games/"]')].map((a) => a.getAttribute('href')))];
+    const badge = (id: number) => el.querySelector(`a[href="/games/${id}"] app-dlc-badge`);
+    return { harness, el, listed, badge };
+  }
+
+  it('lists no DLC card and marks the base game card with its DLC count, in every layout', async () => {
+    for (const [view, wide] of [['grid', false], ['list', false], ['list', true]] as const) {
+      const { listed, badge } = await setup(view, { wide });
+      expect(listed().sort()).toEqual(['/games/1', '/games/3']);
+      expect(badge(1)?.textContent).toContain('library.dlcCount');
+      expect(badge(3)).toBeNull();
+      TestBed.resetTestingModule();
+    }
+  });
+
+  it("finds the base game when searching a DLC's name", async () => {
+    const { listed } = await setup('grid', { url: '/games?q=echoes' });
+    expect(listed()).toEqual(['/games/1']);
+  });
+
+  it('counts base games only in the header, while the runs still include DLC runs', async () => {
+    const { el, harness } = await setup('grid');
+    const translate = TestBed.inject(TranslateService);
+    translate.setTranslation('xx', { common: { games: '{{count}} games' }, library: { runsCount: '{{count}} runs' } });
+    translate.use('xx');
+    harness.detectChanges();
+    expect(el.querySelector('h1')?.parentElement?.textContent).toContain('2 games · 2 runs');
   });
 });

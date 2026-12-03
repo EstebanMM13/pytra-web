@@ -910,7 +910,12 @@
       "genrePlaceholder": "Buscar o crear géneros…",
       "createGenre": "Crear género «{{name}}»",
       "coverNotPortrait": "Esta portada no es vertical",
-      "coverFindPortrait": "Buscar una oficial"
+      "coverFindPortrait": "Buscar una oficial",
+      "parentGame": "Es un DLC de…",
+      "noParentGame": "No es un DLC",
+      "parentGamePlaceholder": "Buscar el juego base…",
+      "parentGameHint": "Opcional. El DLC conserva su propia ficha y sus horas cuentan en el juego base.",
+      "hasDlcs": "Este juego tiene DLC, así que no puede ser un DLC de otro juego."
     },
     "createTitle": "Añadir juego",
     "saveCreate": "Añadir juego",
@@ -940,6 +945,11 @@
       }
     },
     "upcoming": "Próximamente",
+    "dlc": {
+      "title": "DLC",
+      "of": "DLC de {{name}}",
+      "baseGame": "Juego base"
+    },
     "onlineNoRuns": "Este juego es solo online: sus horas se registran como tiempo online, no como partidas.",
     "allGenres": "Ver los {{count}} géneros",
     "showLessGenres": "Ver menos",
@@ -1116,6 +1126,7 @@
     "online": "Online",
     "noRuns": "Sin partidas",
     "backlog": "Pendiente",
+    "dlcCount": "+{{count}} DLC",
     "showing": "Mostrando {{shown}} de {{total}}",
     "runsCount": "{{count}} partidas",
     "runsCount_one": "{{count}} partida",

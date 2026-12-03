@@ -23,7 +23,7 @@ import { GameCover } from '../../shared/ui/game-cover';
 import { Pagination } from '../../shared/ui/pagination';
 import { Skeleton } from '../../shared/ui/skeleton';
 import { StatusPill } from '../../shared/ui/status-pill';
-import { CategoryBadge, UpcomingBadge } from '../../shared/ui/game-badges';
+import { CategoryBadge, DlcBadge, UpcomingBadge } from '../../shared/ui/game-badges';
 import { todayIso } from '../../shared/utils/run-dates';
 import { markCoverTransition, posterTransitionName } from '../../shared/utils/cover-transition';
 import { GameEditDialog } from './game-edit-dialog/game-edit-dialog';
@@ -41,6 +41,9 @@ import {
   countByStatus,
   filterGames,
   isLibraryGame,
+  dlcCount,
+  dlcIndex,
+  libraryCards,
   PENDING_BANNER_KEYS,
   pendingSource,
   LIBRARY_VIEW_KEY,
@@ -138,6 +141,7 @@ const STATS_FILTER_PARAMS: Params = { year: null, decade: null, released: null, 
     StatusPill,
     CategoryBadge,
     UpcomingBadge,
+    DlcBadge,
     GameEditDialog,
     LibraryFilters,
     LibraryStatusPicker,
@@ -265,7 +269,13 @@ export class Games {
       publishers: pruneNames(query.publishers, this.publishers()),
     };
   });
+  /** Confirmed games, DLCs included (filter options and run count). */
   protected readonly libraryGames = computed(() => (this.allGames() ?? []).filter(isLibraryGame));
+  /** DLCs of each base game: shown as a mark on the base game's card and matched by the search. */
+  private readonly dlcs = computed(() => dlcIndex(this.libraryGames()));
+  /** Games with their own card: every library game but the DLCs (they live inside their base game). */
+  protected readonly cardGames = computed(() => libraryCards(this.libraryGames()));
+  protected readonly dlcCount = (game: Game): number => dlcCount(game, this.dlcs());
   /** Games imported by Steam or PSN still waiting for review (not part of the library yet). */
   private readonly pendingGames = computed(() => (this.allGames() ?? []).filter((g) => !isLibraryGame(g)));
   protected readonly pendingReviewCount = computed(() => this.pendingGames().length);
@@ -362,10 +372,15 @@ export class Games {
   protected readonly statusCounts = computed<Record<LibraryStatusFilter, number> | null>(() =>
     this.hasPlayFilters() && !this.playIndex()
       ? null
-      : countByStatus(this.libraryGames().filter((g) => matchesPanelFilters(g, this.query(), this.playIndex()))),
+      : countByStatus(
+          this.cardGames().filter((g) => matchesPanelFilters(g, this.query(), this.playIndex(), this.dlcs())),
+        ),
   );
   protected readonly filtered = computed(() =>
-    orderLibraryResults(filterGames(this.libraryGames(), this.query(), this.playIndex()), this.query().sort),
+    orderLibraryResults(
+      filterGames(this.cardGames(), this.query(), this.playIndex(), this.dlcs()),
+      this.query().sort,
+    ),
   );
   protected readonly page = computed(() => paginate(this.filtered(), this.query().page));
   protected readonly hasFilters = computed(

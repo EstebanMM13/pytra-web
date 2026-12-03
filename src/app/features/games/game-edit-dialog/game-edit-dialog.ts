@@ -156,6 +156,10 @@ export class GameEditDialog implements OnInit {
   ).map((c) => ({ value: c, label: `category.${c}` }));
 
   protected readonly sagas = signal<Saga[]>([]);
+  /** The user's games, for the "DLC of" picker; null while loading (or when the load failed). */
+  private readonly libraryGames = signal<Game[] | null>(null);
+  /** Base game when this game is a DLC of it; null for a standalone game. */
+  protected readonly parentGameId = signal<number | null>(null);
   protected readonly genres = signal<Genre[]>([]);
   protected readonly selectedGenreIds = signal<Set<number>>(new Set());
   protected readonly category = signal<GameCategory>('SINGLEPLAYER');
@@ -194,6 +198,33 @@ export class GameEditDialog implements OnInit {
   protected readonly sagaOptions = computed<ComboboxOption[]>(() =>
     this.sagas().map((s) => ({ id: s.id, label: s.name })),
   );
+  /**
+   * The game already has DLCs, so it cannot become a DLC itself (the API refuses it): the picker is
+   * replaced by a short note.
+   */
+  protected readonly hasDlcs = computed(() => {
+    const id = this.game()?.id;
+    return id !== undefined && !!this.libraryGames()?.some((g) => g.parentGameId === id);
+  });
+
+  /** "DLC of" picker: shown for library games once the library loaded, never for a pending import. */
+  protected readonly showParentPicker = computed(
+    () => !this.pendingReview() && this.libraryGames() !== null && !this.hasDlcs(),
+  );
+
+  /** Possible base games: confirmed library games, never this game itself nor a DLC. */
+  protected readonly parentOptions = computed<ComboboxOption[]>(() => {
+    const self = this.game()?.id;
+    return (this.libraryGames() ?? [])
+      .filter((g) => g.reviewStatus !== 'PENDING_REVIEW' && g.id !== self && g.parentGameId == null)
+      .map((g) => ({ id: g.id, label: g.name }))
+      .sort((a, b) => a.label.localeCompare(b.label, 'es'));
+  });
+  protected readonly parentSelection = computed(() => {
+    const id = this.parentGameId();
+    return id === null ? [] : [id];
+  });
+
   protected readonly sagaSelection = toSignal(
     this.form.controls.sagaId.valueChanges.pipe(map((id) => (id === null ? [] : [id]))),
     { initialValue: [] as number[] },
@@ -229,6 +260,10 @@ export class GameEditDialog implements OnInit {
       this.category.set(game.category ?? 'SINGLEPLAYER');
       this.backlog.set(game.backlog === true);
       this.selectedGenreIds.set(new Set(game.genres.map((g) => g.id)));
+      this.parentGameId.set(game.parentGameId ?? null);
+    }
+    if (!this.pendingReview()) {
+      this.gameService.findAll().subscribe({ next: (games) => this.libraryGames.set(games), error: () => {} });
     }
     this.sagaService.findAll().subscribe({
       next: (sagas) => this.sagas.set(sortByName(sagas)),
@@ -346,6 +381,10 @@ export class GameEditDialog implements OnInit {
       genreIds: [...this.selectedGenreIds()],
       backlog: this.backlog(),
     };
+    if (!review) {
+      // Always sent for library games: an update without it would detach a DLC from its base game.
+      request.parentGameId = this.hasDlcs() ? null : this.parentGameId();
+    }
     this.saving.set(true);
     if (review && game) {
       this.confirmPending(review, game.id, request);

@@ -40,6 +40,10 @@ import {
   pruneNames,
   serializeNameList,
   gameRating,
+  isDlc,
+  libraryCards,
+  dlcIndex,
+  dlcCount,
 } from './library.logic';
 
 const PC = { id: 1, name: 'PC', color: '#8A857C' };
@@ -578,5 +582,49 @@ describe('library order', () => {
     const ordered = orderLibraryResults([online, undatedRun, dated, noRuns, yearOnly], 'recent');
     expect(ordered.map((g) => g.id)).toEqual([1, 2, 5, 3, 4]);
     expect(orderLibraryResults([], 'recent')).toEqual([]);
+  });
+});
+
+describe('DLCs in the library', () => {
+  const outerWilds = game({ id: 10, name: 'Outer Wilds', experienceCount: 1, lastExperienceStatus: 'COMPLETADO' });
+  const echoes = game({ id: 11, name: 'Echoes of the Eye', parentGameId: 10, parentGameName: 'Outer Wilds', releaseDate: '2021-09-28' });
+  const otherDlc = game({ id: 12, name: 'Another Expansion', parentGameId: 10, parentGameName: 'Outer Wilds', releaseDate: '2023-01-01' });
+  const pending = game({ id: 13, name: 'Pending Import', reviewStatus: 'PENDING_REVIEW' });
+  const orphan = game({ id: 14, name: 'Orphan DLC', parentGameId: 99 });
+  const library = [outerWilds, echoes, otherDlc, hollow, orphan];
+
+  it('tells a DLC (with a base game) from a standalone game, older APIs being standalone', () => {
+    expect(isDlc(echoes)).toBe(true);
+    expect(isDlc(outerWilds)).toBe(false);
+    expect(isDlc({ ...outerWilds, parentGameId: undefined })).toBe(false);
+  });
+
+  it('shows no DLC as its own card while its base game is listed; normal games stay', () => {
+    expect(libraryCards(library).map((g) => g.id)).toEqual([10, 1, 14]);
+  });
+
+  it('keeps the pending rule untouched: a pending game is still not a library game', () => {
+    expect(isLibraryGame(pending)).toBe(false);
+    expect(isLibraryGame(echoes)).toBe(true);
+    expect(libraryCards([outerWilds, pending].filter(isLibraryGame)).map((g) => g.id)).toEqual([10]);
+  });
+
+  it('groups DLCs by base game, in release order', () => {
+    const index = dlcIndex([otherDlc, outerWilds, echoes, hollow]);
+    expect(index.get(10)?.map((g) => g.id)).toEqual([11, 12]);
+    expect(index.get(1)).toBeUndefined();
+    expect(dlcCount(outerWilds, index)).toBe(2);
+    expect(dlcCount(hollow, index)).toBe(0);
+  });
+
+  it("finds a base game by its DLC's name, and still by its own name", () => {
+    const index = dlcIndex(library);
+    expect(matchesText(outerWilds, 'echoes', index.get(10))).toBe(true);
+    expect(matchesText(outerWilds, 'outer', index.get(10))).toBe(true);
+    expect(matchesText(outerWilds, 'echoes')).toBe(false);
+    expect(matchesText(hollow, 'echoes', index.get(1))).toBe(false);
+
+    const query = { text: 'echoes', status: 'ALL' as const, sort: 'name' as const };
+    expect(filterGames(libraryCards(library), query, null, index).map((g) => g.id)).toEqual([10]);
   });
 });

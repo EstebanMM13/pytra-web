@@ -686,3 +686,96 @@ describe('GameDetail online platinum / 100%', () => {
     expect(el.querySelector('[data-online-switch="platinum"]')!.getAttribute('aria-checked')).toBe('false');
   });
 });
+
+describe('GameDetail DLCs', () => {
+  const base: Game = { ...game('SINGLEPLAYER'), id: 1, name: 'Outer Wilds', sagaId: 9, sagaName: 'Wilds' };
+  const echoes: Game = {
+    ...game('SINGLEPLAYER'),
+    id: 2,
+    name: 'Echoes of the Eye',
+    parentGameId: 1,
+    parentGameName: 'Outer Wilds',
+    sagaId: 9,
+    sagaName: 'Wilds',
+    coverImageUrl: 'https://img.example/echoes.jpg',
+    totalHours: 5,
+    lastExperienceStatus: 'COMPLETADO',
+  };
+  const sequel: Game = { ...game('SINGLEPLAYER'), id: 3, name: 'Outer Wilds 2', sagaId: 9, sagaName: 'Wilds', releaseDate: '2030-01-01' };
+  const LIBRARY = [base, echoes, sequel];
+  const run = (hours: number) => ({ id: 50, gameId: 0, hours, rating: null, status: 'COMPLETADO', runLabel: 'Run', replay: false });
+
+  function render(shown: Game) {
+    TestBed.configureTestingModule({
+      imports: [GameDetail],
+      providers: [
+        provideRouter([]),
+        provideTranslateService(),
+        { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id: String(shown.id) })) } },
+        { provide: GameService, useValue: { cachedById: () => null, findById: () => of(shown), findAll: () => of(LIBRARY) } },
+        { provide: ExperienceService, useValue: { findAllByGame: () => of([run(shown.id === 1 ? 10 : 5)]) } },
+        { provide: DiaryService, useValue: { findByGame: () => of([]) } },
+        {
+          provide: OnlinePlaytimeService,
+          useValue: { findByGame: () => throwError(() => new HttpErrorResponse({ status: 404 })) },
+        },
+        { provide: PlatformService, useValue: { platforms: signal([]), load: () => of([]) } },
+        { provide: RunFormLauncher, useValue: { saved$: EMPTY, openNewRun: vi.fn() } },
+        { provide: DemoModeService, useValue: { isDemo: signal(false), blockWrite: () => false } },
+        { provide: ToastService, useValue: { success: vi.fn(), error: vi.fn() } },
+      ],
+    });
+    TestBed.overrideComponent(GameDetail, { remove: { imports: [Navbar] }, add: { imports: [NavbarStub] } });
+    const fixture = TestBed.createComponent(GameDetail);
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  afterEach(() => TestBed.resetTestingModule());
+
+  it('links a DLC page back to its base game and keeps only its own hours', () => {
+    const el = render(echoes);
+    const link = el.querySelector<HTMLAnchorElement>('a[data-parent-link]')!;
+    expect(link.getAttribute('href')).toBe('/games/1');
+    expect(link.textContent).toContain('game.dlc.of');
+    const hours = el.querySelector('[data-stat="hours"]')!;
+    expect(hours.querySelector('[data-figure]')!.textContent).toBe('5 h');
+    expect(hours.querySelector('[data-dlc-hours]')).toBeNull();
+    expect(el.querySelector('[data-dlc-section]')).toBeNull();
+  });
+
+  it('lists the DLCs of a base game with cover, hours and status, each opening its page', () => {
+    const el = render(base);
+    expect(el.querySelector('a[data-parent-link]')).toBeNull();
+    const section = el.querySelector('[data-dlc-section]')!;
+    expect(section.textContent).toContain('game.dlc.title');
+    const links = [...section.querySelectorAll<HTMLAnchorElement>('a[href^="/games/"]')];
+    expect(links.map((a) => a.getAttribute('href'))).toEqual(['/games/2']);
+    expect(links[0].textContent).toContain('Echoes of the Eye');
+    expect(links[0].textContent).toContain('5 h');
+    expect(links[0].textContent).toContain('status.COMPLETADO');
+    expect(links[0].querySelector('app-game-cover')).not.toBeNull();
+  });
+
+  it('shows the base game hours as its total with the DLC breakdown', () => {
+    const hours = render(base).querySelector('[data-stat="hours"]')!;
+    expect(hours.querySelector('[data-figure]')!.textContent).toBe('15 h');
+    const breakdown = hours.querySelector('[data-dlc-hours]')!;
+    expect(breakdown.textContent).toContain('game.dlc.baseGame');
+    expect(breakdown.textContent).toContain('10 h');
+    expect(breakdown.textContent).toContain('5 h');
+  });
+
+  it('keeps the saga section to the saga games, without their DLCs', () => {
+    const el = render(base);
+    const saga = [...el.querySelectorAll('section')].find((s) => s.textContent?.includes('game.inSaga'))!;
+    expect(saga.textContent).toContain('Outer Wilds 2');
+    expect(saga.textContent).not.toContain('Echoes of the Eye');
+  });
+
+  it('has no DLC section nor breakdown for a game without DLCs', () => {
+    const el = render(sequel);
+    expect(el.querySelector('[data-dlc-section]')).toBeNull();
+    expect(el.querySelector('[data-dlc-hours]')).toBeNull();
+  });
+});

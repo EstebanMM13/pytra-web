@@ -78,6 +78,27 @@
       </div>
     </div>
 
+    @if (showParentPicker()) {
+      <div class="flex flex-col gap-2">
+        <label id="game-edit-parent-label" for="game-edit-parent" class="text-label text-text-3">{{
+          'game.form.parentGame' | translate
+        }}</label>
+        <app-combobox
+          inputId="game-edit-parent"
+          labelledBy="game-edit-parent-label"
+          ariaLabel="game.form.parentGame"
+          [options]="parentOptions()"
+          [selected]="parentSelection()"
+          (selectedChange)="parentGameId.set($event[0] ?? null)"
+          noneLabel="game.form.noParentGame"
+          placeholder="game.form.parentGamePlaceholder"
+        />
+        <p class="text-xs text-muted">{{ 'game.form.parentGameHint' | translate }}</p>
+      </div>
+    } @else if (hasDlcs() && !pendingReview()) {
+      <p class="text-xs text-muted" data-has-dlcs>{{ 'game.form.hasDlcs' | translate }}</p>
+    }
+
     <div class="flex flex-col gap-2">
       <label for="game-edit-cover" class="text-label text-text-3">{{ 'game.form.coverUrl' | translate }}</label>
       <div class="flex items-center gap-3">

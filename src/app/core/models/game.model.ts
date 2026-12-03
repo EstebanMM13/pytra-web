@@ -14,6 +14,10 @@ export interface Game {
   category: GameCategory | null;
   sagaId: number | null;
   sagaName: string | null;
+  /** Base game when this game is a DLC of it; null (or absent, older APIs): a standalone game. */
+  parentGameId?: number | null;
+  /** Name of the base game (`parentGameId`). */
+  parentGameName?: string | null;
   coverImageUrl: string | null;
   reviewStatus: ReviewStatus;
   genres: Genre[];
@@ -58,6 +62,11 @@ export interface GameRequest {
   releaseDate?: string | null;
   category: GameCategory;
   sagaId?: number | null;
+  /**
+   * Base game when this game is a DLC of it; null for a standalone game. Like `sagaId`, an update
+   * without it clears it, so edits always send the current value.
+   */
+  parentGameId?: number | null;
   coverImageUrl?: string | null;
   genreIds?: number[];
   /** In the backlog ("Pendiente"). Omitted: the API keeps the current value. */

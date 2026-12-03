@@ -47,7 +47,7 @@ describe('GameEditDialog pickers', () => {
       imports: [GameEditDialog],
       providers: [
         provideTranslateService(),
-        { provide: GameService, useValue: { create: vi.fn(), update: vi.fn(), delete: vi.fn() } },
+        { provide: GameService, useValue: { create: vi.fn(), update: vi.fn(), delete: vi.fn(), findAll: () => of([]) } },
         { provide: SagaService, useValue: { findAll: () => of(SAGAS), create: sagaCreate } },
         { provide: GenreService, useValue: { findAll: () => of(GENRES), createIfMissing: genreCreate } },
         { provide: IgdbMetadataService, useValue: { providers: () => of({ igdb: false }) } },
@@ -176,12 +176,13 @@ describe('GameEditDialog pending review', () => {
   const failWith = (status: number, message: string): PendingConfirmFn => () =>
     throwError(() => new HttpErrorResponse({ status, error: { message } }));
 
-  function setup(review: PendingReview | null, game: Game | null = PENDING) {
+  function setup(review: PendingReview | null, game: Game | null = PENDING, library: Game[] = []) {
     const toast = { success: vi.fn(), error: vi.fn() };
     const gameService = {
       create: vi.fn((): Observable<Game> => of({ ...PENDING, id: 99 })),
       update: vi.fn((): Observable<Game> => of(PENDING)),
       delete: vi.fn(),
+      findAll: () => of(library),
     };
     TestBed.configureTestingModule({
       imports: [GameEditDialog],
@@ -306,7 +307,9 @@ describe('GameEditDialog pending review', () => {
     const created = setup(null, null);
     created.dialog.form.controls.name.setValue('New game');
     created.submit();
-    expect(created.gameService.create).toHaveBeenCalledWith(expect.objectContaining({ name: 'New game' }));
+    expect(created.gameService.create).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'New game', parentGameId: null }),
+    );
     expect(created.toast.success).toHaveBeenCalledWith('game.created');
     expect(created.saved).toHaveBeenCalledWith({ ...PENDING, id: 99 });
     TestBed.resetTestingModule();
@@ -393,6 +396,125 @@ describe('GameEditDialog pending review', () => {
     const { toast, submit } = setup({ source: 'steam', mode: 'confirm', confirmWith: failWith(409, 'SYNC_IN_PROGRESS') });
     submit();
     expect(toast.error).toHaveBeenCalledWith('steam.errors.syncInProgress');
+  });
+});
+
+describe('GameEditDialog DLC base game', () => {
+  const confirmed = (id: number, name: string, extra: Partial<Game> = {}): Game =>
+    ({
+      id,
+      name,
+      developer: null,
+      publisher: null,
+      releaseDate: null,
+      category: 'SINGLEPLAYER',
+      sagaId: null,
+      sagaName: null,
+      coverImageUrl: null,
+      reviewStatus: 'CONFIRMED',
+      genres: [],
+      updatedAt: '',
+      ...extra,
+    }) as Game;
+  const outerWilds = confirmed(1, 'Outer Wilds');
+  const ragnarok = confirmed(2, 'God of War Ragnarök');
+  const echoes = confirmed(3, 'Echoes of the Eye', { parentGameId: 1, parentGameName: 'Outer Wilds' });
+  const pending = confirmed(4, 'Pending Import', { reviewStatus: 'PENDING_REVIEW' });
+  const valhalla = confirmed(5, 'Valhalla');
+  const LIBRARY = [outerWilds, ragnarok, echoes, pending, valhalla];
+
+  function setup(game: Game | null, review: PendingReview | null = null) {
+    const gameService = {
+      create: vi.fn((): Observable<Game> => of(valhalla)),
+      update: vi.fn((): Observable<Game> => of(valhalla)),
+      delete: vi.fn(),
+      findAll: () => of(LIBRARY),
+    };
+    TestBed.configureTestingModule({
+      imports: [GameEditDialog],
+      providers: [
+        provideTranslateService(),
+        { provide: GameService, useValue: gameService },
+        { provide: SagaService, useValue: { findAll: () => of(SAGAS) } },
+        { provide: GenreService, useValue: { findAll: () => of(GENRES) } },
+        { provide: IgdbMetadataService, useValue: { providers: () => of({ igdb: false }) } },
+        { provide: ToastService, useValue: { success: vi.fn(), error: vi.fn() } },
+      ],
+    });
+    const fixture = TestBed.createComponent(GameEditDialog);
+    fixture.componentRef.setInput('game', game);
+    fixture.componentRef.setInput('pendingReview', review);
+    fixture.detectChanges();
+    const el = document.body.querySelector('app-modal-sheet') as HTMLElement;
+    const parentInput = () => el.querySelector<HTMLInputElement>('#game-edit-parent');
+    const options = () => {
+      const input = parentInput()!;
+      input.dispatchEvent(new Event('focus'));
+      input.value = '';
+      input.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+      return [...el.querySelectorAll('[role="option"]')].map((o) => o.textContent!.trim());
+    };
+    const pick = (text: string) => {
+      const input = parentInput()!;
+      input.dispatchEvent(new Event('focus'));
+      input.value = text;
+      input.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', cancelable: true }));
+      fixture.detectChanges();
+    };
+    const submit = () => {
+      el.querySelector('form')!.dispatchEvent(new Event('submit'));
+      fixture.detectChanges();
+    };
+    return { el, gameService, parentInput, options, pick, submit };
+  }
+
+  afterEach(() => TestBed.resetTestingModule());
+
+  it('offers confirmed games only: never the game itself, a DLC or a pending import', () => {
+    const { options } = setup(valhalla);
+    const offered = options();
+    expect(offered).toContain('Outer Wilds');
+    expect(offered).toContain('God of War Ragnarök');
+    expect(offered).not.toContain('Valhalla');
+    expect(offered).not.toContain('Echoes of the Eye');
+    expect(offered).not.toContain('Pending Import');
+  });
+
+  it('sends the picked base game when saving, and null when none is picked', () => {
+    const edited = setup(valhalla);
+    edited.pick('ragnar');
+    edited.submit();
+    expect(edited.gameService.update).toHaveBeenCalledWith(5, expect.objectContaining({ parentGameId: 2 }));
+    TestBed.resetTestingModule();
+
+    const created = setup(null);
+    created.el.querySelector<HTMLInputElement>('#game-edit-name')!.value = 'New';
+    created.el.querySelector<HTMLInputElement>('#game-edit-name')!.dispatchEvent(new Event('input'));
+    created.submit();
+    expect(created.gameService.create).toHaveBeenCalledWith(expect.objectContaining({ parentGameId: null }));
+  });
+
+  it('keeps the current base game of a DLC on save, so an edit never detaches it', () => {
+    const { parentInput, submit, gameService } = setup(echoes);
+    expect(parentInput()!.value).toBe('Outer Wilds');
+    submit();
+    expect(gameService.update).toHaveBeenCalledWith(3, expect.objectContaining({ parentGameId: 1 }));
+  });
+
+  it('hides the field for a game that already has DLCs and explains why', () => {
+    const { el, parentInput, submit, gameService } = setup(outerWilds);
+    expect(parentInput()).toBeNull();
+    expect(el.querySelector('[data-has-dlcs]')!.textContent).toContain('game.form.hasDlcs');
+    submit();
+    expect(gameService.update).toHaveBeenCalledWith(1, expect.objectContaining({ parentGameId: null }));
+  });
+
+  it('is not shown while reviewing a pending import', () => {
+    const { parentInput } = setup(pending, { source: 'steam', mode: 'confirm', confirmWith: vi.fn() });
+    expect(parentInput()).toBeNull();
   });
 });
 

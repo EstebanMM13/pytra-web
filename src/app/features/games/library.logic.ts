@@ -79,6 +79,44 @@ export function isLibraryGame(game: Game): boolean {
   return game.reviewStatus !== 'PENDING_REVIEW';
 }
 
+/** A DLC: a game that belongs to a base game (`parentGameId`). Older APIs send no base: standalone. */
+export function isDlc(game: Game): boolean {
+  return game.parentGameId != null;
+}
+
+/** DLCs of each base game (by base id), in release order (undated last), then name. */
+export type DlcIndex = ReadonlyMap<number, readonly Game[]>;
+
+export function dlcIndex(games: readonly Game[]): Map<number, Game[]> {
+  const index = new Map<number, Game[]>();
+  for (const game of games) {
+    if (game.parentGameId != null) {
+      index.set(game.parentGameId, [...(index.get(game.parentGameId) ?? []), game]);
+    }
+  }
+  for (const dlcs of index.values()) {
+    dlcs.sort(
+      (a, b) =>
+        (a.releaseDate ?? '9999').localeCompare(b.releaseDate ?? '9999') || a.name.localeCompare(b.name, 'es'),
+    );
+  }
+  return index;
+}
+
+/** Number of DLCs of a base game (0 for a standalone game or a DLC). */
+export function dlcCount(game: Game, index: DlcIndex): number {
+  return index.get(game.id)?.length ?? 0;
+}
+
+/**
+ * Games that get their own library card: every game but the DLCs, which live inside their base game.
+ * A DLC whose base game is not in the list keeps its card, so it never disappears.
+ */
+export function libraryCards(games: readonly Game[]): Game[] {
+  const ids = new Set(games.map((g) => g.id));
+  return games.filter((g) => g.parentGameId == null || !ids.has(g.parentGameId));
+}
+
 /** Integration the library's pending games were imported from; `mixed` when both or unknown. */
 export type PendingSource = 'steam' | 'psn' | 'mixed';
 
@@ -191,10 +229,16 @@ export function matchesAchievements(game: Game, query: Pick<LibraryQuery, 'plati
 /**
  * Text, platform, genre, category, developer, publisher, achievement, release decade and run filters:
  * everything except the status tab. Active run filters need `play` (a game missing from it fails).
+ * With `dlcs`, the text also matches the names of the game's DLCs.
  */
-export function matchesPanelFilters(game: Game, query: LibraryQuery, play?: PlayIndex | null): boolean {
+export function matchesPanelFilters(
+  game: Game,
+  query: LibraryQuery,
+  play?: PlayIndex | null,
+  dlcs?: DlcIndex,
+): boolean {
   return (
-    matchesText(game, query.text) &&
+    matchesText(game, query.text, dlcs?.get(game.id)) &&
     matchesDecade(game, query.decade) &&
     matchesReleaseYear(game, query.released) &&
     matchesPlay(play?.get(game.id), query.play ?? NO_PLAY_FILTERS, query.platforms) &&
@@ -268,12 +312,14 @@ export function isUpcoming(game: Pick<Game, 'releaseDate'>, today: string = toda
   return !!game.releaseDate && game.releaseDate.slice(0, 10) > today;
 }
 
-/** The search box matches the game's name, developer or publisher. */
-export function matchesText(game: Game, text: string): boolean {
+/** The search box matches the game's name, developer or publisher, or the name of one of its `dlcs`. */
+export function matchesText(game: Game, text: string, dlcs: readonly Game[] = []): boolean {
   const needle = normalizeText(text);
   return (
     !needle ||
-    [game.name, game.developer, game.publisher].some((value) => !!value && normalizeText(value).includes(needle))
+    [game.name, game.developer, game.publisher, ...dlcs.map((d) => d.name)].some(
+      (value) => !!value && normalizeText(value).includes(needle),
+    )
   );
 }
 
@@ -341,10 +387,15 @@ export function sortGames(games: readonly Game[], sort: LibrarySort): Game[] {
   return [...games].sort(COMPARATORS[sort]);
 }
 
-export function filterGames(games: readonly Game[], query: LibraryQuery, play?: PlayIndex | null): Game[] {
+export function filterGames(
+  games: readonly Game[],
+  query: LibraryQuery,
+  play?: PlayIndex | null,
+  dlcs?: DlcIndex,
+): Game[] {
   return sortGames(
     games.filter(
-      (g) => matchesPanelFilters(g, query, play) && matchesStatus(g, query.status),
+      (g) => matchesPanelFilters(g, query, play, dlcs) && matchesStatus(g, query.status),
     ),
     query.sort,
   );

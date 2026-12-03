@@ -7,7 +7,7 @@
       <h1 class="font-display text-stat font-bold tracking-[-0.03em] md:text-hero">{{ 'library.title' | translate }}</h1>
       @if (!loading()) {
         <p class="mt-1.5 hidden text-sm text-muted md:block">
-          {{ 'common.games' | translatePlural: libraryGames().length }} · {{ 'library.runsCount' | translatePlural: runCount() }}
+          {{ 'common.games' | translatePlural: cardGames().length }} · {{ 'library.runsCount' | translatePlural: runCount() }}
         </p>
       }
     </div>
@@ -300,14 +300,18 @@
                 >
                   {{ game.name }}
                 </p>
-                @if (game.category || isUpcoming(game)) {
-                  <!-- Phones drop the mode chip (three narrow columns), so the row only stays for the upcoming badge -->
-                  <div class="mt-1 flex min-w-0 flex-wrap items-center gap-1" [class.max-sm:hidden]="!isUpcoming(game)">
+                @let dlcs = dlcCount(game);
+                @if (game.category || isUpcoming(game) || dlcs) {
+                  <!-- Phones drop the mode chip (three narrow columns), so the row only stays for the upcoming and DLC badges -->
+                  <div class="mt-1 flex min-w-0 flex-wrap items-center gap-1" [class.max-sm:hidden]="!isUpcoming(game) && !dlcs">
                     @if (game.category; as category) {
                       <app-category-badge class="max-sm:hidden" [category]="category" />
                     }
                     @if (isUpcoming(game)) {
                       <app-upcoming-badge />
+                    }
+                    @if (dlcs) {
+                      <app-dlc-badge [count]="dlcs" />
                     }
                   </div>
                 }
@@ -373,6 +377,9 @@
               @if (isUpcoming(game)) {
                 <app-upcoming-badge />
               }
+              @if (dlcCount(game); as dlcs) {
+                <app-dlc-badge [count]="dlcs" />
+              }
             </span>
             <span class="wrap-break-word text-text-3" [title]="game.sagaName ?? ''">{{ game.sagaName ?? '—' }}</span>
             <span class="text-right font-mono text-text-3">{{ game.experienceCount ?? 0 }}</span>
@@ -427,6 +434,9 @@
                   }
                   @if (isUpcoming(game)) {
                     <app-upcoming-badge />
+                  }
+                  @if (dlcCount(game); as dlcs) {
+                    <app-dlc-badge [count]="dlcs" />
                   }
                   <span class="line-clamp-2">
                     @if (statusLine(game) === 'played') {
