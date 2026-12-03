@@ -295,8 +295,10 @@
                     @for (seg of hoursSegments(); track seg.key) {
                       <li class="flex items-center gap-1.5">
                         <span class="size-1.5 shrink-0 rounded-full" [class]="seg.color" aria-hidden="true"></span>
-                        <span class="min-w-0 truncate">{{ seg.labelKey | translate }}</span>
-                        <span class="ml-auto pl-2 font-mono text-text-2">{{ seg.hours | hours }}</span>
+                        <span class="shrink-0">{{ seg.labelKey | translate }}</span>
+                        <span class="ml-auto min-w-0 truncate pl-2 text-right font-medium text-text-2 tabular-nums">{{
+                          seg.hours | hours
+                        }}</span>
                       </li>
                     }
                   </ul>
