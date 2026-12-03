@@ -499,7 +499,7 @@
       </section>
 
         <!-- DLCs of a base game: each keeps its own page, cover, runs and rating -->
-        @if (dlcGames().length) {
+        @if (canHaveDlcs()) {
           <section class="md:rounded-[14px] md:border md:border-card-border md:card-glass md:p-[22px]" data-dlc-section>
             <app-section-header collapseKey="game.dlc" class="mb-3 md:mb-4" [label]="'game.dlc.title' | translate" />
             <ul class="flex flex-col gap-2.5">
@@ -524,6 +524,17 @@
                   </a>
                 </li>
               }
+              <li>
+                <button
+                  type="button"
+                  data-add-dlc
+                  class="flex w-full items-center gap-3 rounded-[10px] border border-dashed border-card-border p-2.5 text-left text-sm text-text-2 hover:bg-surface"
+                  (click)="addingDlc.set(true)"
+                >
+                  <span class="flex size-10 shrink-0 items-center justify-center rounded-md bg-surface text-lg" aria-hidden="true">+</span>
+                  <span class="font-medium">{{ 'game.dlc.add.action' | translate }}</span>
+                </button>
+              </li>
             </ul>
           </section>
         }
@@ -624,6 +635,17 @@
         (deleted)="onGameDeleted()"
         (closed)="editing.set(false)"
       />
+    }
+    @if (addingDlc()) {
+      <app-add-dlc-dialog
+        [baseGame]="g"
+        (linked)="onDlcAdded()"
+        (createNew)="openNewDlc()"
+        (closed)="addingDlc.set(false)"
+      />
+    }
+    @if (creatingDlc()) {
+      <app-game-edit-dialog [presetParentGameId]="g.id" (saved)="onDlcAdded()" (closed)="creatingDlc.set(false)" />
     }
   } @else {
     <div class="flex flex-col gap-3">

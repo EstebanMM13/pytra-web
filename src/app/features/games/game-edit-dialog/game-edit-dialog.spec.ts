@@ -423,7 +423,7 @@ describe('GameEditDialog DLC base game', () => {
   const valhalla = confirmed(5, 'Valhalla');
   const LIBRARY = [outerWilds, ragnarok, echoes, pending, valhalla];
 
-  function setup(game: Game | null, review: PendingReview | null = null) {
+  function setup(game: Game | null, review: PendingReview | null = null, presetParentGameId: number | null = null) {
     const gameService = {
       create: vi.fn((): Observable<Game> => of(valhalla)),
       update: vi.fn((): Observable<Game> => of(valhalla)),
@@ -444,6 +444,7 @@ describe('GameEditDialog DLC base game', () => {
     const fixture = TestBed.createComponent(GameEditDialog);
     fixture.componentRef.setInput('game', game);
     fixture.componentRef.setInput('pendingReview', review);
+    fixture.componentRef.setInput('presetParentGameId', presetParentGameId);
     fixture.detectChanges();
     const el = document.body.querySelector('app-modal-sheet') as HTMLElement;
     const parentInput = () => el.querySelector<HTMLInputElement>('#game-edit-parent');
@@ -502,6 +503,17 @@ describe('GameEditDialog DLC base game', () => {
     expect(parentInput()!.value).toBe('Outer Wilds');
     submit();
     expect(gameService.update).toHaveBeenCalledWith(3, expect.objectContaining({ parentGameId: 1 }));
+  });
+
+  it('creates a DLC of the base game it was opened from', () => {
+    const { el, parentInput, submit, gameService } = setup(null, null, 1);
+    expect(parentInput()!.value).toBe('Outer Wilds');
+    el.querySelector<HTMLInputElement>('#game-edit-name')!.value = 'Echoes of the Eye';
+    el.querySelector<HTMLInputElement>('#game-edit-name')!.dispatchEvent(new Event('input'));
+    submit();
+    expect(gameService.create).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'Echoes of the Eye', parentGameId: 1 }),
+    );
   });
 
   it('hides the field for a game that already has DLCs and explains why', () => {

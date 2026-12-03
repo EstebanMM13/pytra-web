@@ -948,7 +948,18 @@
     "dlc": {
       "title": "DLC",
       "of": "DLC of {{name}}",
-      "baseGame": "Base game"
+      "baseGame": "Base game",
+      "add": {
+        "action": "Add DLC",
+        "title": "Add a DLC to {{name}}",
+        "existing": "A game you already have",
+        "placeholder": "Search your library…",
+        "existingHint": "It becomes a DLC of this game and keeps its page, runs and hours.",
+        "link": "Link as DLC",
+        "newHint": "Not in Pytra yet?",
+        "createNew": "Create a new DLC",
+        "done": "{{name}} is now a DLC"
+      }
     },
     "onlineNoRuns": "This game is online only: its hours are tracked as online time, not as runs.",
     "allGenres": "See all {{count}} genres",

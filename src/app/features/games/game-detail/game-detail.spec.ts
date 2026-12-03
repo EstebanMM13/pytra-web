@@ -1,5 +1,5 @@
 import { DiaryService } from '../../../core/services/diary.service';
-import { Component, signal } from '@angular/core';
+import { ApplicationRef, Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
@@ -773,9 +773,19 @@ describe('GameDetail DLCs', () => {
     expect(saga.textContent).not.toContain('Echoes of the Eye');
   });
 
-  it('has no DLC section nor breakdown for a game without DLCs', () => {
+  it('offers to add a DLC to a game without DLCs, with no breakdown', () => {
     const el = render(sequel);
-    expect(el.querySelector('[data-dlc-section]')).toBeNull();
+    const section = el.querySelector('[data-dlc-section]')!;
+    expect(section.querySelectorAll('a[href^="/games/"]').length).toBe(0);
+    expect(section.querySelector('[data-add-dlc]')!.textContent).toContain('game.dlc.add.action');
     expect(el.querySelector('[data-dlc-hours]')).toBeNull();
+  });
+
+  it('opens the add DLC dialog from the base game page', () => {
+    const el = render(base);
+    expect(document.body.querySelector('app-add-dlc-dialog')).toBeNull();
+    el.querySelector<HTMLButtonElement>('[data-add-dlc]')!.click();
+    TestBed.inject(ApplicationRef).tick();
+    expect(document.body.querySelector('app-add-dlc-dialog')).not.toBeNull();
   });
 });

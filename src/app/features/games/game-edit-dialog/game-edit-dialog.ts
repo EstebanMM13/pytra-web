@@ -114,6 +114,8 @@ export class GameEditDialog implements OnInit {
   readonly game = input<Game | null>(null);
   /** Reviews `game` as a pending import: confirm copy, no delete, save confirms on the integration. */
   readonly pendingReview = input<PendingReview | null>(null);
+  /** Base game picked from the start, when the dialog is opened to add a DLC from its base game's page. */
+  readonly presetParentGameId = input<number | null>(null);
   /** Emits the created, updated or confirmed game. */
   readonly saved = output<Game>();
   /** Emits the id of the deleted game (edit mode only). */
@@ -261,6 +263,10 @@ export class GameEditDialog implements OnInit {
       this.backlog.set(game.backlog === true);
       this.selectedGenreIds.set(new Set(game.genres.map((g) => g.id)));
       this.parentGameId.set(game.parentGameId ?? null);
+    }
+    const presetParent = this.presetParentGameId();
+    if (presetParent !== null) {
+      this.parentGameId.set(presetParent);
     }
     if (!this.pendingReview()) {
       this.gameService.findAll().subscribe({ next: (games) => this.libraryGames.set(games), error: () => {} });

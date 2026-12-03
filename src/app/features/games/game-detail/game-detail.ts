@@ -29,6 +29,7 @@ import { StatCard } from '../../../shared/ui/stat-card';
 import { StatusPill } from '../../../shared/ui/status-pill';
 import { formatDayMonthYear, formatRunPeriod } from '../../../shared/utils/run-dates';
 import { GameEditDialog } from '../game-edit-dialog/game-edit-dialog';
+import { AddDlcDialog } from './add-dlc-dialog';
 import { GenreChips } from './genre-chips';
 import { GameDiaryDays } from './game-diary-days';
 import { ScrollParallax } from '../../../shared/ui/scroll-parallax';
@@ -124,6 +125,7 @@ const HOURS_LEGEND_PX = 128;
     StatCard,
     StatusPill,
     GameEditDialog,
+    AddDlcDialog,
     UpcomingBadge,
     CategoryBadge,
     GenreChips,
@@ -178,6 +180,15 @@ export class GameDetail {
   readonly dlcGames = signal<Game[]>([]);
   readonly loadError = signal(false);
   readonly editing = signal(false);
+  /** The "Añadir DLC" dialog (link a game the user has) is open. */
+  readonly addingDlc = signal(false);
+  /** The new game form is open to create a DLC of this game. */
+  readonly creatingDlc = signal(false);
+  /** Library games that are not DLCs themselves can have DLCs: their page offers to add one. */
+  protected readonly canHaveDlcs = computed(() => {
+    const game = this.game();
+    return !!game && game.reviewStatus === 'CONFIRMED' && !isDlc(game);
+  });
   /** The hero cover is open in the fullscreen viewer. */
   protected readonly gameRating = gameRating;
   readonly coverOpen = signal(false);
@@ -488,6 +499,19 @@ export class GameDetail {
     }
     this.online.load(game);
     this.loadDlcs(game);
+  }
+
+  protected openNewDlc(): void {
+    this.addingDlc.set(false);
+    this.creatingDlc.set(true);
+  }
+
+  /** A game became (or was created as) a DLC of this one: it joins the DLC section and the hours. */
+  protected onDlcAdded(): void {
+    this.addingDlc.set(false);
+    this.creatingDlc.set(false);
+    const game = this.game();
+    if (game) this.loadDlcs(game);
   }
 
   protected onGameDeleted(): void {

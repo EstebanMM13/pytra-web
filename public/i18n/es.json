@@ -948,7 +948,18 @@
     "dlc": {
       "title": "DLC",
       "of": "DLC de {{name}}",
-      "baseGame": "Juego base"
+      "baseGame": "Juego base",
+      "add": {
+        "action": "Añadir DLC",
+        "title": "Añadir DLC a {{name}}",
+        "existing": "Un juego que ya tienes",
+        "placeholder": "Buscar en tu biblioteca…",
+        "existingHint": "Pasa a ser DLC de este juego y conserva su ficha, partidas y horas.",
+        "link": "Vincular como DLC",
+        "newHint": "¿Aún no lo tienes en Pytra?",
+        "createNew": "Crear un DLC nuevo",
+        "done": "{{name}} ahora es un DLC"
+      }
     },
     "onlineNoRuns": "Este juego es solo online: sus horas se registran como tiempo online, no como partidas.",
     "allGenres": "Ver los {{count}} géneros",
