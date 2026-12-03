@@ -284,21 +284,21 @@
                 </p>
                 <!-- Bar + legend: 4 px bar, 4 px gap and two 14 px lines, the height of the 36 px figure -->
                 <div class="ml-auto min-w-0 max-w-52 flex-1" data-hours-breakdown>
-                  <div class="flex h-1 overflow-hidden rounded-full bg-border" aria-hidden="true">
-                    <span class="bg-brand-light" [style.width.%]="campaignShare()"></span>
-                    <span class="flex-1 bg-text-2" [class.opacity-0]="!s.onlineHours"></span>
+                  <div class="flex h-1 gap-px overflow-hidden rounded-full bg-border" aria-hidden="true">
+                    @for (seg of hoursSegments(); track seg.key) {
+                      @if (seg.share > 0) {
+                        <span data-segment [class]="seg.color" [style.width.%]="seg.share"></span>
+                      }
+                    }
                   </div>
                   <ul class="mt-1 text-caption leading-[14px] whitespace-nowrap text-muted">
-                    <li class="flex items-center gap-1.5">
-                      <span class="size-1.5 shrink-0 rounded-full bg-brand-light" aria-hidden="true"></span>
-                      <span class="min-w-0 truncate">{{ 'game.stats.campaign' | translate }}</span>
-                      <span class="ml-auto pl-2 font-mono text-text-2">{{ s.runHours | hours }}</span>
-                    </li>
-                    <li class="flex items-center gap-1.5">
-                      <span class="size-1.5 shrink-0 rounded-full bg-text-2" aria-hidden="true"></span>
-                      <span class="min-w-0 truncate">{{ 'game.stats.online' | translate }}</span>
-                      <span class="ml-auto pl-2 font-mono text-text-2">{{ s.onlineHours | hours }}</span>
-                    </li>
+                    @for (seg of hoursSegments(); track seg.key) {
+                      <li class="flex items-center gap-1.5">
+                        <span class="size-1.5 shrink-0 rounded-full" [class]="seg.color" aria-hidden="true"></span>
+                        <span class="min-w-0 truncate">{{ seg.labelKey | translate }}</span>
+                        <span class="ml-auto pl-2 font-mono text-text-2">{{ seg.hours | hours }}</span>
+                      </li>
+                    }
                   </ul>
                 </div>
               </div>
@@ -308,18 +308,6 @@
                 [style.font-size]="figureSize(hoursFigure() | hours)"
               >
                 <span data-figure>{{ hoursFigure() | hours }}</span>
-              </p>
-            }
-            @if (dlcGames().length) {
-              <!-- Base game with DLCs: the figure is the total, split into the game's own hours and the DLCs' -->
-              <p class="mt-1.5 flex flex-wrap gap-x-1.5 text-caption leading-[14px] text-muted" data-dlc-hours>
-                <span class="whitespace-nowrap"
-                  >{{ 'game.dlc.baseGame' | translate }} <span class="font-mono text-text-2">{{ s.totalHours | hours }}</span></span
-                >
-                <span aria-hidden="true">·</span>
-                <span class="whitespace-nowrap"
-                  >{{ 'game.dlc.title' | translate }} <span class="font-mono text-text-2">{{ dlcHours() | hours }}</span></span
-                >
               </p>
             }
           </div>

@@ -740,7 +740,7 @@ describe('GameDetail DLCs', () => {
     expect(link.textContent).toContain('game.dlc.of');
     const hours = el.querySelector('[data-stat="hours"]')!;
     expect(hours.querySelector('[data-figure]')!.textContent).toBe('5 h');
-    expect(hours.querySelector('[data-dlc-hours]')).toBeNull();
+    expect(hours.querySelector('[data-hours-breakdown]')).toBeNull();
     expect(el.querySelector('[data-dlc-section]')).toBeNull();
   });
 
@@ -757,13 +757,15 @@ describe('GameDetail DLCs', () => {
     expect(links[0].querySelector('app-game-cover')).not.toBeNull();
   });
 
-  it('shows the base game hours as its total with the DLC breakdown', () => {
+  it('shows the base game hours as its total, wide, with a bar and legend of the base game and DLC hours', () => {
     const hours = render(base).querySelector('[data-stat="hours"]')!;
     expect(hours.querySelector('[data-figure]')!.textContent).toBe('15 h');
-    const breakdown = hours.querySelector('[data-dlc-hours]')!;
-    expect(breakdown.textContent).toContain('game.dlc.baseGame');
-    expect(breakdown.textContent).toContain('10 h');
-    expect(breakdown.textContent).toContain('5 h');
+    // Wide like the campaign / online split: the whole row on phones, so the legend never wraps.
+    expect(hours.className).toContain('col-span-6');
+    const breakdown = hours.querySelector('[data-hours-breakdown]')!;
+    const lines = [...breakdown.querySelectorAll('li')].map((li) => [...li.querySelectorAll('span')].map((span) => span.textContent!.trim()).filter(Boolean).join(' '));
+    expect(lines).toEqual(['game.dlc.baseGame 10 h', 'game.dlc.title 5 h']);
+    expect(breakdown.querySelectorAll('[data-segment]').length).toBe(2);
   });
 
   it('keeps the saga section to the saga games, without their DLCs', () => {
@@ -778,7 +780,7 @@ describe('GameDetail DLCs', () => {
     const section = el.querySelector('[data-dlc-section]')!;
     expect(section.querySelectorAll('a[href^="/games/"]').length).toBe(0);
     expect(section.querySelector('[data-add-dlc]')!.textContent).toContain('game.dlc.add.action');
-    expect(el.querySelector('[data-dlc-hours]')).toBeNull();
+    expect(el.querySelector('[data-hours-breakdown]')).toBeNull();
   });
 
   it('opens the add DLC dialog from the base game page', () => {
