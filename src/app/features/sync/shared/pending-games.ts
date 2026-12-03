@@ -44,6 +44,8 @@ export class PendingGames<G extends Game = Game> {
   readonly createRun = output<G>();
   readonly addGame = output<G>();
   readonly ignoreGame = output<G>();
+  /** Link the title to a library game the name match missed (e.g. a renamed one). */
+  readonly linkGame = output<G>();
 
   protected readonly query = signal('');
   protected readonly sort = signal<PendingSort>('hours');

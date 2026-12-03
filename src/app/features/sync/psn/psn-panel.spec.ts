@@ -68,6 +68,8 @@ describe('PsnPanel', () => {
       unlink: vi.fn(() => of(undefined)),
       ignorePending: vi.fn(() => of(undefined)),
       confirmPending: vi.fn(),
+      linkPending: vi.fn((): Observable<Game> => of({ id: 2, name: 'The Last of Us Parte I' } as Game)),
+      linkIgnored: vi.fn(),
     };
     if (firstStatusFails) {
       psn.getStatus.mockReturnValueOnce(throwError(() => apiError(500, 'BOOM')));
@@ -86,7 +88,7 @@ describe('PsnPanel', () => {
         { provide: ToastService, useValue: toast },
         { provide: SagaService, useValue: { findAll: () => of([]) } },
         { provide: GenreService, useValue: { findAll: () => of([]) } },
-        { provide: GameService, useValue: { create: vi.fn(), update: vi.fn() } },
+        { provide: GameService, useValue: { create: vi.fn(), update: vi.fn(), findAll: () => of([]) } },
         { provide: IgdbMetadataService, useValue: { providers: () => of({ igdb: false }) } },
       ],
     });
@@ -287,6 +289,42 @@ describe('PsnPanel', () => {
     expect(psn.ignorePending).toHaveBeenCalledWith(7);
     expect(el().textContent).not.toContain('Astro Bot');
     expect(el().textContent).toContain('steam.noPending');
+  });
+
+  it('links a pending game to a library game picked in the dialog', () => {
+    const { psn, toast, component } = setup({
+      psnStatus: status({ linked: true, pendingCount: 1 }),
+      pending: [pendingGame({ name: 'The Last of Us Part I' })],
+    });
+
+    button('sync.link.action').click();
+    fixture.detectChanges();
+    expect(document.body.textContent).toContain('sync.link.title');
+
+    component.linkTo(2);
+    fixture.detectChanges();
+
+    expect(psn.linkPending).toHaveBeenCalledWith(7, 2);
+    expect(el().textContent).not.toContain('The Last of Us Part I');
+    expect(component.linkTarget()).toBeNull();
+    expect(toast.success).toHaveBeenCalledWith('sync.link.done');
+    expect(psn.getStatus).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps the pending game and explains why when the library game already has a title of that console', () => {
+    const { psn, component } = setup({
+      psnStatus: status({ linked: true, pendingCount: 1 }),
+      pending: [pendingGame()],
+    });
+    psn.linkPending.mockReturnValueOnce(throwError(() => apiError(409, 'Game already linked on this platform')));
+
+    button('sync.link.action').click();
+    component.linkTo(2);
+    fixture.detectChanges();
+
+    expect(component.linkErrorKey()).toBe('sync.link.errors.taken');
+    expect(component.linkTarget()).not.toBeNull();
+    expect(el().textContent).toContain('Astro Bot');
   });
 
   it('opens the PSN run after confirming a SINGLEPLAYER game, or a new run on its console', () => {

@@ -1,4 +1,6 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import {
+  manualLinkErrorKey,
   withFillStarting,
   ENRICHMENT_POLL_MAX_MS,
   EnrichmentProgress,
@@ -90,5 +92,27 @@ describe('withFillStarting', () => {
   it('keeps the progress of a fill already running', () => {
     const enrichment = { active: true, processed: 3, total: 9 };
     expect(withFillStarting({ enrichment }).enrichment).toBe(enrichment);
+  });
+});
+
+describe('manualLinkErrorKey', () => {
+  const codes = { SYNC_IN_PROGRESS: 'psn.errors.syncInProgress', PSN_UNAVAILABLE: 'psn.errors.unavailable' };
+  const error = (status: number, message = '') => new HttpErrorResponse({ status, error: { message } });
+
+  it('keeps the platform messages (a running sync answers 409 too)', () => {
+    expect(manualLinkErrorKey(error(409, 'SYNC_IN_PROGRESS'), codes, false)).toBe('psn.errors.syncInProgress');
+    expect(manualLinkErrorKey(error(503, 'PSN_UNAVAILABLE'), codes, true)).toBe('psn.errors.unavailable');
+  });
+
+  it('explains that the library game already has a title of that platform', () => {
+    expect(manualLinkErrorKey(error(409, 'Game already linked on this platform'), codes, false)).toBe(
+      'sync.link.errors.taken',
+    );
+  });
+
+  it('explains that an ignored title is no longer in the platform library', () => {
+    expect(manualLinkErrorKey(error(404), codes, true)).toBe('sync.link.errors.notInLibrary');
+    expect(manualLinkErrorKey(error(404), codes, false)).toBe('sync.link.errors.generic');
+    expect(manualLinkErrorKey(error(500), codes, true)).toBe('sync.link.errors.generic');
   });
 });

@@ -20,13 +20,14 @@ import { Skeleton } from '../../../shared/ui/skeleton';
 import { PlatformCard } from '../../../shared/ui/platform-card';
 import { BrandLogo } from '../shared/brand-logo';
 import { PendingGames } from '../shared/pending-games';
+import { LinkGameDialog } from '../shared/link-game-dialog';
 import { PendingItem } from '../shared/pending-games.logic';
 import { SyncResult } from '../shared/sync-result';
 import { formatRelativeTime } from '../../../shared/utils/relative-time';
 import { GameEditDialog } from '../../games/game-edit-dialog/game-edit-dialog';
 import { pollWhileEnriching } from '../shared/enrichment-poll';
 import { PendingConfirmFn, PendingConfirmMode } from '../shared/pending-review';
-import { PendingChange, apiCode, applyPendingChange, enrichmentCount, lookup, mergePending, mergePolledStatus, withFillStarting } from '../sync.logic';
+import { PendingChange, apiCode, applyPendingChange, enrichmentCount, lookup, mergePending, mergePolledStatus, withFillStarting, manualLinkErrorKey } from '../sync.logic';
 import { LINK_ERROR_KEYS, SYNC_ERROR_KEYS, findSteamRuns, maskSteamId, steamHours } from './steam.logic';
 
 @Component({
@@ -41,6 +42,7 @@ import { LINK_ERROR_KEYS, SYNC_ERROR_KEYS, findSteamRuns, maskSteamId, steamHour
     BrandLogo,
     PendingGames,
     SyncResult,
+    LinkGameDialog,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './steam-panel.html',
@@ -89,6 +91,10 @@ export class SteamPanel {
   /** Bumped on every local change to the status counters (confirm, ignore, un-ignore). */
   private localChanges = 0;
   /** Pending game under review in the confirm dialog, and what happens after confirming. */
+  /** Pending game or ignored title being linked by hand to a library game. */
+  readonly linkTarget = signal<{ name: string; pendingGameId: number | null; appId: string | null } | null>(null);
+  readonly linkSaving = signal(false);
+  readonly linkErrorKey = signal<string | null>(null);
   readonly confirmTarget = signal<{ game: Game; mode: PendingConfirmMode } | null>(null);
 
   protected readonly maskedSteamId = computed(() => maskSteamId(this.status()?.steamId));
@@ -220,6 +226,53 @@ export class SteamPanel {
         this.errorKey.set(
           apiCode(err) === 'SYNC_IN_PROGRESS' ? 'steam.errors.syncInProgress' : 'steam.errors.ignoreFailed',
         );
+      },
+    });
+  }
+
+  openLink(game: Game): void {
+    this.linkErrorKey.set(null);
+    this.linkTarget.set({ name: game.name, pendingGameId: game.id, appId: null });
+  }
+
+  openLinkIgnored(app: SteamIgnoredApp): void {
+    this.linkErrorKey.set(null);
+    this.linkTarget.set({ name: app.name, pendingGameId: null, appId: app.appId });
+  }
+
+  /**
+   * Links the title to the picked library game. The API keeps the title's current playtime as the baseline, so
+   * only later play is added there; the pending placeholder or the ignore entry goes away.
+   */
+  linkTo(gameId: number): void {
+    if (this.demoMode.blockWrite()) return;
+    const target = this.linkTarget();
+    if (!target) return;
+    const pendingGameId = target.pendingGameId;
+    const ignoredId = target.appId;
+    const request =
+      pendingGameId !== null
+        ? this.steamService.linkPending(pendingGameId, gameId)
+        : this.steamService.linkIgnored(ignoredId ?? '', gameId);
+    this.linkSaving.set(true);
+    this.linkErrorKey.set(null);
+    request.subscribe({
+      next: (game) => {
+        this.linkSaving.set(false);
+        this.linkTarget.set(null);
+        if (pendingGameId !== null) {
+          this.removedPendingIds.add(pendingGameId);
+          this.pending.update((list) => list.filter((g) => g.id !== pendingGameId));
+          if (this.confirmTarget()?.game.id === pendingGameId) this.confirmTarget.set(null);
+        } else {
+          this.ignoredApps.update((list) => list.filter((t) => t.appId !== ignoredId));
+        }
+        this.loadStatus();
+        this.toast.success(this.translate.instant('sync.link.done', { name: game.name }));
+      },
+      error: (err: HttpErrorResponse) => {
+        this.linkSaving.set(false);
+        this.linkErrorKey.set(manualLinkErrorKey(err, SYNC_ERROR_KEYS, pendingGameId === null));
       },
     });
   }

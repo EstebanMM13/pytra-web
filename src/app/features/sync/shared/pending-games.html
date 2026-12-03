@@ -128,7 +128,7 @@
               @if (item.game.category === 'ONLINE') {
                 <p class="text-xs text-muted" data-online-hint>{{ 'game.onlineNoRuns' | translate }}</p>
               }
-              <div class="flex items-center justify-between gap-2 px-1">
+              <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 px-1">
                 <button
                   type="button"
                   (click)="addGame.emit(item.game)"
@@ -136,6 +136,16 @@
                   class="tap-area rounded-md py-1 text-xs font-medium text-text-2 hover:text-text"
                 >
                   {{ 'sync.pending.addOnly' | translate }}
+                </button>
+                <button
+                  type="button"
+                  (click)="linkGame.emit(item.game)"
+                  [disabled]="busyGameId() === item.game.id"
+                  [title]="'sync.link.actionHint' | translate"
+                  class="tap-area rounded-md py-1 text-xs font-medium text-text-2 hover:text-text disabled:opacity-50"
+                  data-link-game
+                >
+                  {{ 'sync.link.action' | translate }}
                 </button>
                 <button
                   type="button"

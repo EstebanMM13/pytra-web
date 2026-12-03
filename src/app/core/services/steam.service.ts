@@ -74,4 +74,18 @@ export class SteamService {
       .delete<void>(`${this.baseUrl}/ignored/${encodeURIComponent(appId)}`)
       .pipe(this.cache.invalidateOnWrite());
   }
+
+  /** Links a pending game's title to a library game; the placeholder goes away. Answers the library game. */
+  linkPending(gameId: number, targetGameId: number): Observable<Game> {
+    return this.http
+      .put<Game>(`${this.baseUrl}/pending/${gameId}/link`, { gameId: targetGameId })
+      .pipe(this.cache.invalidateOnWrite());
+  }
+
+  /** Links an ignored title to a library game and takes it off the ignore list. Answers the library game. */
+  linkIgnored(appId: string, targetGameId: number): Observable<Game> {
+    return this.http
+      .put<Game>(`${this.baseUrl}/ignored/${encodeURIComponent(appId)}/link`, { gameId: targetGameId })
+      .pipe(this.cache.invalidateOnWrite());
+  }
 }

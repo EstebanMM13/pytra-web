@@ -25,14 +25,15 @@ import { Skeleton } from '../../../shared/ui/skeleton';
 import { PlatformCard } from '../../../shared/ui/platform-card';
 import { BrandLogo } from '../shared/brand-logo';
 import { PendingGames } from '../shared/pending-games';
+import { LinkGameDialog } from '../shared/link-game-dialog';
 import { PendingItem } from '../shared/pending-games.logic';
 import { SyncResult } from '../shared/sync-result';
 import { formatRelativeTime } from '../../../shared/utils/relative-time';
 import { GameEditDialog } from '../../games/game-edit-dialog/game-edit-dialog';
 import { pollWhileEnriching } from '../shared/enrichment-poll';
 import { PendingConfirmFn, PendingConfirmMode } from '../shared/pending-review';
-import { PendingChange, applyPendingChange, enrichmentCount, mergePending, mergePolledStatus, withFillStarting } from '../sync.logic';
-import { findPsnRuns, isProfilePrivate, isValidOnlineId, normalizeOnlineId, psnErrorKey, psnHours } from './psn.logic';
+import { PendingChange, applyPendingChange, enrichmentCount, mergePending, mergePolledStatus, withFillStarting, manualLinkErrorKey } from '../sync.logic';
+import { PSN_ERROR_KEYS, findPsnRuns, isProfilePrivate, isValidOnlineId, normalizeOnlineId, psnErrorKey, psnHours } from './psn.logic';
 
 /** Banner shown when GET /status fails. */
 const STATUS_ERROR_KEY = 'psn.errors.generic';
@@ -53,6 +54,7 @@ const STATUS_ERROR_KEY = 'psn.errors.generic';
     BrandLogo,
     PendingGames,
     SyncResult,
+    LinkGameDialog,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './psn-panel.html',
@@ -103,6 +105,10 @@ export class PsnPanel {
   /** Bumped on every local change to the status counters (confirm, ignore, un-ignore). */
   private localChanges = 0;
   /** Pending game under review in the confirm dialog, and what happens after confirming. */
+  /** Pending game or ignored title being linked by hand to a library game. */
+  readonly linkTarget = signal<{ name: string; pendingGameId: number | null; titleId: string | null } | null>(null);
+  readonly linkSaving = signal(false);
+  readonly linkErrorKey = signal<string | null>(null);
   readonly confirmTarget = signal<{ game: PsnPendingGame; mode: PendingConfirmMode } | null>(null);
 
   /** Header badge: unavailable (server not configured), linked or not linked. */
@@ -267,6 +273,53 @@ export class PsnPanel {
       error: (err: HttpErrorResponse) => {
         this.busyGameId.set(null);
         this.errorKey.set(psnErrorKey(err, 'psn.errors.ignoreFailed'));
+      },
+    });
+  }
+
+  openLink(game: PsnPendingGame): void {
+    this.linkErrorKey.set(null);
+    this.linkTarget.set({ name: game.name, pendingGameId: game.id, titleId: null });
+  }
+
+  openLinkIgnored(title: PsnIgnoredTitle): void {
+    this.linkErrorKey.set(null);
+    this.linkTarget.set({ name: title.name, pendingGameId: null, titleId: title.titleId });
+  }
+
+  /**
+   * Links the title to the picked library game. The API keeps the title's current playtime as the baseline, so
+   * only later play is added there; the pending placeholder or the ignore entry goes away.
+   */
+  linkTo(gameId: number): void {
+    if (this.demoMode.blockWrite()) return;
+    const target = this.linkTarget();
+    if (!target) return;
+    const pendingGameId = target.pendingGameId;
+    const ignoredId = target.titleId;
+    const request =
+      pendingGameId !== null
+        ? this.psnService.linkPending(pendingGameId, gameId)
+        : this.psnService.linkIgnored(ignoredId ?? '', gameId);
+    this.linkSaving.set(true);
+    this.linkErrorKey.set(null);
+    request.subscribe({
+      next: (game) => {
+        this.linkSaving.set(false);
+        this.linkTarget.set(null);
+        if (pendingGameId !== null) {
+          this.removedPendingIds.add(pendingGameId);
+          this.pending.update((list) => list.filter((g) => g.id !== pendingGameId));
+          if (this.confirmTarget()?.game.id === pendingGameId) this.confirmTarget.set(null);
+        } else {
+          this.ignoredTitles.update((list) => list.filter((t) => t.titleId !== ignoredId));
+        }
+        this.loadStatus();
+        this.toast.success(this.translate.instant('sync.link.done', { name: game.name }));
+      },
+      error: (err: HttpErrorResponse) => {
+        this.linkSaving.set(false);
+        this.linkErrorKey.set(manualLinkErrorKey(err, PSN_ERROR_KEYS, pendingGameId === null));
       },
     });
   }

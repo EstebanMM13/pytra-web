@@ -402,6 +402,22 @@
       "linkedExisting": "Already yours",
       "updated": "Hours updated"
     },
+    "link": {
+      "action": "Link",
+      "actionHint": "You already have it in your library under another name: add its hours there",
+      "title": "Link to a game in your library",
+      "intro": "Pick the game in your library that matches “{{name}}”. Future syncs will recognise it even under a different name.",
+      "gameLabel": "Game in your library",
+      "placeholder": "Search by name",
+      "baselineHint": "Only the hours you play from now on are added; the ones it already has are not counted twice.",
+      "save": "Link",
+      "done": "“{{name}}” linked: its next hours will be added there",
+      "errors": {
+        "taken": "That game is already linked to another title on this platform.",
+        "notInLibrary": "That title is no longer in your platform library.",
+        "generic": "Could not link it. Please try again."
+      }
+    },
     "pending": {
       "searchPlaceholder": "Search games…",
       "sortLabel": "Sort games",

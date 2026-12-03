@@ -194,6 +194,7 @@
     (createRun)="openConfirm($event, 'run')"
     (addGame)="openConfirm($event, 'confirm')"
     (ignoreGame)="ignore($event)"
+    (linkGame)="openLink($event)"
   />
 }
 
@@ -229,13 +230,18 @@
                 {{ title.name }}
                 <span class="ml-1 font-mono text-caption text-muted">{{ title.platform }}</span>
               </span>
-              <button
-                type="button"
-                (click)="unignore(title)"
-                class="btn btn-secondary btn-sm shrink-0"
-              >
-                {{ 'steam.unignore' | translate }}
-              </button>
+              <div class="flex shrink-0 flex-wrap justify-end gap-2">
+                <button type="button" (click)="openLinkIgnored(title)" [title]="'sync.link.actionHint' | translate" class="btn btn-secondary btn-sm" data-link-ignored>
+                  {{ 'sync.link.action' | translate }}
+                </button>
+                <button
+                  type="button"
+                  (click)="unignore(title)"
+                  class="btn btn-secondary btn-sm"
+                >
+                  {{ 'steam.unignore' | translate }}
+                </button>
+              </div>
             </li>
           }
         </ul>
@@ -250,5 +256,15 @@
     [pendingReview]="{ source: 'psn', mode: target.mode, confirmWith: confirmPending }"
     (saved)="onConfirmed($event)"
     (closed)="confirmTarget.set(null)"
+  />
+}
+
+@if (linkTarget(); as target) {
+  <app-link-game-dialog
+    [titleName]="target.name"
+    [saving]="linkSaving()"
+    [errorKey]="linkErrorKey()"
+    (link)="linkTo($event)"
+    (closed)="linkTarget.set(null)"
   />
 }

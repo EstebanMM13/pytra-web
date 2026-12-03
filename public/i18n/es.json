@@ -402,6 +402,22 @@
       "linkedExisting": "Ya los tenías",
       "updated": "Horas actualizadas"
     },
+    "link": {
+      "action": "Vincular",
+      "actionHint": "Ya lo tienes en tu biblioteca con otro nombre: suma aquí sus horas",
+      "title": "Vincular a un juego de tu biblioteca",
+      "intro": "Elige el juego de tu biblioteca que corresponde a «{{name}}». Las próximas sincronizaciones lo reconocerán aunque se llame distinto.",
+      "gameLabel": "Juego de tu biblioteca",
+      "placeholder": "Busca por nombre",
+      "baselineHint": "Solo se sumarán las horas que juegues a partir de ahora; las que ya tenga no se duplican.",
+      "save": "Vincular",
+      "done": "«{{name}}» vinculado: sus próximas horas se sumarán ahí",
+      "errors": {
+        "taken": "Ese juego ya está vinculado a otro título de esta plataforma.",
+        "notInLibrary": "Ese título ya no aparece en tu biblioteca de la plataforma.",
+        "generic": "No se ha podido vincular. Inténtalo de nuevo."
+      }
+    },
     "pending": {
       "searchPlaceholder": "Buscar juego…",
       "sortLabel": "Ordenar juegos",

@@ -107,12 +107,14 @@ describe('PendingGames', () => {
     fixture.componentInstance.createRun.subscribe((g) => events.push(`run:${g.id}`));
     fixture.componentInstance.addGame.subscribe((g) => events.push(`add:${g.id}`));
     fixture.componentInstance.ignoreGame.subscribe((g) => events.push(`ignore:${g.id}`));
+    fixture.componentInstance.linkGame.subscribe((g) => events.push(`link:${g.id}`));
 
     button('steam.createRun').click();
     button('sync.pending.addOnly').click();
+    button('sync.link.action').click();
     button('steam.ignore').click();
 
-    expect(events).toEqual(['run:7', 'add:7', 'ignore:7']);
+    expect(events).toEqual(['run:7', 'add:7', 'link:7', 'ignore:7']);
   });
 
   it('disables ignoring only on the game being processed', () => {

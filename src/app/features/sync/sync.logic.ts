@@ -115,3 +115,16 @@ export function enrichmentCount(progress: EnrichmentProgress | null | undefined)
   if (!progress?.active || !(progress.total > 0)) return null;
   return { processed: Math.min(progress.processed, progress.total), total: progress.total };
 }
+
+/**
+ * Error key for a failed manual link to a library game: the platform's own codes keep their message (a running
+ * sync also answers 409, an outage, a private profile); any other 409 means the library game already has a title
+ * of that platform; a 404 on an ignored title means it left the platform library.
+ */
+export function manualLinkErrorKey(err: HttpErrorResponse, platformCodes: Record<string, string>, ignored: boolean): string {
+  const known = lookup(platformCodes, apiCode(err));
+  if (known) return known;
+  if (err.status === 409) return 'sync.link.errors.taken';
+  if (err.status === 404 && ignored) return 'sync.link.errors.notInLibrary';
+  return 'sync.link.errors.generic';
+}
