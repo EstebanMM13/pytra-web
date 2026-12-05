@@ -100,6 +100,18 @@
 }
 
 /*
+ * The poster card clips its edge-to-edge cover: the cover zooms inside the card instead of lifting
+ * out of it, and its glow (outside the cover) has no room.
+ */
+.cover-card[data-poster-card] .cover-lift {
+  translate: none;
+}
+
+.cover-card[data-poster-card] .cover-glow {
+  display: none;
+}
+
+/*
  * Touch / pen press (CoverTilt sets .cover-pressed and the press transform): a quick shine sweep;
  * on release the shine snaps back off-card unseen.
  */

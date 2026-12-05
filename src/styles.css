@@ -1016,6 +1016,11 @@
   --pt-top-offset: env(safe-area-inset-top);
 }
 
+/* Full-width bands (the library toolbar's backdrop on desktop) reach past the page column; never scroll sideways for them. */
+html {
+  overflow-x: clip;
+}
+
 .pt-top-bar {
   transition: translate 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }

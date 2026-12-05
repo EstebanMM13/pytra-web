@@ -85,7 +85,7 @@
          Sticks under the top bar and follows it when it hides (.pt-under-top-bar); the filter chips
          below scroll away so it stays short on phones. Raised over the bars while one of its sheets is open. -->
     <div
-      class="pt-under-top-bar nav-glass sticky z-20 -mx-5 -my-2 flex flex-col gap-3 px-5 py-2 has-[[role=dialog]]:z-50 md:-mx-6 md:px-6 lg:-mx-10 lg:px-10"
+      class="pt-under-top-bar nav-glass sticky z-20 -mx-5 -my-2 flex flex-col gap-3 px-5 py-2 has-[[role=dialog]]:z-50 md:-mx-6 md:px-6 md:before:right-[calc(50%-50vw)] md:before:left-[calc(50%-50vw)] md:before:border-b md:before:border-border lg:-mx-10 lg:px-10"
       data-library-toolbar
     >
       <div class="flex items-center gap-2">
@@ -249,21 +249,23 @@
       <ul class="grid grid-cols-3 gap-x-3 gap-y-5 sm:grid-cols-4 md:grid-cols-5 md:gap-x-5 md:gap-y-7 lg:grid-cols-6">
         @for (game of filtered(); track game.id) {
           <li class="library-in poster-item flex min-w-0" [style.--i]="$index">
-            <!-- One card per game: cover on top, name and meta below, all inside the same frame -->
+            <!-- One card per game: the cover runs edge to edge on top (as wide as the column), the
+                 card's frame and surface hold the name and meta below it; the whole card tilts. -->
             <a
               [routerLink]="['/games', game.id]"
               (click)="markCoverTransition(game.id, $event.currentTarget)"
-              class="cover-card press group flex w-full flex-col gap-2 rounded-xl border border-border bg-surface p-1.5 pb-2 transition-colors hover:border-brand-light md:p-2 md:pb-2.5"
+              class="cover-card press group flex w-full flex-col gap-2 overflow-hidden rounded-xl border border-border bg-surface pb-2.5 transition-colors hover:border-brand-light md:gap-3 md:pb-3.5"
+              appCoverTilt
               data-poster-card
             >
-              <div class="relative" appCoverTilt>
+              <div class="relative">
                 <span class="cover-glow cover-lift" aria-hidden="true"></span>
                 <!-- The li's library-in is the poster's only entrance: no scroll reveal on top. -->
                 <app-game-cover
                   decorative
                   noReveal
                   size="fill"
-                  class="cover-art shadow-md ring-1 shadow-black/25 ring-border cover-lift group-hover:shadow-xl group-hover:ring-brand-light"
+                  class="cover-art cover-lift rounded-none!"
                   [url]="game.coverImageUrl"
                   [name]="game.name"
                   [style.view-transition-name]="posterTransitionName(game.id)"
@@ -302,7 +304,7 @@
                   </span>
                 }
               </div>
-              <div class="min-w-0 px-1" data-poster-meta>
+              <div class="min-w-0 px-2.5 md:px-3.5" data-poster-meta>
                 <!-- Always two lines tall (2 × leading-snug), so the meta lines up across a row -->
                 <p
                   class="min-h-[2.75em] wrap-break-word text-label leading-snug font-medium group-hover:text-brand-lighter md:text-sm"
