@@ -716,6 +716,32 @@ describe('Games library order', () => {
     expect(toolbar.contains(chips)).toBe(false);
   });
 
+  it('only shows the toolbar backdrop once it is stuck under the top bar', async () => {
+    const { el } = await setup([dated]);
+    const toolbar = el.querySelector('[data-library-toolbar]')!;
+    expect(toolbar.hasAttribute('appStuck')).toBe(true);
+    expect(toolbar.classList).toContain('before:opacity-0');
+    expect(toolbar.classList).toContain('data-stuck:before:opacity-100');
+  });
+
+  it("keeps each poster's chips and hours together at the bottom of its card, so the hours line up across a row", async () => {
+    const { el } = await setup([dated, undated]);
+    for (const id of [1, 2]) {
+      const bottom = el.querySelector(`a[href="/games/${id}"] [data-poster-bottom]`)!;
+      expect(bottom.classList).toContain('mt-auto');
+      expect(bottom.querySelector('[data-poster-status]')).not.toBeNull();
+    }
+  });
+
+  it('marks each row of the phone list with its run status icon instead of a coloured dot', async () => {
+    const { el } = await setup([dated, undated], { view: 'list' });
+    for (const [id, status] of [[1, 'COMPLETADO'], [2, 'EN_CURSO']] as const) {
+      const icon = el.querySelector(`a[href="/games/${id}"] [data-status-icon]`)!;
+      expect(icon.querySelector('svg')).not.toBeNull();
+      expect(icon.getAttribute('aria-label')).toBe(`status.${status}`);
+    }
+  });
+
   it('frames each poster in its own card: cover, name and meta together', async () => {
     const { el } = await setup([dated]);
     const card = el.querySelector('a.cover-card[href="/games/1"]')!;

@@ -83,9 +83,12 @@
   } @else {
     <!-- Toolbar: one pill language for search, "Filtrar y ordenar", view, status and filter chips.
          Sticks under the top bar and follows it when it hides (.pt-under-top-bar); the filter chips
-         below scroll away so it stays short on phones. Raised over the bars while one of its sheets is open. -->
+         below scroll away so it stays short on phones. Its backdrop (full window width, like the top
+         bar) only shows while it is stuck (appStuck), never as a band across the page at rest.
+         Raised over the bars while one of its sheets is open. -->
     <div
-      class="pt-under-top-bar nav-glass sticky z-20 -mx-5 -my-2 flex flex-col gap-3 px-5 py-2 has-[[role=dialog]]:z-50 md:-mx-6 md:px-6 md:before:right-[calc(50%-50vw)] md:before:left-[calc(50%-50vw)] md:before:border-b md:before:border-border lg:-mx-10 lg:px-10"
+      class="pt-under-top-bar nav-glass sticky z-20 -mx-5 -my-2 flex flex-col gap-3 px-5 py-2 before:right-[calc(50%-50vw)] before:left-[calc(50%-50vw)] before:border-b before:border-border before:opacity-0 before:transition-opacity has-[[role=dialog]]:z-50 data-stuck:before:opacity-100 md:-mx-6 md:px-6 lg:-mx-10 lg:px-10"
+      appStuck
       data-library-toolbar
     >
       <div class="flex items-center gap-2">
@@ -304,7 +307,8 @@
                   </span>
                 }
               </div>
-              <div class="min-w-0 px-2.5 md:px-3.5" data-poster-meta>
+              <!-- Fills the card: the name on top, the chips and hours pinned to the bottom so they line up across a row -->
+              <div class="flex min-w-0 flex-1 flex-col px-2.5 md:px-3.5" data-poster-meta>
                 <!-- Always two lines tall (2 × leading-snug), so the meta lines up across a row -->
                 <p
                   class="min-h-[2.75em] wrap-break-word text-label leading-snug font-medium group-hover:text-brand-lighter md:text-sm"
@@ -313,10 +317,11 @@
                 >
                   {{ game.name }}
                 </p>
+                <div class="mt-auto flex flex-col gap-1 pt-1" data-poster-bottom>
                 @let dlcs = dlcCount(game);
                 @if (game.category || isUpcoming(game) || dlcs) {
                   <!-- Phones drop the mode chip (three narrow columns), so the row only stays for the upcoming and DLC badges -->
-                  <div class="mt-1 flex min-w-0 flex-wrap items-center gap-1" [class.max-sm:hidden]="!isUpcoming(game) && !dlcs">
+                  <div class="flex min-w-0 flex-wrap items-center gap-1" [class.max-sm:hidden]="!isUpcoming(game) && !dlcs">
                     @if (game.category; as category) {
                       <app-category-badge class="max-sm:hidden" [category]="category" />
                     }
@@ -328,7 +333,7 @@
                     }
                   </div>
                 }
-                <p class="mt-1 flex min-w-0 items-center gap-1.5 text-caption text-muted md:text-xs">
+                <p class="flex min-w-0 items-center gap-1.5 text-caption text-muted md:text-xs">
                   @if (game.lastExperienceStatus; as status) {
                     <!-- The run status is only its icon (named for screen readers): the text took a whole line -->
                     <app-status-pill icon [status]="status" class="shrink-0" data-poster-status />
@@ -352,6 +357,7 @@
                     }
                   }
                 </p>
+                </div>
               </div>
             </a>
           </li>
@@ -425,13 +431,16 @@
         @for (game of filtered(); track game.id) {
           <li class="library-in list-item" [style.--i]="$index">
             <a [routerLink]="['/games', game.id]" class="flex items-center gap-3 border-b border-divider py-2.5">
-              @if (game.lastExperienceStatus; as status) {
-                <app-status-pill dot [status]="status" class="shrink-0" />
-              } @else if (isOnlineOnly(game)) {
-                <span class="size-2 shrink-0 rounded-full bg-brand-light" aria-hidden="true"></span>
-              } @else {
-                <span class="size-2 shrink-0 rounded-full border border-faint" aria-hidden="true"></span>
-              }
+              <!-- Run status icon in an 18px slot, so the dots of games without runs line up with it -->
+              <span class="grid w-[18px] shrink-0 place-items-center">
+                @if (game.lastExperienceStatus; as status) {
+                  <app-status-pill icon [iconSize]="18" [status]="status" />
+                } @else if (isOnlineOnly(game)) {
+                  <span class="size-2 rounded-full bg-brand-light" aria-hidden="true"></span>
+                } @else {
+                  <span class="size-2 rounded-full border border-faint" aria-hidden="true"></span>
+                }
+              </span>
               <app-game-cover decorative size="sm" [url]="game.coverImageUrl" [name]="game.name" />
               <div class="min-w-0 flex-1">
                 <!-- Name and status line wrap to two lines (narrow rows, large system font sizes) -->

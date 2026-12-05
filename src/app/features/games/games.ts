@@ -19,6 +19,7 @@ import { RatingPipe } from '../../shared/pipes/rating.pipe';
 import { RatingTonePipe } from '../../shared/pipes/rating-tone.pipe';
 import { TranslatePluralPipe } from '../../shared/pipes/translate-plural.pipe';
 import { CoverTilt } from '../../shared/ui/cover-tilt';
+import { Stuck } from '../../shared/ui/stuck';
 import { GameCover } from '../../shared/ui/game-cover';
 import { Pagination } from '../../shared/ui/pagination';
 import { Skeleton } from '../../shared/ui/skeleton';
@@ -129,6 +130,7 @@ const STATS_FILTER_PARAMS: Params = { year: null, decade: null, released: null, 
   selector: 'app-games',
   imports: [
     CoverTilt,
+    Stuck,
     GameCover,
     RouterLink,
     TranslatePipe,
