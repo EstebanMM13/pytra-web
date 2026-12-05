@@ -722,6 +722,9 @@ describe('Games library order', () => {
     expect(toolbar.hasAttribute('appStuck')).toBe(true);
     expect(toolbar.classList).toContain('before:opacity-0');
     expect(toolbar.classList).toContain('data-stuck:before:opacity-100');
+    // Desktop: the page's own background, no line, so it never reads as a band.
+    expect(toolbar.classList).toContain('md:before:bg-bg');
+    expect(toolbar.classList).toContain('md:before:border-b-0');
   });
 
   it("keeps each poster's chips and hours together at the bottom of its card, so the hours line up across a row", async () => {
