@@ -4,7 +4,7 @@
   class="mx-auto grid max-w-7xl grid-cols-1 gap-5 px-5 pt-3 pb-10 md:px-6 lg:px-10 md:pt-10 md:pb-12 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-10"
 >
   <!-- Identity + sub-nav (web) / identity header (mobile) -->
-  <aside class="flex flex-col gap-1.5 lg:sticky lg:top-8 lg:self-start">
+  <aside class="flex flex-col gap-1.5 transition-[top] duration-200 lg:sticky lg:top-[calc(var(--pt-top-offset)+2rem)] lg:self-start">
     <h1 class="font-display mb-2 text-stat font-bold tracking-[-0.03em] lg:sr-only">{{ 'profile.title' | translate }}</h1>
     <div class="flex items-center gap-3.5 lg:flex-col lg:items-start lg:gap-1.5">
       <app-avatar class="lg:mb-3.5" size="lg" [avatar]="user()?.avatar" [name]="displayName()" />

@@ -6,6 +6,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { RunFormLauncher } from '../../core/services/run-form-launcher.service';
 import { UserService } from '../../core/services/user.service';
 import { Navbar, isTabActive } from './navbar';
+import { TopBarVisibility } from './top-bar-visibility';
 
 @Component({ template: '' })
 class Blank {}
@@ -62,7 +63,7 @@ describe('Navbar', () => {
 
   it('shows Home, Games, "+", Stats and Diary in the mobile tab bar', () => {
     const { el } = setup();
-    const bar = el.querySelector('nav.fixed')!;
+    const bar = el.querySelector('nav[style*="pt-bottom-nav"]')!;
     const entries = [...bar.children].map((child) =>
       child.matches('[data-add-menu]') ? '+' : child.getAttribute('href'),
     );
@@ -133,5 +134,37 @@ describe('Navbar', () => {
     );
     diaryItem!.click();
     expect(navigate).toHaveBeenCalledWith(['/diary'], { queryParams: { date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) } });
+  });
+
+  it('fixes both top bars to the top, with a spacer keeping the page below them', () => {
+    const { el } = setup();
+    for (const bar of [el.querySelector('nav[style*="pt-top-nav"]')!, el.querySelector('header')!]) {
+      expect(bar.classList).toContain('pt-top-bar');
+      expect(bar.classList).toContain('fixed');
+    }
+    expect(el.querySelector('[data-top-bar-spacer]')).not.toBeNull();
+  });
+
+  it('keeps the top bar shown while the avatar menu is open', () => {
+    const { fixture, el } = setup();
+    const bar = TestBed.inject(TopBarVisibility);
+    el.querySelector<HTMLButtonElement>('header button[aria-haspopup="menu"]')!.click();
+    fixture.detectChanges();
+    Object.defineProperty(window, 'scrollY', { value: 1000, configurable: true, writable: true });
+    window.dispatchEvent(new Event('scroll'));
+    expect(bar.hidden()).toBe(false);
+    Object.defineProperty(window, 'scrollY', { value: 0, configurable: true, writable: true });
+  });
+
+  it('brings a hidden top bar back when the keyboard focus enters it', () => {
+    const { el } = setup();
+    const bar = TestBed.inject(TopBarVisibility);
+    Object.defineProperty(window, 'scrollY', { value: 1000, configurable: true, writable: true });
+    window.dispatchEvent(new Event('scroll'));
+    expect(bar.hidden()).toBe(true);
+    el.querySelector('header a')!.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+    expect(bar.hidden()).toBe(false);
+    Object.defineProperty(window, 'scrollY', { value: 0, configurable: true, writable: true });
+    document.documentElement.removeAttribute('data-top-bar-hidden');
   });
 });

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
@@ -10,6 +10,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { RunFormLauncher } from '../../core/services/run-form-launcher.service';
 import { UserService } from '../../core/services/user.service';
 import { GlobalSearch } from '../global-search/global-search';
+import { TopBarVisibility } from './top-bar-visibility';
 import { Avatar } from '../ui/avatar';
 import { PytraMark } from '../ui/pytra-mark';
 import { PytraWordmark } from '../ui/pytra-wordmark';
@@ -64,6 +65,8 @@ export function isTabActive(tab: Pick<NavTab, 'path' | 'also'>, url: string): bo
   host: {
     '(document:keydown)': 'onGlobalKeydown($event)',
     '(document:click)': 'onDocumentClick($event)',
+    // Keyboard users tabbing into a hidden bar get it back.
+    '(focusin)': 'topBar.show()',
   },
 })
 export class Navbar {
@@ -106,6 +109,14 @@ export class Navbar {
     { kind: 'game', labelKey: 'nav.addGame', icon: ICONS.gamepad2 },
     { kind: 'saga', labelKey: 'nav.addSaga', icon: ICONS.sagas },
   ];
+
+  /** The top bar hides while scrolling down; an open menu, Add list or search keeps it shown. */
+  protected readonly topBar = inject(TopBarVisibility);
+  private readonly pinTopBar = effect(() => {
+    if (this.menuOpen() || this.addOpen() || this.searchOpen()) this.topBar.pin(this);
+    else this.topBar.unpin(this);
+  });
+  private readonly unpinOnDestroy = inject(DestroyRef).onDestroy(() => this.topBar.unpin(this));
 
   protected onGlobalKeydown(event: KeyboardEvent): void {
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {

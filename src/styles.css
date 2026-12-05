@@ -994,6 +994,47 @@
   }
 }
 
+/*
+ * Top bar that slides away while scrolling down and comes back on a deliberate scroll up
+ * (TopBarVisibility sets <html data-top-bar-hidden>). --pt-top-offset is where content that sticks
+ * under the bar starts: below the bar when it shows, below the phone's status bar when it is hidden.
+ */
+:root {
+  --pt-top-bar-h: calc(env(safe-area-inset-top) + 56px);
+  --pt-top-offset: var(--pt-top-bar-h);
+  /* In-page jumps (profile sections) land below the bar, not under it. */
+  scroll-padding-top: var(--pt-top-offset);
+}
+
+@media (width >= 48rem) {
+  :root {
+    --pt-top-bar-h: 62px;
+  }
+}
+
+:root[data-top-bar-hidden] {
+  --pt-top-offset: env(safe-area-inset-top);
+}
+
+.pt-top-bar {
+  transition: translate 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* The status-bar strip stays covered on phones that draw under it (env() is 0 elsewhere). */
+:root[data-top-bar-hidden] .pt-top-bar {
+  translate: 0 calc(-100% + env(safe-area-inset-top));
+}
+
+/* Sticky content under the bar follows it up and down. */
+.pt-under-top-bar {
+  top: var(--pt-top-offset);
+  transition: top 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:root[data-motion='reduce'] :is(.pt-top-bar, .pt-under-top-bar) {
+  transition: none;
+}
+
 /* Cards (StatCard, page sections): translucent surface + blur. Pair with `border-card-border`. */
 @utility card-glass {
   background-color: var(--pt-card);
@@ -1077,6 +1118,11 @@ select optgroup {
 app-achievement-badge .pt-icon-accent {
   stroke: currentColor;
   opacity: 0.6;
+}
+
+/* Run status icons (play, check, x): the whole mark takes the status tone, so the state reads at a glance. */
+[data-status-icon] .pt-icon-accent {
+  stroke: currentColor;
 }
 
 /* Active / selected nav items: keep the accent gold even if the item recolours currentColor. */

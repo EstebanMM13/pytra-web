@@ -691,6 +691,39 @@ describe('Games library order', () => {
     const { listed } = await setup([online, ...many]);
     expect(listed().length).toBe(13);
   });
+
+  it("shows each poster's run status as an icon only, named for screen readers", async () => {
+    const abandoned: Game = { ...dated, id: 4, name: 'Anthem', lastExperienceStatus: 'ABANDONADO' };
+    const { el } = await setup([dated, undated, abandoned]);
+    for (const [id, status] of [[1, 'COMPLETADO'], [2, 'EN_CURSO'], [4, 'ABANDONADO']] as const) {
+      const icon = el.querySelector(`a[href="/games/${id}"] [data-poster-status] [data-status-icon]`)!;
+      expect(icon.querySelector('svg')).not.toBeNull();
+      expect(icon.getAttribute('aria-label')).toBe(`status.${status}`);
+      expect(icon.closest('[data-poster-meta]')!.textContent).not.toContain(`status.${status}`);
+    }
+  });
+
+  it('sticks the search, filters and status under the top bar, but not the active filter chips', async () => {
+    const { el } = await setup([dated], { url: '/games?category=ONLINE' });
+    const toolbar = el.querySelector('[data-library-toolbar]')!;
+    expect(toolbar.classList).toContain('sticky');
+    expect(toolbar.classList).toContain('pt-under-top-bar');
+    expect(toolbar.querySelector('input[type="search"]')).not.toBeNull();
+    expect(toolbar.querySelector('app-library-filters')).not.toBeNull();
+    expect(toolbar.querySelector('app-library-status-picker')).not.toBeNull();
+    const chips = el.querySelector('[role="group"][aria-label="library.filters.active"]')!;
+    expect(chips).not.toBeNull();
+    expect(toolbar.contains(chips)).toBe(false);
+  });
+
+  it('frames each poster in its own card: cover, name and meta together', async () => {
+    const { el } = await setup([dated]);
+    const card = el.querySelector('a.cover-card[href="/games/1"]')!;
+    expect(card.hasAttribute('data-poster-card')).toBe(true);
+    expect(card.querySelector('app-game-cover')).not.toBeNull();
+    expect(card.querySelector('[data-poster-title]')).not.toBeNull();
+    expect(card.querySelector('[data-poster-meta]')).not.toBeNull();
+  });
 });
 
 describe('Games library DLCs', () => {
