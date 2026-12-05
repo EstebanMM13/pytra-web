@@ -1030,6 +1030,22 @@ html {
   translate: 0 calc(-100% + env(safe-area-inset-top));
 }
 
+/* The page scrolls under the fixed bar: solid, never see-through. */
+.pt-top-bar::before {
+  background: var(--pt-nav);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* Same for the stuck library toolbar on phones (on desktop it takes the page background, md:before:bg-bg). */
+@media (width < 48rem) {
+  .pt-under-top-bar.nav-glass::before {
+    background: var(--pt-nav);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
 /* Sticky content under the bar follows it up and down. */
 .pt-under-top-bar {
   top: var(--pt-top-offset);
