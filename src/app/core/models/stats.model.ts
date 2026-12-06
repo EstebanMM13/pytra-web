@@ -14,6 +14,8 @@ export interface StatsSummary {
   replayCount: number;
   completedCount: number;
   abandonedCount: number;
+  /** PROBADO runs. Optional: absent from an API deployed before the status existed. */
+  triedCount?: number;
   inProgressCount: number;
 }
 
@@ -147,8 +149,8 @@ export interface YearExperience {
   replay?: boolean;
 }
 
-/** Credits or abandonment in the year, its postgame, or played before the credits / still in progress. */
-export type YearRunRole = 'COMPLETED' | 'ABANDONED' | 'POSTGAME' | 'PLAYING';
+/** Credits, abandonment or end of a trial in the year, its postgame, or played before the credits / still in progress. */
+export type YearRunRole = 'COMPLETED' | 'ABANDONED' | 'TRIED' | 'POSTGAME' | 'PLAYING';
 
 /** A game ranked by its average rating over the year's completed runs. */
 export interface RatedGame {
@@ -212,6 +214,8 @@ export interface YearSummary {
   experienceCount: number;
   completedCount: number;
   abandonedCount: number;
+  /** PROBADO runs ending in the year. Optional: absent from an older API. */
+  triedCount?: number;
   averageRating: number | null;
   platinumCount: number;
   fullCompletionCount: number;
@@ -407,6 +411,8 @@ export interface CompletionStats {
   year: number | null;
   completedCount: number;
   abandonedCount: number;
+  /** PROBADO runs in scope, kept out of the finish rate. Optional: absent from an older API. */
+  triedCount?: number;
   replayCount: number;
   timeToFinish: TimeToFinish;
   abandonmentByGenre: GenreAbandonment[];

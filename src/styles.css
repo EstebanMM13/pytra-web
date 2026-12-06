@@ -136,6 +136,9 @@
   --pt-danger: #f08b8b;
   --pt-danger-bg: #3a1f1f;
   --pt-danger-solid: #c24545;
+  /* PROBADO (tried) runs: sky blue, apart from the brand purple, success green, danger red and gold. */
+  --pt-tried: #7cc4f0;
+  --pt-tried-bg: #1c2e3a;
   --pt-neutral: #b0aba1;
   --pt-neutral-bg: #2c2a27;
 
@@ -222,6 +225,8 @@
   --pt-danger: #ab231c;
   --pt-danger-bg: #f3dcda;
   --pt-danger-solid: #ab231c;
+  --pt-tried: #1d6a9a;
+  --pt-tried-bg: #d6e8f3;
   --pt-neutral: #4a4a4f;
   --pt-neutral-bg: #dfdfe1;
 
@@ -490,6 +495,8 @@
   --color-danger: var(--pt-danger);
   --color-danger-bg: var(--pt-danger-bg);
   --color-danger-solid: var(--pt-danger-solid);
+  --color-tried: var(--pt-tried);
+  --color-tried-bg: var(--pt-tried-bg);
   --color-neutral: var(--pt-neutral);
   --color-neutral-bg: var(--pt-neutral-bg);
   --color-chart: var(--pt-chart);
@@ -1142,7 +1149,8 @@ app-achievement-badge .pt-icon-accent {
 }
 
 /* Run status icons (play, check, x): the whole mark takes the status tone, so the state reads at a glance. */
-[data-status-icon] .pt-icon-accent {
+[data-status-icon] .pt-icon-accent,
+[data-option-icon] .pt-icon-accent {
   stroke: currentColor;
 }
 

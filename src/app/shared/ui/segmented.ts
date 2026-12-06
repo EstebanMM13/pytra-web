@@ -13,6 +13,7 @@ import {
   viewChild,
   viewChildren,
 } from '@angular/core';
+import { LucideDynamicIcon, LucideIconInput } from '@lucide/angular';
 import { TranslatePipe } from '@ngx-translate/core';
 
 /** Box of the sliding highlight, in px from the control's padding edge. */
@@ -35,6 +36,9 @@ export interface SegmentedOption<T extends string = string> {
   value: T;
   /** Translation key (plain text also renders as-is). */
   label: string;
+  /** Icon before the label (run statuses), coloured by `iconClass` whether or not the option is picked. */
+  icon?: LucideIconInput;
+  iconClass?: string;
 }
 
 /**
@@ -47,7 +51,7 @@ export interface SegmentedOption<T extends string = string> {
  */
 @Component({
   selector: 'app-segmented',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, LucideDynamicIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     role: 'radiogroup',
@@ -76,8 +80,13 @@ export interface SegmentedOption<T extends string = string> {
         role="radio"
         [attr.aria-checked]="option.value === value()"
         (click)="value.set(option.value)"
-        [class]="optionClass(option.value === value())"
+        [class]="optionClass(option.value === value(), !!option.icon)"
       >
+        @if (option.icon) {
+          <span class="grid shrink-0 place-items-center" [class]="option.iconClass ?? ''" data-option-icon aria-hidden="true"
+            ><svg [lucideIcon]="option.icon" [size]="15"></svg
+          ></span>
+        }
         {{ option.label | translate }}
       </button>
     }
@@ -169,11 +178,13 @@ export class Segmented<T extends string = string> {
     ].join(' '),
   );
 
-  protected optionClass(active: boolean): string {
+  protected optionClass(active: boolean, withIcon = false): string {
     const ownBackground = !this.measured();
     return [
       // Above the sliding highlight.
       'relative font-medium whitespace-nowrap',
+      // Icon and label centred side by side.
+      withIcon ? 'inline-flex items-center justify-center gap-1.5' : '',
       // Stretched options share the width equally but never shrink below their label (no truncation:
       // a longer label takes the room it needs at a large system font size). Touch hit area: they
       // grow to 40px on coarse pointers instead of taking the invisible tap-area overlay.

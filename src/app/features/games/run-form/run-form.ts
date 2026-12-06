@@ -28,6 +28,7 @@ import { DemoModeService } from '../../../core/services/demo-mode.service';
 import { ModalSheet } from '../../../shared/ui/modal-sheet';
 import { Segmented, SegmentedOption } from '../../../shared/ui/segmented';
 import { Skeleton } from '../../../shared/ui/skeleton';
+import { STATUS_ICONS, STATUS_TONES } from '../../../shared/ui/status-pill';
 import { RUN_DATE_MIN, runDateMax, todayIso } from '../../../shared/utils/run-dates';
 import { formatHoursInput } from '../../../shared/utils/decimal-input';
 import { HoursInput } from '../../../shared/ui/hours-input';
@@ -116,9 +117,12 @@ export class RunForm implements OnInit {
   protected readonly newPlatformInvalid = computed(
     () => this.newPlatformTouched() && !isValidPlatformName(this.newPlatformName()),
   );
+  /** Each status with its icon in its status colour, as on the status pills. */
   protected readonly statusOptions: SegmentedOption<ExperienceStatus>[] = RUN_STATUSES.map((s) => ({
     value: s,
     label: `status.${s}`,
+    icon: STATUS_ICONS[s],
+    iconClass: STATUS_TONES[s].icon,
   }));
 
   readonly form = this.fb.group(

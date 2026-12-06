@@ -45,6 +45,7 @@ import {
   libraryCards,
   dlcIndex,
   dlcCount,
+  LIBRARY_STATUS_FILTERS,
 } from './library.logic';
 
 const PC = { id: 1, name: 'PC', color: '#8A857C' };
@@ -106,7 +107,7 @@ describe('library logic', () => {
       expect(isInPostgame(postgame)).toBe(true);
       expect(isInPostgame(hollow)).toBe(false);
       expect(countByStatus([...all, { ...postgame, id: 99 }])).toEqual({
-        ALL: 6, EN_CURSO: 2, COMPLETADO: 2, ABANDONADO: 1, PENDIENTE: 2, ONLINE: 0,
+        ALL: 6, EN_CURSO: 2, COMPLETADO: 2, ABANDONADO: 1, PROBADO: 0, PENDIENTE: 2, ONLINE: 0,
       });
     });
 
@@ -128,7 +129,15 @@ describe('library logic', () => {
     });
 
     it('counts every tab', () => {
-      expect(countByStatus(all)).toEqual({ ALL: 5, EN_CURSO: 1, COMPLETADO: 1, ABANDONADO: 1, PENDIENTE: 2, ONLINE: 0 });
+      expect(countByStatus(all)).toEqual({ ALL: 5, EN_CURSO: 1, COMPLETADO: 1, ABANDONADO: 1, PROBADO: 0, PENDIENTE: 2, ONLINE: 0 });
+    });
+
+    it('lists a game whose last run was only tried under Probados, apart from the abandoned ones', () => {
+      const tried = { ...hollow, lastExperienceStatus: 'PROBADO' as const };
+      expect(matchesStatus(tried, 'PROBADO')).toBe(true);
+      expect(matchesStatus(tried, 'ABANDONADO')).toBe(false);
+      expect(LIBRARY_STATUS_FILTERS).toEqual(['ALL', 'EN_CURSO', 'COMPLETADO', 'ABANDONADO', 'PROBADO', 'PENDIENTE', 'ONLINE']);
+      expect(countByStatus([tried])).toMatchObject({ PROBADO: 1, ABANDONADO: 0 });
     });
   });
 

@@ -18,7 +18,7 @@ import {
  * with no runs yet except online ones: those are tracked through online playtime, not runs, so they get
  * their own `ONLINE` tab.
  */
-export type LibraryStatusFilter = 'ALL' | 'EN_CURSO' | 'COMPLETADO' | 'ABANDONADO' | 'PENDIENTE' | 'ONLINE';
+export type LibraryStatusFilter = 'ALL' | 'EN_CURSO' | 'COMPLETADO' | 'ABANDONADO' | 'PROBADO' | 'PENDIENTE' | 'ONLINE';
 export type LibrarySort = 'recent' | 'name' | 'rating' | 'hours';
 
 export const LIBRARY_STATUS_FILTERS: readonly LibraryStatusFilter[] = [
@@ -26,6 +26,7 @@ export const LIBRARY_STATUS_FILTERS: readonly LibraryStatusFilter[] = [
   'EN_CURSO',
   'COMPLETADO',
   'ABANDONADO',
+  'PROBADO',
   'PENDIENTE',
   'ONLINE',
 ];

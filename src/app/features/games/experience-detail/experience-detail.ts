@@ -193,7 +193,7 @@ export class ExperienceDetail {
   }
 
   protected timelineLabel(key: TimelinePointKey): string {
-    return { start: 'run.start', credits: 'run.credits', abandoned: 'run.abandonedAt', postgame: 'run.postgameEnd' }[key];
+    return { start: 'run.start', credits: 'run.credits', abandoned: 'run.abandonedAt', tried: 'run.triedAt', postgame: 'run.postgameEnd' }[key];
   }
 
   /** Scale bound and examples for the inline rating placeholder, labels and error. */

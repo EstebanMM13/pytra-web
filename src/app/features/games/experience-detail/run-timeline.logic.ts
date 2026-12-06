@@ -1,8 +1,8 @@
 import { Experience } from '../../../core/models/experience.model';
 import { RunSpan, runSpan } from '../../../shared/utils/run-dates';
 
-/** `credits` while beaten or still being played, `abandoned` for a dropped run, `postgame` for its end. */
-export type TimelinePointKey = 'start' | 'credits' | 'abandoned' | 'postgame';
+/** `credits` while beaten or still being played, `abandoned` / `tried` for a dropped / tried run, `postgame` for its end. */
+export type TimelinePointKey = 'start' | 'credits' | 'abandoned' | 'tried' | 'postgame';
 
 export interface TimelinePoint {
   key: TimelinePointKey;
@@ -28,7 +28,7 @@ export function runTimeline(
   const points: TimelinePoint[] = [
     { key: 'start', date: run.startDate, ongoing: false },
     {
-      key: run.status === 'ABANDONADO' ? 'abandoned' : 'credits',
+      key: run.status === 'ABANDONADO' ? 'abandoned' : run.status === 'PROBADO' ? 'tried' : 'credits',
       date: run.endDate,
       ongoing: run.status === 'EN_CURSO' && !run.endDate,
     },

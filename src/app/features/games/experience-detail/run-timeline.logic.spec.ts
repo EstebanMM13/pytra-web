@@ -50,5 +50,8 @@ describe('runTimeline', () => {
       { key: 'abandoned', date: '2026-03-01', ongoing: false },
     ]);
     expect(dropped.gaps).toEqual([null]);
+
+    const tried = runTimeline({ status: 'PROBADO', startDate: '2026-03-01', endDate: '2026-03-01' }, TODAY);
+    expect(tried.points[1]).toEqual({ key: 'tried', date: '2026-03-01', ongoing: false });
   });
 });

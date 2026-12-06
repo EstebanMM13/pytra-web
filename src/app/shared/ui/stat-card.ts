@@ -151,7 +151,7 @@ export class StatCard {
    * 'platinum' (platinum icon, brand visuals), 'completion' (100% icon, brand visuals) or
    * 'abandoned' (the abandoned status red icon, brand visuals).
    */
-  readonly tone = input<'brand' | 'gold' | 'gold-tile' | 'platinum' | 'completion' | 'abandoned'>('brand');
+  readonly tone = input<'brand' | 'gold' | 'gold-tile' | 'platinum' | 'completion' | 'abandoned' | 'tried'>('brand');
   /**
    * Inner scale: 'default' (compact tiles of the dashboard / years / profile rows) or 'large'
    * (roomier padding, a bigger figure and vertically centred content, as the run detail stat cards).
@@ -167,13 +167,14 @@ export class StatCard {
   protected readonly accent = computed(() => (this.tone() === 'gold' || this.tone() === 'gold-tile' ? 'gold' : 'brand'));
   /**
    * Header icon: brand-hi for activity figures, gold for ratings, platinum / teal for the platinum /
-   * 100% tiles, the abandoned status red (danger) for abandoned counts.
+   * 100% tiles, the abandoned status red (danger) for abandoned counts, the tried status sky blue for tried ones.
    */
   protected readonly iconColor = computed(() => {
     const tone = this.tone();
     if (tone === 'platinum') return 'var(--pt-platinum)';
     if (tone === 'completion') return 'var(--pt-completion)';
     if (tone === 'abandoned') return 'var(--pt-danger)';
+    if (tone === 'tried') return 'var(--pt-tried)';
     return this.accent() === 'gold' ? 'var(--pt-gold)' : 'var(--pt-brand-vivid)';
   });
   /** Sized from the final value (not the count-up frame) so the figure never jumps while animating. */

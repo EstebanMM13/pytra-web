@@ -99,6 +99,13 @@ describe('Years page', () => {
     expect((card.querySelector('svg') as SVGElement).style.color).toBe('var(--pt-danger)');
   });
 
+  it('counts the tried runs of the year in their own sky blue card', () => {
+    const el = setup(summary({ triedCount: 4 }));
+    const card = [...el.querySelectorAll('app-stat-card')].find((c) => c.textContent!.includes('years.stats.tried'))!;
+    expect(card.textContent).toContain('4');
+    expect((card.querySelector('svg') as SVGElement).style.color).toBe('var(--pt-tried)');
+  });
+
   it('falls back to the brand glow without a GOTY cover', () => {
     const el = setup(summary({}));
     expect(el.querySelector('[data-year-hero]')).not.toBeNull();

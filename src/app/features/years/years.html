@@ -112,12 +112,13 @@
           </button>
         </div>
       } @else {
-        <!-- Stats: hours across the row and 2 x 3 below on phones, 2 rows of 4 on tablet (hours twice as wide), one row on desktop -->
-        <section class="grid grid-cols-2 gap-2 sm:grid-cols-4 md:gap-3 lg:grid-cols-7" [attr.aria-label]="'years.statsLabel' | translate">
-          <app-stat-card class="col-span-2 lg:col-span-1" [icon]="icons.clock" [label]="'years.stats.hours' | translate" [value]="s.totalHours | hours" [trend]="hoursTrend()" />
+        <!-- Stats (8 cards): 4 rows of 2 on phones, 2 rows of 4 on tablet and laptop, one row on wide screens -->
+        <section class="grid grid-cols-2 gap-2 sm:grid-cols-4 md:gap-3 xl:grid-cols-8" [attr.aria-label]="'years.statsLabel' | translate">
+          <app-stat-card [icon]="icons.clock" [label]="'years.stats.hours' | translate" [value]="s.totalHours | hours" [trend]="hoursTrend()" />
           <app-stat-card [icon]="icons.play" [label]="'years.stats.runs' | translate" [value]="s.experienceCount" />
           <app-stat-card [icon]="icons.circleCheck" tone="completion" [label]="'years.stats.completed' | translate" [value]="s.completedCount" />
           <app-stat-card [icon]="icons.x" tone="abandoned" [label]="'years.stats.abandoned' | translate" [value]="s.abandonedCount" />
+          <app-stat-card [icon]="icons.circleEye" tone="tried" [label]="'years.stats.tried' | translate" [value]="s.triedCount ?? 0" />
           <app-stat-card
             [icon]="icons.star"
             tone="gold"

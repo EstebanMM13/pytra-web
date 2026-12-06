@@ -673,7 +673,8 @@
   "status": {
     "EN_CURSO": "En curso",
     "COMPLETADO": "Completado",
-    "ABANDONADO": "Abandonado"
+    "ABANDONADO": "Abandonado",
+    "PROBADO": "Probado"
   },
   "common": {
     "collapseSection": "Contraer {{name}}",
@@ -730,6 +731,7 @@
       "runs": "Partidas",
       "completed": "Completadas",
       "abandoned": "Abandonadas",
+      "tried": "Probadas",
       "avgRating": "Nota media",
       "avg": "Media",
       "platinums": "Platinos",
@@ -761,6 +763,7 @@
     "role": {
       "COMPLETED": "Créditos",
       "ABANDONED": "Abandonada",
+      "TRIED": "Probada",
       "POSTGAME": "Postgame",
       "PLAYING": "En curso"
     },
@@ -995,6 +998,7 @@
     "monthsAndDays": "{{months}} y {{days}}",
     "credits": "Créditos",
     "abandonedAt": "Abandono",
+    "triedAt": "Probado",
     "postgameEnd": "Fin del postgame",
     "ongoing": "En curso",
     "hours": "Horas",
@@ -1105,6 +1109,7 @@
       "EN_CURSO": "En curso",
       "COMPLETADO": "Completados",
       "ABANDONADO": "Abandonados",
+      "PROBADO": "Probados",
       "PENDIENTE": "Pendientes",
       "ONLINE": "Online"
     },
@@ -1735,6 +1740,7 @@
       "statsLabel": "Resumen de hábitos",
       "completed": "Terminadas",
       "abandoned": "Abandonadas",
+      "tried": "Probadas",
       "replays": "Rejugadas",
       "median": "Mediana hasta terminar",
       "averageHint": "media: {{days}}",

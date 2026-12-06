@@ -10,6 +10,8 @@ import {
   parseYearParam,
   yearCoverMap,
   yearHighlight,
+  yearRunRole,
+  ROLE_TEXT,
   yearMostPlayed,
   yearTabs,
 } from './years.logic';
@@ -263,5 +265,13 @@ describe('monthHoursTrend', () => {
   it('is null when no month has hours', () => {
     expect(monthHoursTrend([{ month: 1, hours: 0 }, { month: 2, hours: 0 }])).toBeNull();
     expect(monthHoursTrend([])).toBeNull();
+  });
+});
+
+describe('yearRunRole', () => {
+  it('gives a tried run its own role and sky blue text, also from an older API without roles', () => {
+    expect(yearRunRole({ status: 'PROBADO' })).toBe('TRIED');
+    expect(yearRunRole({ status: 'PROBADO', yearRole: 'TRIED' })).toBe('TRIED');
+    expect(ROLE_TEXT.TRIED).toBe('text-tried');
   });
 });

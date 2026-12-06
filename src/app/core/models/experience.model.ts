@@ -1,7 +1,10 @@
 import { LegacyPlatformCode } from './platform.model';
 
-/** Run status. "Pendiente" is not a run status: it is the game's backlog flag (`Game.backlog`). */
-export type ExperienceStatus = 'EN_CURSO' | 'COMPLETADO' | 'ABANDONADO';
+/**
+ * Run status. "Pendiente" is not a run status: it is the game's backlog flag (`Game.backlog`).
+ * `PROBADO`: tried for a while and left without committing to it (neither completed nor abandoned).
+ */
+export type ExperienceStatus = 'EN_CURSO' | 'COMPLETADO' | 'ABANDONADO' | 'PROBADO';
 
 export interface Experience {
   id: number;

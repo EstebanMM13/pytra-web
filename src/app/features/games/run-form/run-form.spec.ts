@@ -216,6 +216,28 @@ describe('RunForm', () => {
       expect(form.form.controls.status.value).toBe('COMPLETADO');
     });
 
+    it('offers the four statuses, each with its status icon', () => {
+      setup(create);
+      const options = [...document.querySelectorAll<HTMLButtonElement>('app-segmented button[role="radio"]')];
+      expect(options.map((o) => o.textContent!.trim())).toEqual([
+        'status.EN_CURSO',
+        'status.COMPLETADO',
+        'status.ABANDONADO',
+        'status.PROBADO',
+      ]);
+      expect(options.every((o) => o.querySelector('[data-option-icon] svg'))).toBe(true);
+      expect(options[3].querySelector('[data-option-icon]')!.className).toContain('text-tried');
+    });
+
+    it('never changes a tried run', () => {
+      const { form } = setup(create);
+      form.setStatus('PROBADO');
+
+      form.onEndDateChange(dateInput('2020-05-01'));
+      form.onEndDateChange(dateInput(''));
+      expect(form.form.controls.status.value).toBe('PROBADO');
+    });
+
     it('never changes an abandoned run', () => {
       const { form } = setup(create);
       form.setStatus('ABANDONADO');

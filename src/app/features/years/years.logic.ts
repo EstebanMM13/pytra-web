@@ -205,12 +205,14 @@ export const STATUS_TEXT: Record<ExperienceStatus, string> = {
   EN_CURSO: 'text-brand-lighter',
   COMPLETADO: 'text-success',
   ABANDONADO: 'text-danger',
+  PROBADO: 'text-tried',
 };
 
 /** Text tone of a run's role in the year (the postgame in the brand's light tone). */
 export const ROLE_TEXT: Record<YearRunRole, string> = {
   COMPLETED: STATUS_TEXT.COMPLETADO,
   ABANDONED: STATUS_TEXT.ABANDONADO,
+  TRIED: STATUS_TEXT.PROBADO,
   PLAYING: STATUS_TEXT.EN_CURSO,
   POSTGAME: 'text-brand-light',
 };
@@ -220,7 +222,12 @@ export function yearRunRole(run: Pick<YearExperience, 'yearRole' | 'status'>): Y
   if (run.yearRole) {
     return run.yearRole;
   }
-  return run.status === 'COMPLETADO' ? 'COMPLETED' : run.status === 'ABANDONADO' ? 'ABANDONED' : 'PLAYING';
+  const roles: Partial<Record<ExperienceStatus, YearRunRole>> = {
+    COMPLETADO: 'COMPLETED',
+    ABANDONADO: 'ABANDONED',
+    PROBADO: 'TRIED',
+  };
+  return roles[run.status] ?? 'PLAYING';
 }
 
 /** Compact whole hours under a month bar ("12h"): "" for empty months, "<1h" for a few minutes. */

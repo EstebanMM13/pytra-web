@@ -21,6 +21,7 @@ class Host {
     EN_CURSO: 3,
     COMPLETADO: 5,
     ABANDONADO: 1,
+    PROBADO: 0,
     PENDIENTE: 2,
     ONLINE: 1,
   };

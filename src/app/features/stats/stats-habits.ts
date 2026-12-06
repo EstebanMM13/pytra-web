@@ -104,13 +104,15 @@ export class StatsHabits {
     ];
   });
 
-  /** The counts beside the ring: completed and abandoned with the ring's colours, replays with an icon. */
+  /** The counts beside the ring: completed and abandoned with the ring's colours, tried runs, replays with an icon. */
   protected readonly countRows = computed(() => {
     const c = this.state().data;
     if (!c) return [];
     return [
       { key: 'completed', label: 'stats.habits.completed', value: c.completedCount, color: STATS_BRAND },
       { key: 'abandoned', label: 'stats.habits.abandoned', value: c.abandonedCount, color: STATS_BRAND_MUTED },
+      // Tried runs stay out of the ring (the finish rate): listed in their status colour.
+      { key: 'tried', label: 'stats.habits.tried', value: c.triedCount ?? 0, color: 'var(--pt-tried)' },
       { key: 'replays', label: 'stats.habits.replays', value: c.replayCount, color: null },
     ];
   });

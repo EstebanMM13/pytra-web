@@ -17,6 +17,7 @@ const data: CompletionStats = {
   year: 2025,
   completedCount: 12,
   abandonedCount: 3,
+  triedCount: 5,
   replayCount: 1,
   timeToFinish: {
     sampleSize: 9,
@@ -91,6 +92,8 @@ describe('Stats habits page', () => {
     expect(el.querySelector('[data-finish-rate]')!.textContent).toContain('80');
     expect(el.querySelectorAll('[data-habits-hero] [data-donut-arc]')).toHaveLength(2);
     expect(el.querySelector('[data-habit-count="abandoned"] dd')!.textContent!.trim()).toBe('3');
+    // Tried runs are listed beside the ring but stay out of the finish rate (80% above).
+    expect(el.querySelector('[data-habit-count="tried"] dd')!.textContent!.trim()).toBe('5');
   });
 
   it('shows the six day buckets as columns and the four length buckets', () => {
