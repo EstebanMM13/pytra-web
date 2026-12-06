@@ -526,8 +526,8 @@ export function donutArcs(slices: readonly { key: string | number; color: string
 }
 
 /** Share (0..1) of the finished runs that were completed, null when none was finished or abandoned. */
-export function finishRate(completed: number, abandoned: number): number | null {
-  const total = completed + abandoned;
+export function finishRate(completed: number, abandoned: number, tried = 0): number | null {
+  const total = completed + abandoned + tried;
   return total > 0 ? completed / total : null;
 }
 

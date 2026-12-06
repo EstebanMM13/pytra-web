@@ -17,7 +17,7 @@ const data: PlatformStats = {
   year: null,
   unassignedOnlineHours: 5,
   platforms: [
-    { platformId: 1, name: 'PS5', color: '#6b93f5', family: null, hours: 100, runHours: 90, onlineHours: 10, gameCount: 4, runCount: 5, completedRunCount: 3, ratedRunCount: 3, averageRating: 8 },
+    { platformId: 1, name: 'PS5', color: '#6b93f5', family: null, hours: 100, runHours: 90, onlineHours: 10, gameCount: 4, runCount: 5, completedRunCount: 3, triedRunCount: 1, ratedRunCount: 3, averageRating: 8 },
     { platformId: 2, name: 'Switch', color: null, family: null, hours: 50, runHours: 50, onlineHours: 0, gameCount: 2, runCount: 2, completedRunCount: 0, ratedRunCount: 0, averageRating: null },
     { platformId: 3, name: 'Wii', color: null, family: null, hours: 0, runHours: 0, onlineHours: 0, gameCount: 1, runCount: 1, completedRunCount: 0, ratedRunCount: 0, averageRating: null },
   ],
@@ -93,6 +93,7 @@ describe('Stats platforms page', () => {
     const { el } = setup();
     const sub = el.querySelector('[data-platform-list] [data-bar-row] [data-bar-sub]')!.textContent!;
     expect(sub).toContain('stats.platforms.completed');
+    expect(sub).toContain('stats.platforms.tried');
     expect(sub).toContain('stats.platforms.average');
     expect(sub).not.toContain('stats.runs');
     expect(sub).not.toContain('stats.platforms.online');

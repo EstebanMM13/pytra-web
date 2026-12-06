@@ -9,6 +9,7 @@ import { RunFormLauncher } from '../../core/services/run-form-launcher.service';
 import { StatsService } from '../../core/services/stats.service';
 import { Navbar } from '../../shared/navbar/navbar';
 import { StatsHabits } from './stats-habits';
+import { formatHours } from '../../shared/pipes/hours.pipe';
 
 @Component({ selector: 'app-navbar', template: '' })
 class NavbarStub {}
@@ -18,6 +19,7 @@ const data: CompletionStats = {
   completedCount: 12,
   abandonedCount: 3,
   triedCount: 5,
+  triedAverageHours: 1.5,
   replayCount: 1,
   timeToFinish: {
     sampleSize: 9,
@@ -88,12 +90,14 @@ describe('Stats habits page', () => {
 
   it('rings the finish rate with the counts beside it', () => {
     const el = setup();
-    // 12 completed, 3 abandoned: 80%, the ring in two arcs.
-    expect(el.querySelector('[data-finish-rate]')!.textContent).toContain('80');
-    expect(el.querySelectorAll('[data-habits-hero] [data-donut-arc]')).toHaveLength(2);
+    // 12 completed of 20 (3 abandoned, 5 tried): 60%, the ring in three arcs.
+    expect(el.querySelector('[data-finish-rate]')!.textContent).toContain('60');
+    expect(el.querySelectorAll('[data-habits-hero] [data-donut-arc]')).toHaveLength(3);
     expect(el.querySelector('[data-habit-count="abandoned"] dd')!.textContent!.trim()).toBe('3');
-    // Tried runs are listed beside the ring but stay out of the finish rate (80% above).
     expect(el.querySelector('[data-habit-count="tried"] dd')!.textContent!.trim()).toBe('5');
+    // The hours a game gets before being left as tried.
+    expect(el.querySelector('[data-habit-count="triedHours"] dt')!.textContent).toContain('stats.habits.triedHours');
+    expect(el.querySelector('[data-habit-count="triedHours"] dd')!.textContent!.trim()).toBe(formatHours(1.5, 'es'));
   });
 
   it('shows the six day buckets as columns and the four length buckets', () => {
@@ -117,11 +121,16 @@ describe('Stats habits page', () => {
     const el = setup({ ...data, timeToFinish: { ...data.timeToFinish, medianDays: null, averageDays: null } });
     expect(el.querySelector('[data-median]')).toBeNull();
     expect(el.querySelectorAll('[data-day-buckets] [data-column]')).toHaveLength(6);
-    expect(el.querySelector('[data-finish-rate]')!.textContent).toContain('80');
+    expect(el.querySelector('[data-finish-rate]')!.textContent).toContain('60');
+  });
+
+  it('leaves the mean hours of tried runs out without any (or from an older API)', () => {
+    const el = setup({ ...data, triedCount: 0, triedAverageHours: null });
+    expect(el.querySelector('[data-habit-count="triedHours"]')).toBeNull();
   });
 
   it('shows an empty ring and a dash before any completed or abandoned run', () => {
-    const el = setup({ ...data, completedCount: 0, abandonedCount: 0 });
+    const el = setup({ ...data, completedCount: 0, abandonedCount: 0, triedCount: 0 });
     expect(el.querySelector('[data-finish-rate]')!.textContent!.trim()).toBe('—');
     expect(el.querySelectorAll('[data-habits-hero] [data-donut-arc]')).toHaveLength(0);
   });

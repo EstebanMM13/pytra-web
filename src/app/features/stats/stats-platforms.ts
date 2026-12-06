@@ -85,6 +85,7 @@ export class StatsPlatforms {
         // Games, as the library lists them once the row is tapped.
         p.gameCount > 0 ? f.plural('common.games', p.gameCount) : null,
         p.completedRunCount > 0 ? f.plural('stats.platforms.completed', p.completedRunCount) : null,
+        p.triedRunCount ? f.plural('stats.platforms.tried', p.triedRunCount) : null,
         p.averageRating !== null ? f.text('stats.platforms.average', { rating: f.rating(p.averageRating) }) : null,
       ]),
     }));

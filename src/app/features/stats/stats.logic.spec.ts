@@ -372,8 +372,14 @@ describe('finishRate', () => {
     expect(finishRate(0, 4)).toBe(0);
   });
 
-  it('is null when nothing was finished or abandoned', () => {
+  it('counts tried runs in the total, so the ring and its percentage agree', () => {
+    expect(finishRate(12, 3, 5)).toBe(0.6);
+    expect(finishRate(0, 0, 2)).toBe(0);
+  });
+
+  it('is null when nothing was finished, abandoned or tried', () => {
     expect(finishRate(0, 0)).toBeNull();
+    expect(finishRate(0, 0, 0)).toBeNull();
   });
 });
 

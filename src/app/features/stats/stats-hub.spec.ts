@@ -57,7 +57,7 @@ describe('Stats hub', () => {
                 ],
               }),
             getByDeveloper: () => of({ topByHours: [{ developer: 'FromSoftware', hours: 250 }] }),
-            getCompletion: () => of({ completedCount: 8, abandonedCount: 2, timeToFinish: { medianDays: 22.6 } }),
+            getCompletion: () => of({ completedCount: 8, abandonedCount: 2, triedCount: 3, timeToFinish: { medianDays: 22.6 } }),
             getByGenre: () =>
               of([
                 { genreId: 5, genreName: 'RPG', gameCount: 2, totalHours: 46.25 },
@@ -138,8 +138,8 @@ describe('Stats hub', () => {
     expect(visual(el, '/stats/platforms').querySelectorAll('[data-hub-slice]')).toHaveLength(2);
     expect(visual(el, '/stats/genres').querySelectorAll('[data-hub-slice]')).toHaveLength(2);
     expect(visual(el, '/stats/eras').querySelectorAll('[data-hub-column]')).toHaveLength(2);
-    // Habits: completed and abandoned.
-    expect(visual(el, '/stats/habits').querySelectorAll('[data-hub-slice]')).toHaveLength(2);
+    // Habits: completed, abandoned and tried.
+    expect(visual(el, '/stats/habits').querySelectorAll('[data-hub-slice]')).toHaveLength(3);
     expect(visual(el, '/stats/ratings').querySelectorAll('[data-hub-rating-bar]')).toHaveLength(11);
   });
 
@@ -147,6 +147,9 @@ describe('Stats hub', () => {
     const el = setup();
     const hero = el.querySelector('[data-hub-hero]')!;
     expect(hero.querySelector('[data-hub-total]')!.textContent).toContain('100 h');
+    // Pills: completed and tried runs among them.
+    expect(hero.textContent).toContain('stats.platforms.completed');
+    expect(hero.textContent).toContain('stats.platforms.tried');
     expect(hero.querySelectorAll('app-stats-cover-stack')[0].querySelectorAll('app-game-cover')).toHaveLength(2);
     expect(visual(el, '/stats/genres').querySelectorAll('app-game-cover')).toHaveLength(2);
     expect(visual(el, '/sagas').querySelectorAll('app-game-cover')).toHaveLength(1);

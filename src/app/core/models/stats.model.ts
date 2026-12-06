@@ -290,6 +290,8 @@ export interface PlatformStat {
   gameCount: number;
   runCount: number;
   completedRunCount: number;
+  /** PROBADO runs on the platform. Optional: absent from an older API. */
+  triedRunCount?: number;
   ratedRunCount: number;
   averageRating: number | null;
 }
@@ -411,8 +413,10 @@ export interface CompletionStats {
   year: number | null;
   completedCount: number;
   abandonedCount: number;
-  /** PROBADO runs in scope, kept out of the finish rate. Optional: absent from an older API. */
+  /** PROBADO runs in scope (a third slice of the finish ring). Optional: absent from an older API. */
   triedCount?: number;
+  /** Mean hours of those PROBADO runs; null without any. Optional: absent from an older API. */
+  triedAverageHours?: number | null;
   replayCount: number;
   timeToFinish: TimeToFinish;
   abandonmentByGenre: GenreAbandonment[];

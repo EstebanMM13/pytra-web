@@ -27,13 +27,12 @@ import { genreProfiles, genreShareBase, inGenre } from './stats-genres.logic';
 import { STATS_HERO_RADIUS, StatsHero } from './stats-hero';
 import { StatsHubCard } from './stats-hub-card';
 import { statsLibrary } from './stats-library';
-import { STATS_BRAND, STATS_BRAND_MUTED, STATS_GOLD } from './stats-palette';
+import { STATS_BRAND, STATS_BRAND_MUTED, STATS_GOLD, STATS_TRIED } from './stats-palette';
 import { StatsPill } from './stats-pill';
 import { sagaProgress } from './stats-sagas.logic';
 import {
   byDeveloper,
   columnHeights,
-  finishRate,
   histogramColumns,
   recentDays,
   recentYearBars,
@@ -181,6 +180,7 @@ export class StatsHub {
     const format = this.format;
     const games = this.library() ?? [];
     const completed = this.completion()?.completedCount ?? 0;
+    const tried = this.completion()?.triedCount ?? 0;
     const sagas = this.sagas()?.count ?? 0;
     return {
       hours: summary ? summary.totalSingleplayerHours + summary.totalOnlineHours : null,
@@ -188,6 +188,7 @@ export class StatsHub {
       pills: [
         games.length ? format.plural('common.games', games.length) : null,
         completed ? format.plural('stats.platforms.completed', completed) : null,
+        tried ? format.plural('stats.platforms.tried', tried) : null,
         sagas ? format.plural('stats.hub.sagasFigure', sagas) : null,
       ].filter((pill): pill is string => pill !== null),
       covers: this.heroCovers(),
@@ -322,14 +323,16 @@ export class StatsHub {
     return top.map((d, i) => ({ key: i, width: ratios[i] * 100, color: accentShade(i) }));
   });
 
-  /** Completed vs abandoned runs as share-bar slices; empty before any of either. */
+  /** Completed, abandoned and tried runs as share-bar slices; empty before any of them. */
   protected readonly habitSlices = computed(() => {
     const c = this.completion();
-    const rate = c ? finishRate(c.completedCount ?? 0, c.abandonedCount ?? 0) : null;
-    if (rate === null) return [];
+    const counts = { completed: c?.completedCount ?? 0, abandoned: c?.abandonedCount ?? 0, tried: c?.triedCount ?? 0 };
+    const total = counts.completed + counts.abandoned + counts.tried;
+    if (total === 0) return [];
     return [
-      { key: 'completed', share: rate, color: STATS_BRAND },
-      { key: 'abandoned', share: 1 - rate, color: STATS_BRAND_MUTED },
+      { key: 'completed', share: counts.completed / total, color: STATS_BRAND },
+      { key: 'abandoned', share: counts.abandoned / total, color: STATS_BRAND_MUTED },
+      { key: 'tried', share: counts.tried / total, color: STATS_TRIED },
     ].filter((slice) => slice.share > 0);
   });
 

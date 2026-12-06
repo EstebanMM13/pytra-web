@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { LucideDynamicIcon } from '@lucide/angular';
+import { LucideDynamicIcon, LucideIconInput } from '@lucide/angular';
 import { TranslatePipe } from '@ngx-translate/core';
 import { StatsService } from '../../core/services/stats.service';
 import { Navbar } from '../../shared/navbar/navbar';
@@ -17,7 +17,7 @@ import { StatsDonut } from './stats-donut';
 import { statsFormat } from './stats-format';
 import { StatsHero } from './stats-hero';
 import { statsLibrary } from './stats-library';
-import { STATS_BRAND, STATS_BRAND_MUTED } from './stats-palette';
+import { STATS_BRAND, STATS_BRAND_MUTED, STATS_TRIED } from './stats-palette';
 import { StatsPill } from './stats-pill';
 import { StatsLoadError } from './stats-load-error';
 import { StatsPageHeader } from './stats-page-header';
@@ -36,8 +36,18 @@ import {
   ratingShare,
 } from './stats.logic';
 
+/** A count beside the finish ring: a dot in its slice colour, or an icon when it is no slice. */
+interface HabitCountRow {
+  key: string;
+  label: string;
+  value: number | string;
+  color: string | null;
+  icon?: LucideIconInput;
+  iconClass?: string;
+}
+
 /**
- * Habits section (`/stats/habits?year=`): a ring of the finish rate (completed vs abandoned) with
+ * Habits section (`/stats/habits?year=`): a ring of the finish rate (completed vs abandoned vs tried) with
  * the counts, days to finish (median, extremes, a histogram of the buckets), abandonment rate per
  * genre (genres with tiny samples hidden) and run length vs rating. Bucket columns and genre rows
  * open the library on the games behind them (in the year scope too).
@@ -93,34 +103,42 @@ export class StatsHabits {
 
   protected readonly roundDays = (days: number | null | undefined): number => Math.round(days ?? 0);
 
-  /** Completed vs abandoned runs as ring slices (an empty ring before any of either). */
+  /** Completed, abandoned and tried runs as ring slices (an empty ring before any of them). */
   protected readonly finishSlices = computed(() => {
     const c = this.state().data;
-    const rate = c ? finishRate(c.completedCount, c.abandonedCount) : null;
-    if (rate === null) return [];
+    const tried = c?.triedCount ?? 0;
+    const total = c ? c.completedCount + c.abandonedCount + tried : 0;
+    if (!c || total === 0) return [];
     return [
-      { key: 'completed', color: STATS_BRAND, share: rate },
-      { key: 'abandoned', color: STATS_BRAND_MUTED, share: 1 - rate },
+      { key: 'completed', color: STATS_BRAND, share: c.completedCount / total },
+      { key: 'abandoned', color: STATS_BRAND_MUTED, share: c.abandonedCount / total },
+      ...(tried > 0 ? [{ key: 'tried', color: STATS_TRIED, share: tried / total }] : []),
     ];
   });
 
-  /** The counts beside the ring: completed and abandoned with the ring's colours, tried runs, replays with an icon. */
-  protected readonly countRows = computed(() => {
+  /**
+   * The counts beside the ring (completed, abandoned and tried with the ring's colours), then with an icon
+   * the mean hours a game gets before being left as tried (when any was) and the replays.
+   */
+  protected readonly countRows = computed<HabitCountRow[]>(() => {
     const c = this.state().data;
     if (!c) return [];
+    const triedHours = c.triedAverageHours ?? null;
     return [
       { key: 'completed', label: 'stats.habits.completed', value: c.completedCount, color: STATS_BRAND },
       { key: 'abandoned', label: 'stats.habits.abandoned', value: c.abandonedCount, color: STATS_BRAND_MUTED },
-      // Tried runs stay out of the ring (the finish rate): listed in their status colour.
-      { key: 'tried', label: 'stats.habits.tried', value: c.triedCount ?? 0, color: 'var(--pt-tried)' },
-      { key: 'replays', label: 'stats.habits.replays', value: c.replayCount, color: null },
+      { key: 'tried', label: 'stats.habits.tried', value: c.triedCount ?? 0, color: STATS_TRIED },
+      ...(triedHours !== null
+        ? [{ key: 'triedHours', label: 'stats.habits.triedHours', value: this.format.hours(triedHours), color: null, icon: ICONS.circleEye, iconClass: 'text-tried' }]
+        : []),
+      { key: 'replays', label: 'stats.habits.replays', value: c.replayCount, color: null, icon: ICONS.repeat, iconClass: 'text-muted' },
     ];
   });
 
   /** The finish rate as a percentage, null before any completed or abandoned run. */
   protected readonly finishPercent = computed(() => {
     const c = this.state().data;
-    const rate = c ? finishRate(c.completedCount, c.abandonedCount) : null;
+    const rate = c ? finishRate(c.completedCount, c.abandonedCount, c.triedCount ?? 0) : null;
     return rate === null ? null : percentFormat(this.format.locale())(rate);
   });
 
