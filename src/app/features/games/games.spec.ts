@@ -718,6 +718,11 @@ describe('Games library order', () => {
     expect(badge.querySelector('[data-upcoming-icon]')!.classList).toContain('max-sm:hidden');
   });
 
+  it('moves the poster chips left so the first chip lines up with the status icon, on phones too', async () => {
+    const { el } = await setup([{ ...dated, category: 'SINGLEPLAYER' }]);
+    expect(el.querySelector('a[href="/games/1"] [data-poster-chips]')!.classList).toContain('-ml-[5.5px]');
+  });
+
   it("shows each poster's run status as an icon only, named for screen readers", async () => {
     const abandoned: Game = { ...dated, id: 4, name: 'Anthem', lastExperienceStatus: 'ABANDONADO' };
     const { el } = await setup([dated, undated, abandoned]);

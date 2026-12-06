@@ -321,8 +321,11 @@
                 <div class="mt-auto flex flex-col gap-1 pt-1" data-poster-bottom>
                 @let dlcs = dlcCount(game);
                 @if (game.category || isUpcoming(game) || dlcs) {
-                  <!-- Phones drop the mode chip (three narrow columns), so the row only stays for the upcoming and DLC badges -->
-                  <div class="flex min-w-0 flex-wrap items-center gap-1" [class.max-sm:hidden]="!isUpcoming(game) && !dlcs">
+                  <!-- Phones drop the mode chip (three narrow columns), so the row only stays for the upcoming and DLC badges.
+                       The row moves 5.5px left so the first pill's icon sits right above the status icon: its centre is at
+                       1 (border) + 6 (padding) + 5.5 (half of 11px) = 12.5px, the 14px status icon's at 7px. On phones the
+                       pills have no icon, so their label starts above the status icon instead. -->
+                  <div class="-ml-[5.5px] flex min-w-0 flex-wrap items-center gap-1" [class.max-sm:hidden]="!isUpcoming(game) && !dlcs" data-poster-chips>
                     @if (game.category; as category) {
                       <app-category-badge class="max-sm:hidden" [category]="category" />
                     }
