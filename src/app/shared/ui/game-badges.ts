@@ -36,22 +36,32 @@ export class CategoryBadge {
   protected readonly icon = computed(() => CATEGORY_ICONS[this.category()]);
 }
 
-/** "Coming soon" pill for games whose release date is still ahead. */
+/**
+ * "Coming soon" pill for games whose release date is still ahead. `compact` (phone posters, three narrow
+ * columns) keeps the label but drops the icon and shrinks the text below `sm`; at a very large system font
+ * size the label is cut with an ellipsis instead of overflowing the card.
+ */
 @Component({
   selector: 'app-upcoming-badge',
   imports: [LucideDynamicIcon, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: {
-    class:
-      'inline-flex shrink-0 items-center gap-1 rounded-full bg-gold-tint px-1.5 py-px text-caption leading-4 font-medium whitespace-nowrap text-gold-tint-fg',
-  },
+  host: { '[class]': 'hostClass()' },
   template: `
-    <svg [lucideIcon]="icons.calendar" [size]="11" class="shrink-0" aria-hidden="true"></svg>
-    <span>{{ 'game.upcoming' | translate }}</span>
+    <span [class]="compact() ? 'grid shrink-0 max-sm:hidden' : 'grid shrink-0'" data-upcoming-icon aria-hidden="true"
+      ><svg [lucideIcon]="icons.calendar" [size]="11"></svg
+    ></span>
+    <span class="min-w-0 truncate" data-upcoming-label>{{ 'game.upcoming' | translate }}</span>
   `,
 })
 export class UpcomingBadge {
+  readonly compact = input(false, { transform: booleanAttribute });
   protected readonly icons = ICONS;
+  protected readonly hostClass = computed(() =>
+    [
+      'inline-flex max-w-full min-w-0 items-center gap-1 rounded-full bg-gold-tint px-1.5 py-px text-caption leading-4 font-medium whitespace-nowrap text-gold-tint-fg',
+      this.compact() ? 'max-sm:px-1 max-sm:text-[10px] max-sm:leading-[14px] max-sm:tracking-tight' : 'shrink-0',
+    ].join(' '),
+  );
 }
 
 /** "+N DLC" mark of a base game's library card: its DLCs live inside it instead of having their own cards. */

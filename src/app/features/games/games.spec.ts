@@ -17,6 +17,7 @@ import { VIEW_TRANSITION_OPTIONS } from '../../core/view-transitions';
 import { Navbar } from '../../shared/navbar/navbar';
 import { Games } from './games';
 import { resetCoverTransition } from '../../shared/utils/cover-transition';
+import { formatHours } from '../../shared/pipes/hours.pipe';
 
 @Component({ selector: 'app-navbar', template: '' })
 class NavbarStub {}
@@ -690,6 +691,31 @@ describe('Games library order', () => {
   it('shows every result in the grid', async () => {
     const { listed } = await setup([online, ...many]);
     expect(listed().length).toBe(13);
+  });
+
+  it('shows only the hours of online games on phones, without "played"', async () => {
+    const played: Game = { ...online, totalHours: 19.07 };
+    const none: Game = { ...online, id: 6, name: 'Apex', totalHours: 0 };
+    for (const view of ['grid', 'list'] as const) {
+      TestBed.resetTestingModule();
+      const { el } = await setup([played, none], { view });
+      const line = el.querySelector('a[href="/games/3"]')!.textContent!;
+      expect(line).toContain(formatHours(19.07, 'es'));
+      expect(line).not.toContain('library.hoursPlayed');
+      expect(el.querySelector('a[href="/games/6"]')!.textContent).toContain('library.noHours');
+    }
+  });
+
+  it('keeps "Próximamente" on phone posters, smaller and without its icon so it fits the column', async () => {
+    const upcoming: Game = { ...undated, id: 7, name: 'Tempus Vitae', releaseDate: '2999-01-01' };
+    const { el } = await setup([upcoming]);
+    const badge = el.querySelector('a[href="/games/7"] app-upcoming-badge')!;
+    const label = badge.querySelector('[data-upcoming-label]')!;
+    expect(label.textContent).toContain('game.upcoming');
+    expect(label.classList).not.toContain('max-sm:sr-only');
+    expect(label.classList).toContain('truncate');
+    expect(badge.classList).toContain('max-sm:text-[10px]');
+    expect(badge.querySelector('[data-upcoming-icon]')!.classList).toContain('max-sm:hidden');
   });
 
   it("shows each poster's run status as an icon only, named for screen readers", async () => {

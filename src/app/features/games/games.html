@@ -327,7 +327,8 @@
                       <app-category-badge class="max-sm:hidden" [category]="category" />
                     }
                     @if (isUpcoming(game)) {
-                      <app-upcoming-badge />
+                      <!-- Three phone columns: smaller label, no icon, so it fits -->
+                      <app-upcoming-badge compact />
                     }
                     @if (dlcs) {
                       <app-dlc-badge [count]="dlcs" />
@@ -344,8 +345,9 @@
                     <span class="size-2 shrink-0 rounded-full border border-faint" aria-hidden="true"></span>
                   }
                   @if (statusLine(game) === 'played') {
+                    <!-- Online games: only the hours ("19 h 4 min"), "played" made it truncate on phones -->
                     <span class="truncate">
-                      {{ game.totalHours ? ('library.hoursPlayed' | translate: { hours: (game.totalHours | hours) }) : ('library.noHours' | translate) }}
+                      {{ game.totalHours ? (game.totalHours | hours) : ('library.noHours' | translate) }}
                     </span>
                   } @else if (game.lastExperienceStatus) {
                     @if (game.totalHours) {
@@ -463,7 +465,7 @@
                   }
                   <span class="line-clamp-2">
                     @if (statusLine(game) === 'played') {
-                      {{ game.totalHours ? ('library.hoursPlayed' | translate: { hours: (game.totalHours | hours) }) : ('library.noHours' | translate) }}
+                      {{ game.totalHours ? (game.totalHours | hours) : ('library.noHours' | translate) }}
                     } @else {
                       {{ (game.lastExperienceStatus ? 'status.' + game.lastExperienceStatus : noRunsLabel(game)) | translate }}
                       · {{ 'library.runsCount' | translatePlural: game.experienceCount ?? 0 }}
