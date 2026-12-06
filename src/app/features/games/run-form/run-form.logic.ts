@@ -9,7 +9,8 @@ import { RatingScale, fromRatingScale, isValidTypedRating } from '../../../share
 /** Pure helpers behind the run form: validation, defaults and request building. */
 
 /** "Pendiente" is not a run status: it is the game's backlog flag, set in the game dialog. */
-export const RUN_STATUSES: readonly ExperienceStatus[] = ['EN_CURSO', 'COMPLETADO', 'ABANDONADO', 'PROBADO'];
+/** Order of the run form's status picker. */
+export const RUN_STATUSES: readonly ExperienceStatus[] = ['COMPLETADO', 'EN_CURSO', 'PROBADO', 'ABANDONADO'];
 
 /** Default label for a new run of a game that already has `existingRuns` runs. */
 export function nextRunLabel(existingRuns: number): string {

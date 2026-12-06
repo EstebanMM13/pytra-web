@@ -23,10 +23,10 @@ export type LibrarySort = 'recent' | 'name' | 'rating' | 'hours';
 
 export const LIBRARY_STATUS_FILTERS: readonly LibraryStatusFilter[] = [
   'ALL',
-  'EN_CURSO',
   'COMPLETADO',
-  'ABANDONADO',
+  'EN_CURSO',
   'PROBADO',
+  'ABANDONADO',
   'PENDIENTE',
   'ONLINE',
 ];

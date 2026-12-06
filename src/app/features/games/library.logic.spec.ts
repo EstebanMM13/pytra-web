@@ -136,7 +136,8 @@ describe('library logic', () => {
       const tried = { ...hollow, lastExperienceStatus: 'PROBADO' as const };
       expect(matchesStatus(tried, 'PROBADO')).toBe(true);
       expect(matchesStatus(tried, 'ABANDONADO')).toBe(false);
-      expect(LIBRARY_STATUS_FILTERS).toEqual(['ALL', 'EN_CURSO', 'COMPLETADO', 'ABANDONADO', 'PROBADO', 'PENDIENTE', 'ONLINE']);
+      // Same order as the run form's status picker.
+      expect(LIBRARY_STATUS_FILTERS).toEqual(['ALL', 'COMPLETADO', 'EN_CURSO', 'PROBADO', 'ABANDONADO', 'PENDIENTE', 'ONLINE']);
       expect(countByStatus([tried])).toMatchObject({ PROBADO: 1, ABANDONADO: 0 });
     });
   });

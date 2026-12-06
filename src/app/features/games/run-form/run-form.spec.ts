@@ -216,17 +216,17 @@ describe('RunForm', () => {
       expect(form.form.controls.status.value).toBe('COMPLETADO');
     });
 
-    it('offers the four statuses, each with its status icon', () => {
+    it('offers the four statuses in order (completed, in progress, tried, abandoned), each with its icon', () => {
       setup(create);
       const options = [...document.querySelectorAll<HTMLButtonElement>('app-segmented button[role="radio"]')];
       expect(options.map((o) => o.textContent!.trim())).toEqual([
-        'status.EN_CURSO',
         'status.COMPLETADO',
-        'status.ABANDONADO',
+        'status.EN_CURSO',
         'status.PROBADO',
+        'status.ABANDONADO',
       ]);
       expect(options.every((o) => o.querySelector('[data-option-icon] svg'))).toBe(true);
-      expect(options[3].querySelector('[data-option-icon]')!.className).toContain('text-tried');
+      expect(options[2].querySelector('[data-option-icon]')!.className).toContain('text-tried');
     });
 
     it('never changes a tried run', () => {

@@ -60,9 +60,9 @@ describe('LibraryStatusPicker', () => {
     const radios = [...el.querySelectorAll<HTMLButtonElement>('[role="radiogroup"] [role="radio"]')];
     expect(radios).toHaveLength(LIBRARY_STATUS_FILTERS.length);
     expect(radios[0].getAttribute('aria-checked')).toBe('true');
-    expect(radios[2].textContent?.replace(/\s+/g, ' ').trim()).toBe('library.status.COMPLETADO5');
+    expect(radios[1].textContent?.replace(/\s+/g, ' ').trim()).toBe('library.status.COMPLETADO5');
 
-    radios[2].click();
+    radios[1].click();
     fixture.detectChanges();
     expect(fixture.componentInstance.status()).toBe('COMPLETADO');
     expect(el.querySelector('[role="dialog"]')).toBeNull();
