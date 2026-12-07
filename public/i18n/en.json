@@ -1205,7 +1205,8 @@
   "sagas": {
     "title": "Sagas",
     "new": "New saga",
-    "newShort": "New",
+    "count": "{{count}} sagas",
+    "count_one": "{{count}} saga",
     "loadError": "Could not load your sagas.",
     "empty": "You have no sagas yet.",
     "searchPlaceholder": "Search saga or game",

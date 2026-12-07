@@ -14,7 +14,7 @@ import { HoursPipe } from '../../shared/pipes/hours.pipe';
 import { RatingPipe } from '../../shared/pipes/rating.pipe';
 import { RatingTonePipe } from '../../shared/pipes/rating-tone.pipe';
 import { TranslatePluralPipe } from '../../shared/pipes/translate-plural.pipe';
-import { GameCover } from '../../shared/ui/game-cover';
+import { GameCover, sizedCoverUrl } from '../../shared/ui/game-cover';
 import { SectionHeader } from '../../shared/ui/section-header';
 import { Skeleton } from '../../shared/ui/skeleton';
 import { StatCard } from '../../shared/ui/stat-card';
@@ -48,11 +48,10 @@ import {
 const SEARCH_URL_DELAY_MS = 300;
 
 /**
- * Sagas master-detail. `/sagas` and `/sagas/:id` render this same view: on web the list and the
- * selected saga sit side by side (first saga when none is in the URL); on mobile `/sagas` is the
- * list and `/sagas/:id` the detail screen. The list order lives in the `sort` query param
- * (whitelisted; the default A–Z stays out of the URL) and survives moving between sagas, like the
- * search text in `q` (saga or game name).
+ * Sagas, the library's other page. `/sagas` is the list (a grid of cards on web, rows on phones) and
+ * `/sagas/:id` one saga over the whole page; both render this view. The list order lives in the
+ * `sort` query param (whitelisted; the default A–Z stays out of the URL) and survives opening a
+ * saga and going back, like the search text in `q` (saga or game name).
  */
 @Component({
   selector: 'app-sagas',
@@ -89,13 +88,15 @@ export class Sagas {
   private readonly sagaService = inject(SagaService);
   private readonly gameService = inject(GameService);
 
-  protected readonly skeletons = [0, 1, 2, 3, 4];
+  protected readonly skeletons = [0, 1, 2, 3, 4, 5];
   protected readonly playedPercent = playedPercent;
   protected readonly metaLine = sagaMetaLine;
   protected readonly studiosLine = sagaStudiosLine;
   protected readonly yearRange = sagaYearRange;
   protected readonly backdropCover = sagaBackdropCover;
-  /** Covers in the detail hero's collage (up to four). */
+  /** Blurred cover behind a list card: the small image, the one its collage already loads. */
+  protected readonly cardBackdrop = (games: readonly Game[]): string | null => sizedCoverUrl(sagaBackdropCover(games), 'small');
+  /** Covers in a saga's collage (up to four). */
   protected readonly collageCount = (games: number): number => Math.min(Math.max(games, 1), 4);
 
   private readonly sagas = signal<Saga[] | null>(null);
@@ -184,14 +185,10 @@ export class Sagas {
   /** The listed sagas: the sorted ones matching the search. */
   protected readonly visible = computed(() => filterSagas(this.summaries(), this.searchText()));
 
-  /** The saga in the URL; without one (web), the first listed saga, else the first of all. */
-  protected readonly selected = computed<SagaSummary | null>(() => {
-    const id = this.routeId();
-    if (id !== null) {
-      return this.summaries().find((s) => s.saga.id === id) ?? null;
-    }
-    return this.visible()[0] ?? this.summaries()[0] ?? null;
-  });
+  /** The saga in the URL; null on the list or when it does not exist. */
+  protected readonly selected = computed<SagaSummary | null>(
+    () => this.summaries().find((s) => s.saga.id === this.routeId()) ?? null,
+  );
 
   constructor() {
     // `?create=1` (from the navbar "Añadir" menu) opens the create dialog once.

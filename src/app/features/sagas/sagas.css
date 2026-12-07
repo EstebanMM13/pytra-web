@@ -36,6 +36,39 @@
   }
 }
 
+/* List card collage: sm covers in the phone rows (room for four, so names line up), large ones on the web cards. */
+.saga-card-collage {
+  --cover-w: 36px;
+  --step: 14px;
+  height: 48px;
+  width: calc(var(--cover-w) + 3 * var(--step));
+}
+
+/* Phones: a lone cover sizes to itself instead of leaving the fan's empty room. */
+@media (width < 40rem) {
+  .saga-card-collage[data-single] {
+    width: 42px;
+  }
+}
+
+.saga-card-collage .saga-collage-cover {
+  left: calc(var(--n, 0) * var(--step));
+}
+
+@media (width >= 48rem) {
+  .saga-card-collage {
+    --cover-w: 84px;
+    --step: 52px;
+    height: 112px;
+    width: calc(var(--cover-w) + (var(--count, 1) - 1) * var(--step));
+  }
+
+  .saga-card-collage app-game-cover {
+    width: var(--cover-w);
+    height: 112px;
+  }
+}
+
 /* Detail hero collage: md covers (larger from md), fanned by a step per cover. */
 .saga-hero-collage {
   --cover-w: 63px;

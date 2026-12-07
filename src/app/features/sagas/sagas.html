@@ -1,252 +1,247 @@
 <app-navbar />
 
-<main class="mx-auto max-w-7xl md:grid md:min-h-[calc(100dvh-62px)] md:grid-cols-[300px_minmax(0,1fr)] lg:grid-cols-[380px_minmax(0,1fr)]">
-  <!-- Saga list -->
-  <section
-    class="flex-col gap-2.5 px-5 pt-3 pb-8 pt-under-top-bar md:sticky md:max-h-[calc(100dvh-var(--pt-top-offset))] md:gap-2 md:self-start md:pr-5 md:pl-6 md:py-7 lg:pl-10"
-    [class]="routeId() !== null ? 'hidden md:flex' : 'flex'"
-  >
-    <app-library-tabs active="sagas" class="mb-1.5 md:px-2" />
-    <div class="mb-1.5 flex items-center justify-between gap-3 md:px-2 md:pb-2.5">
-      <div class="flex items-baseline gap-2.5">
-        <h1 class="font-display text-stat font-bold tracking-[-0.03em] md:text-h1">{{ 'sagas.title' | translate }}</h1>
+<main class="mx-auto flex max-w-7xl flex-col gap-3.5 px-5 pt-3 pb-8 md:gap-6 md:px-6 md:pt-10 md:pb-12 lg:px-10">
+  @if (routeId() === null) {
+    <!-- Saga list: the library's other page, laid out like it -->
+    <app-library-tabs active="sagas" />
+
+    <div class="flex items-end justify-between gap-4">
+      <div class="min-w-0">
+        <h1 class="font-display text-stat font-bold tracking-[-0.03em] md:text-display md:tracking-[-0.035em]">{{ 'sagas.title' | translate }}</h1>
         @if (!loading()) {
-          <span class="text-label text-muted">{{ summaries().length }}</span>
+          <p class="mt-1.5 text-sm text-muted">{{ 'sagas.count' | translatePlural: summaries().length }}</p>
         }
       </div>
       <button
         type="button"
         (click)="dialog.set(null)"
-        class="tap-area flex items-center gap-1 rounded-lg p-2 text-label font-medium text-brand-light hover:text-brand-lighter md:border md:border-border md:px-2.5 md:py-1.5 md:text-text-2 md:hover:border-border-strong md:hover:text-text"
+        class="rounded-lg p-2 text-brand-light hover:text-brand-lighter md:hidden"
         [attr.aria-label]="'sagas.new' | translate"
       >
-        <svg [lucideIcon]="icons.plus" [size]="18" class="md:size-[15px]"></svg>
-        <span class="hidden md:inline">{{ 'sagas.newShort' | translate }}</span>
+        <svg [lucideIcon]="icons.plus" [size]="22"></svg>
+      </button>
+      <button type="button" (click)="dialog.set(null)" class="btn btn-secondary btn-md hidden shrink-0 md:flex">
+        <svg [lucideIcon]="icons.plus" [size]="15"></svg>
+        {{ 'sagas.new' | translate }}
       </button>
     </div>
 
     @if (!loading() && !loadError() && insights(); as ins) {
-      <!-- Overview: the sagas' progress at a glance, set apart from the list under it (collapsible). -->
-      <!-- shrink-0 (as the search and sort below): the web column has a capped height and would squash them. -->
-      <section
-        class="mb-2 flex shrink-0 flex-col gap-3.5 rounded-xl border border-card-border card-glass p-4 md:mx-2"
-        data-saga-insights
-      >
+      <!-- Overview: the sagas' progress at a glance (collapsible); its bar and picks share a row on web. -->
+      <section class="flex flex-col gap-3.5 rounded-xl border border-card-border card-glass p-4 md:rounded-[14px] md:p-[22px]" data-saga-insights>
         <app-section-header collapseKey="sagas.insights" [label]="'sagas.insights.title' | translate" />
-        <!-- One stacked bar of the sagas by progress, its legend under it (fits the narrow list column). -->
-        <div class="flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-hover" aria-hidden="true">
-          @for (count of ins.counts; track count.key) {
-            @if (count.value) {
-              <span class="bar-fill h-full" [class]="count.color" [style.width.%]="count.width"></span>
-            }
+        <div class="flex flex-col gap-3.5 lg:flex-row lg:items-center lg:gap-8">
+          <div class="flex min-w-0 flex-1 flex-col gap-3">
+            <!-- One stacked bar of the sagas by progress, its legend under it. -->
+            <div class="flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-hover" aria-hidden="true">
+              @for (count of ins.counts; track count.key) {
+                @if (count.value) {
+                  <span class="bar-fill h-full" [class]="count.color" [style.width.%]="count.width"></span>
+                }
+              }
+            </div>
+            <ul class="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-text-3">
+              @for (count of ins.counts; track count.key) {
+                <li class="flex items-center gap-1.5" [attr.data-saga-count]="count.key">
+                  <span class="size-2 shrink-0 rounded-full" [class]="count.color" aria-hidden="true"></span>
+                  <span class="font-mono font-semibold text-text">{{ count.value }}</span>
+                  {{ count.label | translate }}
+                </li>
+              }
+            </ul>
+          </div>
+          @for (pick of ins.picks; track pick.key) {
+            <app-stats-callout
+              class="flex-1 border-t border-divider pt-2 lg:border-t-0 lg:border-l lg:py-0 lg:pl-8"
+              variant="row"
+              [link]="pick.link"
+              [label]="pick.label | translate"
+              [name]="pick.saga.name"
+              [covers]="pick.covers"
+              [attr.data-saga-pick]="pick.key"
+              >{{ pick.figure }}</app-stats-callout
+            >
           }
         </div>
-        <ul class="-mt-1 flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-text-3">
-          @for (count of ins.counts; track count.key) {
-            <li class="flex items-center gap-1.5" [attr.data-saga-count]="count.key">
-              <span class="size-2 shrink-0 rounded-full" [class]="count.color" aria-hidden="true"></span>
-              <span class="font-mono font-semibold text-text">{{ count.value }}</span>
-              {{ count.label | translate }}
-            </li>
-          }
-        </ul>
-        @if (ins.picks.length) {
-          <div class="-my-1 flex flex-col divide-y divide-divider border-t border-divider pt-1">
-            @for (pick of ins.picks; track pick.key) {
-              <app-stats-callout
-                class="py-1"
-                variant="row"
-                [link]="pick.link"
-                [label]="pick.label | translate"
-                [name]="pick.saga.name"
-                [covers]="pick.covers"
-                [attr.data-saga-pick]="pick.key"
-                >{{ pick.figure }}</app-stats-callout
-              >
-            }
-          </div>
-        }
       </section>
     }
 
     @if (!loading() && summaries().length > 1) {
-      <!-- Search: the library's pill input, full width above the sort (the column is too narrow for both in a row) -->
-      <label
-        class="flex h-11 min-w-0 shrink-0 items-center gap-2 rounded-full border border-border bg-surface px-4 text-faint focus-within:border-brand-light md:mx-2 md:h-9 md:px-3.5"
-      >
-        <svg [lucideIcon]="icons.search" [size]="15" class="shrink-0" aria-hidden="true"></svg>
-        <input
-          type="search"
-          class="min-w-0 flex-1 bg-transparent text-lead text-text outline-none focus:shadow-none md:text-label"
-          [value]="searchText()"
-          (input)="setText($any($event.target).value)"
-          [placeholder]="'sagas.searchPlaceholder' | translate"
-          [attr.aria-label]="'sagas.searchPlaceholder' | translate"
-          data-saga-search
-        />
-      </label>
-      <app-dropdown
-        class="-mt-1 mb-1 shrink-0 self-start md:mx-2"
-        [options]="sortOptions"
-        [value]="sort()"
-        (valueChange)="setSort($event)"
-        [ariaLabel]="'sagas.sortLabel' | translate"
-        [highlighted]="sort() !== 'name'"
-      >
-        <svg [lucideIcon]="icons.arrowUpDown" [size]="14" class="shrink-0" aria-hidden="true"></svg>
-      </app-dropdown>
+      <!-- Toolbar: the library's pill search, the order at the other end -->
+      <div class="flex flex-col items-start gap-2 md:flex-row md:items-center md:justify-between">
+        <label
+          class="flex h-11 w-full min-w-0 items-center gap-2 rounded-full border border-border bg-surface px-4 text-faint focus-within:border-brand-light md:h-9 md:w-[300px] md:px-3.5"
+        >
+          <svg [lucideIcon]="icons.search" [size]="15" class="shrink-0" aria-hidden="true"></svg>
+          <input
+            type="search"
+            class="min-w-0 flex-1 bg-transparent text-lead text-text outline-none focus:shadow-none md:text-label"
+            [value]="searchText()"
+            (input)="setText($any($event.target).value)"
+            [placeholder]="'sagas.searchPlaceholder' | translate"
+            [attr.aria-label]="'sagas.searchPlaceholder' | translate"
+            data-saga-search
+          />
+        </label>
+        <app-dropdown
+          class="shrink-0"
+          [options]="sortOptions"
+          [value]="sort()"
+          (valueChange)="setSort($event)"
+          [ariaLabel]="'sagas.sortLabel' | translate"
+          [highlighted]="sort() !== 'name'"
+        >
+          <svg [lucideIcon]="icons.arrowUpDown" [size]="14" class="shrink-0" aria-hidden="true"></svg>
+        </app-dropdown>
+      </div>
     }
 
-    <!-- Web: the column is capped to the viewport and the list scrolls inside it; phones keep page scroll. -->
-    <div class="flex flex-col gap-2.5 md:min-h-0 md:scroll-list md:gap-2">
-      @if (loading()) {
-        @for (i of skeletons; track i) {
-          <app-skeleton class="h-[86px] rounded-[10px]" />
-        }
-      } @else if (loadError()) {
-        <div class="flex flex-col items-center gap-3 rounded-[14px] border border-card-border card-glass px-5 py-8 text-center" data-saga-error>
-          <svg [lucideIcon]="icons.circleAlert" [size]="26" class="text-danger" aria-hidden="true"></svg>
-          <p class="text-sm text-muted">{{ 'sagas.loadError' | translate }}</p>
-        </div>
-      } @else if (summaries().length === 0) {
-        <div class="flex flex-col items-center gap-3 rounded-[14px] border border-card-border card-glass px-5 py-10 text-center" data-saga-empty>
-          <svg [lucideIcon]="icons.sagas" [size]="28" class="text-brand-light" aria-hidden="true"></svg>
-          <p class="text-sm text-muted">{{ 'sagas.empty' | translate }}</p>
-          <button
-            type="button"
-            (click)="dialog.set(null)"
-            class="btn btn-primary btn-md"
-          >
-            {{ 'sagas.new' | translate }}
-          </button>
-        </div>
-      } @else if (visible().length === 0) {
-        <div class="flex flex-col items-center gap-3 rounded-[14px] border border-card-border card-glass px-5 py-8 text-center" data-saga-no-matches>
-          <svg [lucideIcon]="icons.search" [size]="26" class="text-brand-light" aria-hidden="true"></svg>
-          <p class="text-sm text-muted">{{ 'sagas.noMatches' | translate }}</p>
-          <button type="button" (click)="clearSearch()" class="text-label font-medium text-brand-light hover:underline">
-            {{ 'sagas.clearSearch' | translate }}
-          </button>
-        </div>
-      } @else {
-        @for (s of visible(); track s.saga.id; let idx = $index) {
-          @let isSelected = selected()?.saga?.id === s.saga.id;
-          @let tint = isSelected ? backdropCover(s.games) : null;
-          <a
-            [routerLink]="['/sagas', s.saga.id]"
-            queryParamsHandling="preserve"
-            [attr.aria-current]="isSelected ? 'true' : null"
-            class="saga-card saga-in press relative isolate flex shrink-0 items-center gap-3.5 rounded-xl border bg-surface p-3.5 md:rounded-[10px]"
-            [class]="
-              isSelected
-                ? 'border-border md:border-brand ' + (tint ? 'md:bg-bg' : 'md:bg-brand-tint')
-                : 'hover-lift border-border md:border-transparent md:bg-transparent md:hover:bg-hover'
-            "
-            [style.--i]="idx"
-          >
-            @if (tint) {
-              <!-- Web only (phones never show a selected card): the run-row soft cover backdrop. It clips itself:
-                   overflow on the card would let the scrolling list squash it (min-height: auto -> 0). -->
-              <span class="pointer-events-none absolute inset-0 -z-10 hidden overflow-hidden rounded-[inherit] md:block" aria-hidden="true" data-saga-tint>
-                <img
-                  [src]="tint"
-                  alt=""
-                  loading="lazy"
-                  decoding="async"
-                  referrerpolicy="no-referrer"
-                  class="size-full scale-110 object-cover opacity-50 blur-lg saturate-150 light:opacity-55 light:brightness-125 light:saturate-200"
-                />
-                <span class="absolute inset-0 bg-linear-to-r from-bg/45 via-bg/70 to-bg/85 light:from-bg/40 light:via-bg/55 light:to-bg/75"></span>
-              </span>
-            }
-            <!-- Up to four of the saga's games as an overlapping, slightly fanned collage of box art.
-                 On phones a lone cover sizes to itself instead of leaving the fan's empty room. -->
-            <span
-              class="saga-collage relative h-12 w-[calc(42px+2.25rem)] shrink-0 max-sm:data-single:w-[42px]"
-              [attr.data-single]="s.games.length <= 1 ? '' : null"
-              aria-hidden="true"
-            >
-              @for (g of s.games.slice(0, 4); track g.id; let i = $index) {
-                <!-- The wrapper is positioned: GameCover owns its host classes and would drop `absolute`. -->
-                <span
-                  class="saga-collage-cover absolute top-0 block rounded-[6px] shadow-md ring-2 shadow-black/30 ring-bg"
-                  [style.left.px]="i * 14"
-                  [style.z-index]="4 - i"
-                  [style.--n]="i"
-                >
-                  <app-game-cover decorative size="sm" [url]="g.coverImageUrl" [name]="g.name" />
-                </span>
-              } @empty {
-                <span class="absolute top-0 left-0 block">
-                  <app-game-cover decorative size="sm" [name]="s.saga.name" />
-                </span>
-              }
-            </span>
-            <div class="min-w-0 flex-1">
-              <div class="flex items-baseline justify-between gap-3 text-body font-semibold">
-                <span class="wrap-break-word" [title]="s.saga.name" data-saga-name>{{ s.saga.name }}</span>
-                <span
-                  class="flex shrink-0 items-center gap-1 font-mono text-label font-medium"
-                  [class]="s.avgRating | ratingTone"
-                  [attr.title]="'sagas.stats.avgRating' | translate"
-                >
-                  <svg [lucideIcon]="icons.star" [size]="12" aria-hidden="true"></svg>
-                  {{ s.avgRating | rating }}
-                </span>
-              </div>
-              <div class="mt-1.5 flex justify-between gap-3 text-xs text-muted">
-                <span class="truncate">{{ 'sagas.playedOf' | translatePlural: s.total : { played: s.played, total: s.total } }}</span>
-                <span class="flex shrink-0 items-center gap-1 font-mono" [attr.title]="'sagas.stats.hours' | translate">
-                  <svg [lucideIcon]="icons.clock" [size]="12" aria-hidden="true"></svg>
-                  {{ s.hours | hours }}
-                </span>
-              </div>
-              <div
-                class="mt-[9px] h-1 overflow-hidden rounded-full bg-border"
-                role="progressbar"
-                aria-valuemin="0"
-                aria-valuemax="100"
-                [attr.aria-valuenow]="playedPercent(s)"
-                [attr.aria-label]="'sagas.stats.played' | translate"
-              >
-                <div class="bar-fill h-full rounded-full bg-brand-light" [style.width.%]="playedPercent(s)"></div>
-              </div>
-            </div>
-          </a>
-        }
-      }
-    </div>
-  </section>
-
-  <!-- Selected saga -->
-  <section
-    class="min-w-0 flex-col gap-4 px-5 pt-3 pb-8 md:gap-6 md:border-l md:border-border md:pr-6 md:pl-8 md:py-8 lg:px-10"
-    [class]="routeId() === null ? 'hidden md:flex' : 'flex'"
-  >
     @if (loading()) {
-      <app-skeleton class="h-10 w-64 rounded-lg" />
-      <div class="grid grid-cols-3 gap-2 md:grid-cols-4 md:gap-3">
-        @for (i of [0, 1, 2]; track i) {
-          <app-skeleton class="h-20 rounded-xl" />
+      <div class="grid gap-2.5 md:grid-cols-2 md:gap-5 lg:grid-cols-3">
+        @for (i of skeletons; track i) {
+          <app-skeleton class="h-[86px] rounded-xl md:h-[258px] md:rounded-[14px]" />
         }
       </div>
-      <app-skeleton class="h-64 rounded-[14px]" />
-    } @else if (selected(); as s) {
-      <!-- Mobile top bar -->
-      <div class="flex items-center justify-between text-text-3 md:hidden">
-        <a routerLink="/sagas" queryParamsHandling="preserve" class="tap-area -ml-1 rounded-lg p-1 hover:text-text" [attr.aria-label]="'sagas.back' | translate">
-          <svg [lucideIcon]="icons.chevronLeft" [size]="24"></svg>
-        </a>
+    } @else if (loadError()) {
+      <div class="flex flex-col items-center gap-3 rounded-[14px] border border-card-border card-glass px-5 py-8 text-center" data-saga-error>
+        <svg [lucideIcon]="icons.circleAlert" [size]="26" class="text-danger" aria-hidden="true"></svg>
+        <p class="text-sm text-muted">{{ 'sagas.loadError' | translate }}</p>
+      </div>
+    } @else if (summaries().length === 0) {
+      <div class="flex flex-col items-center gap-3 rounded-[14px] border border-card-border card-glass px-5 py-10 text-center" data-saga-empty>
+        <svg [lucideIcon]="icons.sagas" [size]="28" class="text-brand-light" aria-hidden="true"></svg>
+        <p class="text-sm text-muted">{{ 'sagas.empty' | translate }}</p>
+        <button
+          type="button"
+          (click)="dialog.set(null)"
+          class="btn btn-primary btn-md"
+        >
+          {{ 'sagas.new' | translate }}
+        </button>
+      </div>
+    } @else if (visible().length === 0) {
+      <div class="flex flex-col items-center gap-3 rounded-[14px] border border-card-border card-glass px-5 py-8 text-center" data-saga-no-matches>
+        <svg [lucideIcon]="icons.search" [size]="26" class="text-brand-light" aria-hidden="true"></svg>
+        <p class="text-sm text-muted">{{ 'sagas.noMatches' | translate }}</p>
+        <button type="button" (click)="clearSearch()" class="text-label font-medium text-brand-light hover:underline">
+          {{ 'sagas.clearSearch' | translate }}
+        </button>
+      </div>
+    } @else {
+      <!-- Phones: compact rows. Web: cards with the covers fanned over a blurred one. -->
+      <ul class="grid gap-2.5 md:grid-cols-2 md:gap-5 lg:grid-cols-3" data-saga-grid>
+        @for (s of visible(); track s.saga.id; let idx = $index) {
+          @let tint = cardBackdrop(s.games);
+          <li class="saga-in flex min-w-0" [style.--i]="idx">
+            <a
+              [routerLink]="['/sagas', s.saga.id]"
+              queryParamsHandling="preserve"
+              class="saga-card press hover-lift flex min-w-0 flex-1 items-center gap-3.5 overflow-hidden rounded-xl border border-border bg-surface p-3.5 md:flex-col md:items-stretch md:gap-0 md:rounded-[14px] md:border-card-border md:p-0 md:hover:border-border-strong"
+            >
+              <span class="relative isolate shrink-0 md:flex md:justify-center md:overflow-hidden md:border-b md:border-divider md:px-5 md:py-6" aria-hidden="true">
+                @if (tint) {
+                  <span class="pointer-events-none absolute inset-0 -z-10 hidden md:block" data-saga-tint>
+                    <img
+                      [src]="tint"
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      referrerpolicy="no-referrer"
+                      class="size-full scale-125 object-cover opacity-60 blur-xl saturate-150 light:opacity-55 light:brightness-125 light:saturate-200"
+                    />
+                    <span class="absolute inset-0 bg-linear-to-b from-bg/20 to-bg/65 light:from-bg/20 light:to-bg/50"></span>
+                  </span>
+                }
+                <!-- Up to four of the saga's games as an overlapping, slightly fanned collage of box art. -->
+                <span
+                  class="saga-collage saga-card-collage relative block"
+                  [style.--count]="collageCount(s.games.length)"
+                  [attr.data-single]="s.games.length <= 1 ? '' : null"
+                >
+                  @for (g of s.games.slice(0, 4); track g.id; let i = $index) {
+                    <!-- The wrapper is positioned: GameCover owns its host classes and would drop `absolute`. -->
+                    <span
+                      class="saga-collage-cover absolute top-0 block rounded-[6px] shadow-md ring-2 shadow-black/30 ring-bg md:rounded-md md:shadow-lg"
+                      [style.z-index]="4 - i"
+                      [style.--n]="i"
+                    >
+                      <app-game-cover decorative noReveal size="sm" [url]="g.coverImageUrl" [name]="g.name" />
+                    </span>
+                  } @empty {
+                    <span class="absolute top-0 left-0 block">
+                      <app-game-cover decorative noReveal size="sm" [name]="s.saga.name" />
+                    </span>
+                  }
+                </span>
+              </span>
+              <div class="flex min-w-0 flex-1 flex-col md:p-4">
+                <div class="flex items-baseline justify-between gap-3 text-body font-semibold md:text-lead">
+                  <span class="wrap-break-word" [title]="s.saga.name" data-saga-name>{{ s.saga.name }}</span>
+                  <span
+                    class="flex shrink-0 items-center gap-1 font-mono text-label font-medium"
+                    [class]="s.avgRating | ratingTone"
+                    [attr.title]="'sagas.stats.avgRating' | translate"
+                  >
+                    <svg [lucideIcon]="icons.star" [size]="12" aria-hidden="true"></svg>
+                    {{ s.avgRating | rating }}
+                  </span>
+                </div>
+                <div class="mt-1.5 mb-[9px] flex justify-between gap-3 text-xs text-muted">
+                  <span class="truncate">{{ 'sagas.playedOf' | translatePlural: s.total : { played: s.played, total: s.total } }}</span>
+                  <span class="flex shrink-0 items-center gap-1 font-mono" [attr.title]="'sagas.stats.hours' | translate">
+                    <svg [lucideIcon]="icons.clock" [size]="12" aria-hidden="true"></svg>
+                    {{ s.hours | hours }}
+                  </span>
+                </div>
+                <div
+                  class="mt-auto h-1 shrink-0 overflow-hidden rounded-full bg-border"
+                  role="progressbar"
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                  [attr.aria-valuenow]="playedPercent(s)"
+                  [attr.aria-label]="'sagas.stats.played' | translate"
+                >
+                  <div class="bar-fill h-full rounded-full bg-brand-light" [style.width.%]="playedPercent(s)"></div>
+                </div>
+              </div>
+            </a>
+          </li>
+        }
+      </ul>
+    }
+  } @else {
+    <!-- One saga, the whole page -->
+    <div class="flex items-center justify-between gap-4">
+      <a
+        routerLink="/sagas"
+        queryParamsHandling="preserve"
+        class="tap-area flex w-fit items-center gap-1.5 rounded-md text-label text-muted hover:text-text"
+        data-saga-back
+      >
+        <svg [lucideIcon]="icons.chevronLeft" [size]="16" class="shrink-0" aria-hidden="true"></svg>
+        {{ 'sagas.back' | translate }}
+      </a>
+      @if (selected(); as s) {
         <button
           type="button"
           (click)="dialog.set(s.saga)"
-          class="rounded-lg p-2 hover:text-text"
+          class="rounded-lg p-2 text-text-3 hover:text-text md:hidden"
           [attr.aria-label]="'sagas.edit' | translate"
         >
           <svg [lucideIcon]="icons.pencil" [size]="20"></svg>
         </button>
-      </div>
+        <button type="button" (click)="dialog.set(s.saga)" class="btn btn-secondary btn-md hidden shrink-0 md:flex">
+          <svg [lucideIcon]="icons.pencil" [size]="14"></svg>
+          {{ 'sagas.edit' | translate }}
+        </button>
+      }
+    </div>
 
+    @if (loading()) {
+      <app-skeleton class="h-40 rounded-[18px]" />
+      <app-skeleton class="h-28 rounded-xl" />
+      <app-skeleton class="h-64 rounded-[14px]" />
+    } @else if (selected(); as s) {
       <!-- Hero: title + meta over the saga's blurred cover, with the fanned collage beside it -->
       @let backdrop = backdropCover(s.games);
       <div class="saga-hero relative isolate overflow-hidden rounded-[18px] border border-card-border card-glass p-4 md:p-6" data-saga-hero>
@@ -286,9 +281,9 @@
             </span>
           }
           <div class="min-w-0 flex-1">
-            <h2 class="font-display text-h1 leading-tight font-bold tracking-[-0.03em] wrap-break-word md:text-display md:tracking-[-0.035em]">
+            <h1 class="font-display text-h1 leading-tight font-bold tracking-[-0.03em] wrap-break-word md:text-display md:tracking-[-0.035em]">
               {{ s.saga.name }}
-            </h2>
+            </h1>
             @if (metaLine(s)) {
               <!-- Every developer (clamped to two lines, full list on hover) and the year range, kept whole -->
               @let studios = studiosLine(s);
@@ -306,14 +301,6 @@
               </p>
             }
           </div>
-          <button
-            type="button"
-            (click)="dialog.set(s.saga)"
-            class="press hidden shrink-0 items-center gap-1.5 self-start rounded-lg border border-border bg-bg/60 px-3.5 py-[9px] text-label font-medium text-text-2 hover:border-border-strong hover:text-text md:flex"
-          >
-            <svg [lucideIcon]="icons.pencil" [size]="14"></svg>
-            {{ 'sagas.edit' | translate }}
-          </button>
         </div>
       </div>
 
@@ -348,17 +335,18 @@
         }
         <app-game-timeline [games]="s.games" />
       </section>
-    } @else if (routeId() !== null) {
-      <a routerLink="/sagas" queryParamsHandling="preserve" class="flex w-fit items-center gap-1.5 text-label text-muted hover:text-text md:hidden">
-        <svg [lucideIcon]="icons.chevronLeft" [size]="16"></svg>
-        {{ 'sagas.back' | translate }}
-      </a>
+    } @else if (loadError()) {
+      <div class="flex flex-col items-center gap-3 rounded-[14px] border border-card-border card-glass px-5 py-8 text-center" data-saga-error>
+        <svg [lucideIcon]="icons.circleAlert" [size]="26" class="text-danger" aria-hidden="true"></svg>
+        <p class="text-sm text-muted">{{ 'sagas.loadError' | translate }}</p>
+      </div>
+    } @else {
       <div class="flex flex-col items-center gap-3 rounded-[14px] border border-card-border card-glass px-6 py-12 text-center" data-saga-not-found>
         <svg [lucideIcon]="icons.sagas" [size]="28" class="text-brand-light" aria-hidden="true"></svg>
         <p class="text-sm text-muted">{{ 'sagas.notFound' | translate }}</p>
       </div>
     }
-  </section>
+  }
 </main>
 
 @if (dialog() !== undefined) {

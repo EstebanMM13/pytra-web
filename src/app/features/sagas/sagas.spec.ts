@@ -1,7 +1,7 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
-import { provideTranslateService } from '@ngx-translate/core';
+import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { BehaviorSubject, of } from 'rxjs';
 import { Game } from '../../core/models/game.model';
 import { Saga } from '../../core/models/saga.model';
@@ -75,15 +75,19 @@ describe('Sagas search', () => {
   }
 
   it('filters by saga or game name, accent- and case-insensitive, keeping the total count', () => {
-    const { el, listed, type } = setup();
+    const { el, fixture, listed, type } = setup();
+    const translate = TestBed.inject(TranslateService);
+    translate.setTranslation('es', { sagas: { count: '{{count}} sagas' } });
+    translate.use('es');
+    fixture.detectChanges();
     expect(listed()).toEqual(['God of War', 'Pokémon', 'Zelda']);
 
     type('POKEMON');
     expect(listed()).toEqual(['Pokémon']);
     type('wild');
     expect(listed()).toEqual(['Zelda']);
-    // The count next to the title is the number of sagas, like the library's.
-    expect(el.querySelector('h1')!.nextElementSibling!.textContent!.trim()).toBe('3');
+    // The count under the title is the number of sagas, like the library's.
+    expect(el.querySelector('h1')!.nextElementSibling!.textContent!.trim()).toBe('3 sagas');
   });
 
   it('is the sagas side of the library', () => {
@@ -92,6 +96,13 @@ describe('Sagas search', () => {
     expect(tabs.map((a) => a.getAttribute('href'))).toEqual(['/games', '/sagas']);
     expect(tabs.map((a) => a.getAttribute('aria-current'))).toEqual([null, 'page']);
     expect(el.querySelector('[data-stats-back]')).toBeNull();
+  });
+
+  it('lists the sagas on their own, with no saga opened beside them', () => {
+    const { el } = setup();
+    expect(el.querySelector('[data-saga-grid]')!.querySelectorAll('a.saga-card')).toHaveLength(3);
+    expect(el.querySelector('[data-saga-hero]')).toBeNull();
+    expect(el.querySelector('[data-saga-timeline]')).toBeNull();
   });
 
   it('sums up the sagas above the list, set apart from it', () => {
@@ -200,16 +211,13 @@ describe('Sagas detail', () => {
     expect(rows[0].querySelector('[data-saga-cover]')!.classList).not.toContain('saga-unplayed-cover');
   });
 
-  it('keeps list cards at their natural height inside the scrolling list', () => {
-    const el = setup([{ ...game(10, 'Ascension', 1), coverImageUrl: 'asc.jpg' }]);
-    const cards = [...el.querySelectorAll('a.saga-card')];
-    expect(cards.length).toBeGreaterThan(0);
-    for (const card of cards) {
-      // An overflow other than visible would drop the flex item's min-height to 0 and let it squash.
-      expect(card.classList).toContain('shrink-0');
-      expect(card.classList).not.toContain('overflow-hidden');
-    }
-    expect(el.querySelector('a.saga-card [data-saga-tint]')!.classList).toContain('overflow-hidden');
+  it('fills the page with the saga: no list beside it, a link back to it', () => {
+    const el = setup([game(10, 'Ascension', 1)]);
+    expect(el.querySelector('a.saga-card')).toBeNull();
+    expect(el.querySelector('[data-saga-search]')).toBeNull();
+    expect(el.querySelector('[data-library-tabs]')).toBeNull();
+    expect(el.querySelector('[data-saga-back]')!.getAttribute('href')).toBe('/sagas');
+    expect(el.querySelector('h1')!.textContent!.trim()).toBe('God of War');
   });
 
   it('lists every developer with the year range kept whole', () => {

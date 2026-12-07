@@ -76,8 +76,8 @@ export const routes: Routes = [
     loadComponent: () => import('./features/dashboard/dashboard').then((m) => m.Dashboard),
   },
   {
-    // `/sagas` and `/sagas/:id` share one route so the master-detail view is reused
-    // (not recreated) when the selection changes.
+    // `/sagas` and `/sagas/:id` share one route so the view is reused (not recreated)
+    // when a saga is opened or closed.
     matcher: sagasMatcher,
     canActivate: [authGuard],
     loadComponent: () => import('./features/sagas/sagas').then((m) => m.Sagas),
