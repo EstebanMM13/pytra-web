@@ -1,5 +1,7 @@
+import { buildPlayIndex } from './play-filters.logic';
 import { Game } from '../../core/models/game.model';
 import {
+  LibraryQuery,
   withDlcHours,
   countByStatus,
   filterGames,
@@ -654,5 +656,87 @@ describe('withDlcHours', () => {
     // A standalone game keeps its object: nothing to add.
     expect(cards[1]).toBe(solo);
     expect(base.totalHours).toBe(20);
+  });
+});
+
+describe('filters checked on the same run', () => {
+  const PS5 = { id: 1, name: 'PS5', color: null };
+  const PC = { id: 2, name: 'PC', color: null };
+  // Like Until Dawn: a plain PS5 run in 2025 (abandoned), then the platinum on PC in 2026.
+  const dawn = {
+    id: 1, name: 'Until Dawn', developer: 'Supermassive', genres: [], category: 'SINGLEPLAYER', reviewStatus: 'CONFIRMED',
+    hasPlatinum: true, hasFullCompletion: true, lastExperienceStatus: 'COMPLETADO', platformRefs: [PS5, PC],
+  } as unknown as Game;
+  const run = (over: object) => ({
+    experienceId: 1, gameId: 1, platformId: 1, year: 2025, status: 'ABANDONADO' as const, hours: 8, daysToFinish: null,
+    platinum: false, fullCompletion: false, postgame: false, ...over,
+  });
+  const play = buildPlayIndex({
+    runs: [
+      run({}),
+      run({ experienceId: 2, platformId: 2, year: 2026, status: 'COMPLETADO', platinum: true, fullCompletion: true, postgame: true }),
+      run({ experienceId: 3, gameId: 9, year: 2024, status: 'COMPLETADO', platinum: true }),
+    ],
+    onlineYears: [{ gameId: 5, year: 2025, platformIds: [1] }, { gameId: 6, year: 2025, platformIds: [1] }],
+    onlineGames: [
+      { gameId: 5, platformIds: [1], platinum: true, fullCompletion: false },
+      { gameId: 6, platformIds: [1], platinum: false, fullCompletion: false },
+    ],
+  });
+  const found = (game: Game, over: Partial<LibraryQuery>, dlcs?: ReadonlyMap<number, readonly Game[]>) =>
+    filterGames([game], { text: '', status: 'ALL', sort: 'name', ...over }, play, dlcs).length === 1;
+  const year = (y: number) => ({ year: y, days: null, runHours: null });
+
+  it('asks the platinum and the 100% of a run of the played year', () => {
+    for (const flag of ['platinum', 'fullCompletion'] as const) {
+      expect(found(dawn, { [flag]: true, play: year(2025) })).toBe(false);
+      expect(found(dawn, { [flag]: true, play: year(2026) })).toBe(true);
+      expect(found(dawn, { [flag]: true })).toBe(true);
+    }
+    expect(found(dawn, { play: year(2025) })).toBe(true);
+  });
+
+  it('asks the platinum of a run on the picked platform', () => {
+    expect(found(dawn, { platinum: true, platforms: ['1'] })).toBe(false);
+    expect(found(dawn, { platinum: true, platforms: ['2'] })).toBe(true);
+    expect(found(dawn, { platforms: ['1'] })).toBe(true);
+  });
+
+  it('asks the status of a run of the played year or the picked platform', () => {
+    expect(found(dawn, { status: 'COMPLETADO', play: year(2025) })).toBe(false);
+    expect(found(dawn, { status: 'ABANDONADO', play: year(2025) })).toBe(true);
+    expect(found(dawn, { status: 'COMPLETADO', platforms: ['1'] })).toBe(false);
+    // The postgame being played is both completed and in progress.
+    expect(found(dawn, { status: 'COMPLETADO', play: year(2026) })).toBe(true);
+    expect(found(dawn, { status: 'EN_CURSO', play: year(2026) })).toBe(true);
+    expect(found(dawn, { status: 'EN_CURSO', play: year(2025) })).toBe(false);
+    // On its own, the status is the last run's.
+    expect(found(dawn, { status: 'ABANDONADO' })).toBe(false);
+  });
+
+  it('counts an online game by the achievements of its online playtime', () => {
+    const online = (id: number) => ({ ...dawn, id, category: 'ONLINE', platformRefs: [PS5] }) as Game;
+    expect(found(online(5), { platinum: true, play: year(2025) })).toBe(true);
+    expect(found(online(6), { platinum: true, play: year(2025) })).toBe(false);
+    expect(found(online(5), { platinum: true, platforms: ['1'] })).toBe(true);
+    expect(found(online(6), { platinum: true, platforms: ['1'] })).toBe(false);
+    expect(found(online(5), { status: 'COMPLETADO', play: year(2025) })).toBe(false);
+  });
+
+  it('finds a base game by the play, platform, genre and studio of its DLC, but not by its achievements', () => {
+    const dlc = { ...dawn, id: 9, parentGameId: 1, developer: 'Other', genres: [{ id: 7, name: 'RPG' }], platformRefs: [{ ...PC, id: 3 }] } as Game;
+    const dlcs = new Map([[1, [dlc]]]);
+    expect(found(dawn, { play: year(2024) })).toBe(false);
+    expect(found(dawn, { play: year(2024) }, dlcs)).toBe(true);
+    expect(found(dawn, { play: year(2024), platinum: true }, dlcs)).toBe(false);
+    expect(found(dawn, { platforms: ['3'] }, dlcs)).toBe(true);
+    expect(found(dawn, { genres: [7] }, dlcs)).toBe(true);
+    expect(found(dawn, { developers: ['Other'] }, dlcs)).toBe(true);
+  });
+
+  it('keeps the game achievements when the API sends none per run', () => {
+    const old = buildPlayIndex({ runs: [{ ...run({}), platinum: undefined }], onlineYears: [] });
+    const query: LibraryQuery = { text: '', status: 'ALL', sort: 'name', platinum: true, play: year(2025) };
+    expect(filterGames([dawn], query, old)).toHaveLength(1);
   });
 });

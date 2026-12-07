@@ -7,9 +7,12 @@ import {
   NO_PLAY_FILTERS,
   PlayFilters,
   PlayIndex,
+  RunTraits,
+  hasPlayFilters,
   matchesDecade,
   matchesPlay,
   matchesReleaseYear,
+  picksRuns,
   playFilterCount,
 } from './play-filters.logic';
 
@@ -238,10 +241,49 @@ export function matchesAchievements(game: Game, query: Pick<LibraryQuery, 'plati
   return (!query.platinum || !!game.hasPlatinum) && (!query.fullCompletion || !!game.hasFullCompletion);
 }
 
+/** Status tabs that are a run's status; the others (backlog, online) are the game's. */
+function runStatus(status: LibraryStatusFilter): ExperienceStatus | null {
+  return status === 'ALL' || status === 'PENDIENTE' || status === 'ONLINE' ? null : status;
+}
+
+/**
+ * The run filters, with the achievements and `status` on the same run. The DLCs live inside their
+ * base game's card, so playing one counts as playing it; status and achievements are the base's own.
+ */
+function matchesRuns(
+  game: Game,
+  query: LibraryQuery,
+  play: PlayIndex | null | undefined,
+  dlcs: DlcIndex | undefined,
+  status: ExperienceStatus | null = null,
+): boolean {
+  const filters = query.play ?? NO_PLAY_FILTERS;
+  // Platforms only and no facts (loading failed): the game's own data decides.
+  if (!play && !hasPlayFilters(filters)) return true;
+  const traits: RunTraits = { status, platinum: query.platinum, fullCompletion: query.fullCompletion };
+  const own = !!status || !!query.platinum || !!query.fullCompletion;
+  return (own ? [game] : [game, ...(dlcs?.get(game.id) ?? [])]).some((g) =>
+    matchesPlay(play?.get(g.id), filters, query.platforms, traits),
+  );
+}
+
+/** The status tab; with filters that pick runs (played year, platform...), a run status is asked of those runs. */
+export function matchesLibraryStatus(
+  game: Game,
+  status: LibraryStatusFilter,
+  query: LibraryQuery,
+  play?: PlayIndex | null,
+): boolean {
+  const ofRun = runStatus(status);
+  return ofRun && play && picksRuns(query.play, query.platforms)
+    ? matchesRuns(game, query, play, undefined, ofRun)
+    : matchesStatus(game, status);
+}
+
 /**
  * Text, platform, genre, category, developer, publisher, achievement, release decade and run filters:
  * everything except the status tab. Active run filters need `play` (a game missing from it fails).
- * With `dlcs`, the text also matches the names of the game's DLCs.
+ * With `dlcs`, the text, platform, genre and studio filters also look at the game's DLCs.
  */
 export function matchesPanelFilters(
   game: Game,
@@ -249,17 +291,18 @@ export function matchesPanelFilters(
   play?: PlayIndex | null,
   dlcs?: DlcIndex,
 ): boolean {
+  const family = [game, ...(dlcs?.get(game.id) ?? [])];
   return (
     matchesText(game, query.text, dlcs?.get(game.id)) &&
     matchesDecade(game, query.decade) &&
     matchesReleaseYear(game, query.released) &&
-    matchesPlay(play?.get(game.id), query.play ?? NO_PLAY_FILTERS, query.platforms) &&
+    matchesRuns(game, query, play, dlcs) &&
     matchesAchievements(game, query) &&
-    matchesPlatforms(game, query.platforms) &&
-    matchesGenres(game, query.genres) &&
+    family.some((g) => matchesPlatforms(g, query.platforms)) &&
+    family.some((g) => matchesGenres(g, query.genres)) &&
     matchesCategory(game, query.category) &&
-    matchesName(game.developer, query.developers) &&
-    matchesName(game.publisher, query.publishers)
+    family.some((g) => matchesName(g.developer, query.developers)) &&
+    family.some((g) => matchesName(g.publisher, query.publishers))
   );
 }
 
@@ -335,15 +378,18 @@ export function matchesText(game: Game, text: string, dlcs: readonly Game[] = []
   );
 }
 
-/** Count per status tab, for the given (already name-filtered) games. */
-export function countByStatus(games: readonly Game[]): Record<LibraryStatusFilter, number> {
+/** Count per status tab, for the given (already filtered) games. */
+export function countByStatus(
+  games: readonly Game[],
+  matches: (game: Game, status: LibraryStatusFilter) => boolean = matchesStatus,
+): Record<LibraryStatusFilter, number> {
   const counts = Object.fromEntries(LIBRARY_STATUS_FILTERS.map((s) => [s, 0])) as Record<
     LibraryStatusFilter,
     number
   >;
   for (const game of games) {
     for (const status of LIBRARY_STATUS_FILTERS) {
-      if (matchesStatus(game, status)) {
+      if (matches(game, status)) {
         counts[status]++;
       }
     }
@@ -407,7 +453,7 @@ export function filterGames(
 ): Game[] {
   return sortGames(
     games.filter(
-      (g) => matchesPanelFilters(g, query, play, dlcs) && matchesStatus(g, query.status),
+      (g) => matchesPanelFilters(g, query, play, dlcs) && matchesLibraryStatus(g, query.status, query, play),
     ),
     query.sort,
   );

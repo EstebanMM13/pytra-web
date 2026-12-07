@@ -1,5 +1,6 @@
 import { Game } from '../../core/models/game.model';
-import { OnlineYearFact, PlayFacts, RunFact } from '../../core/models/stats.model';
+import { ExperienceStatus } from '../../core/models/experience.model';
+import { OnlineGameFact, OnlineYearFact, PlayFacts, RunFact } from '../../core/models/stats.model';
 
 /**
  * Library filters that look at the runs (and online play years) behind a game, so a stats row can
@@ -10,9 +11,11 @@ import { OnlineYearFact, PlayFacts, RunFact } from '../../core/models/stats.mode
  *
  * Game level vs run level: the stats count runs, the library lists games. A game matches when ANY
  * of its runs satisfies every active run filter at once (year, platform, days, hours on the same
- * run), so "PS5 in 2024" means a PS5 run of 2024, not a PS5 run plus some 2024 run. Online play
- * (diary hours counted into online playtime) only satisfies the year filter, optionally with the
- * platforms of the game's online playtime, never days or hours.
+ * run), so "PS5 in 2024" means a PS5 run of 2024, not a PS5 run plus some 2024 run. A picked run
+ * status, platinum or 100% joins them: "platinum, played in 2025" is a 2025 run with the platinum.
+ * On their own (no year, platform, days or hours) those three are the game's: what its card shows.
+ * Online play (diary hours counted into online playtime) satisfies the year filter, with the
+ * platforms and achievements of the game's online playtime, never days, hours or a run status.
  */
 
 /** A closed `min..max` range of whole numbers; `max` null means open-ended. */
@@ -99,6 +102,16 @@ export function matchesDecade(game: Pick<Game, 'releaseDate'>, decade: number | 
 export interface GamePlay {
   runs: RunFact[];
   online: OnlineYearFact[];
+  /** The game's online playtime, if any. */
+  onlineGame?: OnlineGameFact;
+}
+
+/** What else the matching run must meet besides the run filters and the platforms. */
+export interface RunTraits {
+  /** Run status tab; null or absent: any. EN_CURSO also takes a beaten run whose postgame goes on. */
+  status?: ExperienceStatus | null;
+  platinum?: boolean;
+  fullCompletion?: boolean;
 }
 
 /** Play facts grouped by game id. */
@@ -116,6 +129,7 @@ export function buildPlayIndex(facts: PlayFacts): PlayIndex {
   };
   for (const run of facts.runs ?? []) entry(run.gameId).runs.push(run);
   for (const online of facts.onlineYears ?? []) entry(online.gameId).online.push(online);
+  for (const onlineGame of facts.onlineGames ?? []) entry(onlineGame.gameId).onlineGame = onlineGame;
   return index;
 }
 
@@ -132,36 +146,61 @@ function playedInYear(run: RunFact, year: number): boolean {
   return run.year === year || (run.hoursByYear ?? []).some((y) => y.year === year && y.hours > 0);
 }
 
-/** The run satisfies every active run filter (and, when platforms are picked, is on one of them). */
-export function runMatches(run: RunFact, filters: PlayFilters, platforms: readonly string[] = []): boolean {
+function onPlatform(id: number | null, platforms: readonly string[]): boolean {
+  return !platforms.length || (id !== null && platforms.includes(String(id)));
+}
+
+/** The achievements asked for are in `facts`; unknown ones (older API) pass, the game's own flags still apply. */
+function hasAchievements(facts: Pick<RunFact, 'platinum' | 'fullCompletion'> | undefined, traits: RunTraits): boolean {
+  return (!traits.platinum || (facts?.platinum ?? true)) && (!traits.fullCompletion || (facts?.fullCompletion ?? true));
+}
+
+function hasStatus(run: RunFact, status: ExperienceStatus | null | undefined): boolean {
+  return !status || run.status === status || (status === 'EN_CURSO' && run.postgame === true);
+}
+
+/** The run satisfies every active run filter and trait (and, when platforms are picked, is on one of them). */
+export function runMatches(
+  run: RunFact,
+  filters: PlayFilters,
+  platforms: readonly string[] = [],
+  traits: RunTraits = {},
+): boolean {
   return (
     (filters.year === null || playedInYear(run, filters.year)) &&
-    (!platforms.length || (run.platformId !== null && platforms.includes(String(run.platformId)))) &&
+    onPlatform(run.platformId, platforms) &&
     (!filters.days || (run.daysToFinish !== null && run.daysToFinish !== undefined && inClosed(run.daysToFinish, filters.days))) &&
-    (!filters.runHours || (run.status === 'COMPLETADO' && inHalfOpen(run.hours ?? 0, filters.runHours)))
+    (!filters.runHours || (run.status === 'COMPLETADO' && inHalfOpen(run.hours ?? 0, filters.runHours))) &&
+    hasStatus(run, traits.status) &&
+    hasAchievements(run, traits)
   );
+}
+
+/** Filters that pick runs are set (played year, days, hours or platforms): status and achievements must be those runs'. */
+export function picksRuns(filters: PlayFilters | undefined, platforms: readonly string[] | undefined): boolean {
+  return hasPlayFilters(filters ?? NO_PLAY_FILTERS) || !!platforms?.length;
 }
 
 /**
  * Whether the game passes the run filters: inactive filters pass everything; active ones need the
- * game's play facts (a game without any fails). `platforms` (picked platform ids) are checked on
- * the same run or online year, see the module comment.
+ * game's play facts (a game without any fails). `platforms` (picked platform ids) and `traits` are
+ * checked on the same run or online play, see the module comment.
  */
 export function matchesPlay(
   play: GamePlay | undefined,
   filters: PlayFilters,
   platforms: readonly string[] = [],
+  traits: RunTraits = {},
 ): boolean {
-  if (!hasPlayFilters(filters)) return true;
+  const anyTrait = !!traits.status || !!traits.platinum || !!traits.fullCompletion;
+  // Platforms alone are the game's (matchesPlatforms): there is nothing to match them with.
+  if (!hasPlayFilters(filters) && !(platforms.length && anyTrait)) return true;
   if (!play) return false;
-  if (play.runs.some((run) => runMatches(run, filters, platforms))) return true;
-  // Online play counts for the played year alone (it has no days to finish nor run hours).
-  return (
-    filters.year !== null &&
-    !filters.days &&
-    !filters.runHours &&
-    play.online.some(
-      (o) => o.year === filters.year && (!platforms.length || o.platformIds.some((id) => platforms.includes(String(id)))),
-    )
-  );
+  if (play.runs.some((run) => runMatches(run, filters, platforms, traits))) return true;
+  // Online play has no days to finish, run hours nor status.
+  if (filters.days || filters.runHours || traits.status || !hasAchievements(play.onlineGame, traits)) return false;
+  const onAny = (ids: readonly number[]) => !platforms.length || ids.some((id) => onPlatform(id, platforms));
+  return filters.year !== null
+    ? play.online.some((o) => o.year === filters.year && onAny(o.platformIds))
+    : !!play.onlineGame && onAny(play.onlineGame.platformIds);
 }

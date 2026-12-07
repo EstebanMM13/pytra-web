@@ -53,6 +53,7 @@ import {
   libraryGenres,
   libraryNames,
   libraryStatusLine,
+  matchesLibraryStatus,
   matchesPanelFilters,
   paginate,
   panelFilterCount,
@@ -81,6 +82,7 @@ import {
   PlayIndex,
   buildPlayIndex,
   hasPlayFilters,
+  picksRuns,
   parseDecade,
   parsePlayedYear,
   parseRange,
@@ -224,8 +226,10 @@ export class Games {
 
   private readonly stats = inject(StatsService);
   private readonly hasPlayFilters = computed(() => hasPlayFilters(this.urlQuery().play));
+  /** Filters checked on the runs: the run filters, and the platforms (with a status or an achievement). */
+  private readonly needsPlayFacts = computed(() => picksRuns(this.urlQuery().play, this.urlQuery().platforms));
   /**
-   * Run facts behind the run filters. Fetched when a run filter is set (most library visits never
+   * Run facts behind the run filters. Fetched when a run or platform filter is set (most library visits never
    * need them), again each time one is set anew (so a failure is not final), on retry and when a
    * run is saved from this page (the cached facts are invalidated by every write).
    */
@@ -234,7 +238,7 @@ export class Games {
   private readonly playIndex = computed(() => this.playState().index);
   /** Run filters set and their facts not loaded yet: the list waits for them. */
   protected readonly playLoading = computed(
-    () => this.hasPlayFilters() && !this.playIndex() && !this.playState().failed,
+    () => this.needsPlayFacts() && !this.playIndex() && !this.playState().failed,
   );
   protected readonly playFailed = computed(() => this.hasPlayFilters() && this.playState().failed);
   /** Played-year options: the years with runs (as the stats period picker has), plus the one in the URL. */
@@ -377,10 +381,11 @@ export class Games {
   /** Tab counters follow the name and panel filters, so they add up to what each tab would show. */
   /** Null while the run facts an active run filter needs are loading or failed: no misleading zeros. */
   protected readonly statusCounts = computed<Record<LibraryStatusFilter, number> | null>(() =>
-    this.hasPlayFilters() && !this.playIndex()
+    this.playLoading() || (this.hasPlayFilters() && !this.playIndex())
       ? null
       : countByStatus(
           this.cardGames().filter((g) => matchesPanelFilters(g, this.query(), this.playIndex(), this.dlcs())),
+          (g, status) => matchesLibraryStatus(g, status, this.query(), this.playIndex()),
         ),
   );
   protected readonly filtered = computed(() =>
@@ -408,13 +413,13 @@ export class Games {
     this.load();
 
     // Run facts: on each (re)applied run filter, and after a run saved from here while one is set.
-    toObservable(this.hasPlayFilters)
+    toObservable(this.needsPlayFacts)
       .pipe(filter(Boolean), takeUntilDestroyed())
       .subscribe(() => this.loadPlayFacts());
     inject(RunFormLauncher)
       .saved$.pipe(takeUntilDestroyed())
       .subscribe(() => {
-        if (this.hasPlayFilters()) this.loadPlayFacts();
+        if (this.needsPlayFacts()) this.loadPlayFacts();
       });
     inject(DestroyRef).onDestroy(() => this.playRequest?.unsubscribe());
 

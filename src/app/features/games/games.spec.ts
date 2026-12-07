@@ -323,6 +323,19 @@ describe('Games library filters', () => {
     expect(listed()).toEqual(['/games/1', '/games/2']);
   });
 
+  it('lists and counts the status of the runs on the picked platform, also when the facts fail', async () => {
+    const { harness, el, listed } = await setup();
+    await harness.navigateByUrl('/games?platform=1&status=COMPLETADO');
+    expect(listed()).toEqual(['/games/1']);
+    expect(statusCounts(el)[0]).toBe('2');
+
+    getPlayFacts.mockImplementation(() => throwError(() => new Error('offline')));
+    await harness.navigateByUrl('/games');
+    await harness.navigateByUrl('/games?platform=1');
+    expect(el.querySelector('[data-play-error]')).toBeNull();
+    expect(listed()).toEqual(['/games/1', '/games/2']);
+  });
+
   it('clears every stats filter with "Limpiar filtros"', async () => {
     const { harness, router, el } = await setup();
     await harness.navigateByUrl('/games?year=2024&decade=2020&released=2020&days=1-&hours=0-&platform=1');

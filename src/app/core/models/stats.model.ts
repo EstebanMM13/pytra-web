@@ -476,6 +476,10 @@ export interface RunFact {
    * first. Optional: absent from an API deployed before it existed.
    */
   hoursByYear?: YearHours[];
+  /** The run's own achievements, and whether its postgame is still being played. Absent from older APIs. */
+  platinum?: boolean;
+  fullCompletion?: boolean;
+  postgame?: boolean;
 }
 
 export interface YearHours {
@@ -490,8 +494,18 @@ export interface OnlineYearFact {
   platformIds: number[];
 }
 
-/** `GET /stats/play-facts`: every run's facts and the online play years. */
+/** A game's online playtime (undated): its platforms and its own achievements. */
+export interface OnlineGameFact {
+  gameId: number;
+  platformIds: number[];
+  platinum: boolean;
+  fullCompletion: boolean;
+}
+
+/** `GET /stats/play-facts`: every run's facts, the online play years and the online playtimes. */
 export interface PlayFacts {
   runs: RunFact[];
   onlineYears: OnlineYearFact[];
+  /** Absent from older APIs. */
+  onlineGames?: OnlineGameFact[];
 }
