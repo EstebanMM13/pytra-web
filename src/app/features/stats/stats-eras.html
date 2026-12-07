@@ -48,10 +48,10 @@
 
     <!-- Side by side from lg, both cards take the row's height. -->
     <div class="grid grid-cols-1 gap-4 md:gap-6 lg:grid-cols-2">
-      <section class="rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
+      <section class="flex flex-col rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
         <app-section-header class="mb-3" [label]="'stats.eras.decades' | translate" />
         @if (decadeColumns().length) {
-          <app-stats-column-chart [columns]="decadeColumns()" data-decades />
+          <app-stats-column-chart class="flex-1" [columns]="decadeColumns()" data-decades />
           <app-segmented class="mt-4 mb-3" stretch [options]="rankingOptions" [(value)]="ranking" data-ranking />
           @if (decadeRows().length) {
             <app-stats-bar-list [bars]="decadeRows()" [tone]="ranking() === 'rating' ? 'gold' : 'brand'" ranked data-decade-list />
@@ -69,10 +69,10 @@
         }
       </section>
 
-      <section class="rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
+      <section class="flex flex-col rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
         <app-section-header class="mb-3" [label]="'stats.eras.years' | translate" />
         @if (yearRows().length) {
-          <app-stats-bar-list [bars]="yearRows()" [limit]="preview" ranked data-release-years />
+          <app-stats-bar-list fill [bars]="yearRows()" [limit]="preview" ranked data-release-years />
         } @else {
           <p class="py-6 text-center text-sm text-muted">{{ 'stats.eras.noYears' | translate }}</p>
         }

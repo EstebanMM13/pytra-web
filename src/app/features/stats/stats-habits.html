@@ -16,7 +16,7 @@
     <!-- Labels and counts stay together: the list keeps a reading width instead of spanning the card. -->
     <dl class="flex w-full max-w-64 min-w-0 flex-col gap-2.5">
       @for (row of countRows(); track row.key) {
-        <div class="flex items-center justify-between gap-3" [attr.data-habit-count]="row.key">
+        <div class="flex items-center justify-between gap-x-3 max-sm:flex-wrap" [attr.data-habit-count]="row.key">
           <dt class="flex min-w-0 items-center gap-2 text-label text-text-2 md:text-sm">
             @if (row.color) {
               <span class="size-2.5 shrink-0 rounded-full" [style.background-color]="row.color" aria-hidden="true"></span>
@@ -25,7 +25,7 @@
             }
             <span class="min-w-0 wrap-break-word">{{ row.label | translate }}</span>
           </dt>
-          <dd class="shrink-0 font-mono text-lg leading-none font-bold md:text-xl">{{ row.value }}</dd>
+          <dd class="ml-auto shrink-0 font-mono text-lg leading-none font-bold md:text-xl">{{ row.value }}</dd>
         </div>
       }
     </dl>
@@ -87,22 +87,22 @@
             </span>
           </p>
         }
-        <app-stats-column-chart class="my-auto" [columns]="dayColumns()" data-day-buckets />
+        <app-stats-column-chart class="flex-1" [columns]="dayColumns()" data-day-buckets />
         <p class="mt-2 text-xs text-faint">{{ 'stats.habits.sample' | translatePlural: t.sampleSize }}</p>
       } @else {
         <p class="py-6 text-center text-sm text-muted">{{ 'stats.habits.noTimes' | translate }}</p>
       }
     </section>
 
-    <section class="rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
+    <section class="flex flex-col rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
       <app-section-header class="mb-3" [label]="'stats.habits.hoursVsRating' | translate" />
-      <app-stats-bar-list [bars]="hoursRows()" tone="gold" data-hours-buckets />
+      <app-stats-bar-list fill [bars]="hoursRows()" tone="gold" data-hours-buckets />
     </section>
 
-    <section class="rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px] lg:col-span-2 xl:col-span-1">
+    <section class="flex flex-col rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px] lg:col-span-2 xl:col-span-1">
       <app-section-header class="mb-3" [label]="'stats.habits.abandonment' | translate" />
       @if (abandonmentRows().length) {
-        <app-stats-bar-list [bars]="abandonmentRows()" [limit]="preview" tone="danger" data-abandonment />
+        <app-stats-bar-list fill [bars]="abandonmentRows()" [limit]="preview" tone="danger" data-abandonment />
       } @else {
         <p class="py-6 text-center text-sm text-muted">{{ 'stats.habits.noAbandonment' | translate }}</p>
       }

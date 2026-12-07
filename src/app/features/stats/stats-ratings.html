@@ -63,10 +63,10 @@
     <!-- All time, these lists are the rankings tab's "by rating" order. -->
     @if (s.year !== null) {
       <div class="grid grid-cols-1 gap-4 md:gap-6 lg:grid-cols-2">
-        <section class="rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
+        <section class="flex flex-col rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
           <app-section-header class="mb-3" [label]="'stats.ratings.byGenre' | translate" />
           @if (genreRows().length) {
-            <app-stats-bar-list [bars]="genreRows()" [limit]="preview" tone="gold" ranked data-genres />
+            <app-stats-bar-list fill [bars]="genreRows()" [limit]="preview" tone="gold" ranked data-genres />
           } @else {
             <p class="py-6 text-center text-sm text-muted">{{ 'common.noData' | translate }}</p>
           }
@@ -77,10 +77,10 @@
           }
         </section>
 
-        <section class="rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
+        <section class="flex flex-col rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
           <app-section-header class="mb-3" [label]="'stats.ratings.byPlatform' | translate" />
           @if (platformRows().length) {
-            <app-stats-bar-list [bars]="platformRows()" [limit]="preview" tone="gold" ranked data-platforms />
+            <app-stats-bar-list fill [bars]="platformRows()" [limit]="preview" tone="gold" ranked data-platforms />
           } @else {
             <p class="py-6 text-center text-sm text-muted">{{ 'common.noData' | translate }}</p>
           }

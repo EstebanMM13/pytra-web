@@ -52,11 +52,11 @@
 
     <!-- Side by side from lg, the cards take the row's height (a lone one, its width). -->
     <div class="grid grid-cols-1 gap-4 md:gap-6 lg:auto-cols-[minmax(0,1fr)] lg:grid-flow-col lg:grid-cols-none">
-      <section class="rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
+      <section class="flex flex-col rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
         <app-section-header class="mb-3" [label]="'stats.rankings.genres' | translate" />
         <app-segmented class="mb-3" stretch [options]="rankingOptions" [(value)]="ranking" data-ranking />
         @if (rows().length) {
-          <app-stats-bar-list [bars]="rows()" [limit]="preview" [tone]="ranking() === 'rating' ? 'gold' : 'brand'" ranked data-genre-list />
+          <app-stats-bar-list fill [bars]="rows()" [limit]="preview" [tone]="ranking() === 'rating' ? 'gold' : 'brand'" ranked data-genre-list />
         } @else {
           <p class="py-6 text-center text-sm text-muted" data-genres-empty>
             {{ (ranking() === 'rating' ? 'common.noData' : 'stats.genres.empty') | translate }}
@@ -70,10 +70,10 @@
       </section>
 
       @if (years().length) {
-        <section class="rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]" data-genre-years>
+        <section class="flex flex-col rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]" data-genre-years>
           <app-section-header class="mb-1" [label]="'stats.genres.ofTheYear' | translate" />
           <p class="mb-2 text-xs text-faint">{{ 'stats.genres.ofTheYearHint' | translate }}</p>
-          <app-stats-bar-list [bars]="years()" />
+          <app-stats-bar-list fill [bars]="years()" />
         </section>
       }
     </div>

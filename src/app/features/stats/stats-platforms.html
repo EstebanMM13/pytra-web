@@ -41,11 +41,11 @@
 
     <!-- Side by side from lg, both cards take the row's height. -->
     <div class="grid grid-cols-1 gap-4 md:gap-6 lg:grid-cols-2">
-      <section class="rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
+      <section class="flex flex-col rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
         <app-section-header class="mb-3" [label]="'stats.rankings.platforms' | translate" />
         <app-segmented class="mb-3" stretch [options]="rankingOptions" [(value)]="ranking" data-ranking />
         @if (rows().length) {
-          <app-stats-bar-list [bars]="rows()" [limit]="preview" [tone]="ranking() === 'rating' ? 'gold' : 'brand'" ranked data-platform-list />
+          <app-stats-bar-list fill [bars]="rows()" [limit]="preview" [tone]="ranking() === 'rating' ? 'gold' : 'brand'" ranked data-platform-list />
         } @else {
           <p class="py-6 text-center text-sm text-muted">{{ (ranking() === 'rating' ? 'common.noData' : 'stats.platforms.empty') | translate }}</p>
         }
@@ -56,12 +56,13 @@
         }
       </section>
 
-      <section class="rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]" data-platform-years-card>
+      <section class="flex flex-col rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]" data-platform-years-card>
         <app-section-header class="mb-3" [label]="'stats.platforms.byYear' | translate" />
         @if (years().length) {
-          <ul class="flex flex-col" data-platform-years>
+          <!-- From lg a long history scrolls inside the card; a short one shares its height. -->
+          <ul class="flex flex-1 flex-col lg:scroll-list lg:-mx-2 lg:max-h-[26rem] lg:pr-2! lg:pl-2" data-platform-years>
             @for (y of years(); track y.year) {
-              <li class="border-t border-divider first:border-t-0">
+              <li class="border-t border-divider first:border-t-0" [class]="years().length > 2 ? 'flex shrink-0 grow flex-col justify-center' : ''">
                 <a
                   [routerLink]="['/years', y.year]"
                   class="hover-lift -mx-2 block rounded-lg px-2 py-2 hover:bg-hover"

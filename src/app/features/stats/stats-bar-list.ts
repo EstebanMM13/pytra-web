@@ -39,6 +39,9 @@ const TONE_COLOR = {
 /** Rows a long stats list shows before "show all" (the length of the days-to-finish list). */
 export const STATS_LIST_PREVIEW = 6;
 
+/** Fewest rows a filling list spreads over its card's height. */
+const MIN_SPREAD_ROWS = 3;
+
 /**
  * Ranked rows built to survive narrow screens and large system fonts: the label (up to two lines,
  * never cut to one) and its figure on the first line, a full-width bar under them and an optional
@@ -46,13 +49,14 @@ export const STATS_LIST_PREVIEW = 6;
  * page's gold rank chip) where the order is a ranking; rows may lead with a cover. With `limit`,
  * longer lists show their first rows and a "show all (N)" toggle that expands them in place (as
  * the profile achievements do); those long lists also get a button that reverses the order (bottom
- * rows first), each row keeping its rank.
+ * rows first), each row keeping its rank. `fill` is for a list in a card as tall as its neighbours: the
+ * rows share the card's height and, from lg, the expanded list scrolls inside it.
  */
 @Component({
   selector: 'app-stats-bar-list',
   imports: [NgTemplateOutlet, RouterLink, LucideDynamicIcon, TranslatePipe, GameCover],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'block' },
+  host: { '[class]': "fill() ? 'flex flex-1 flex-col' : 'block'" },
   template: `
     @if (cut() !== null) {
       <div class="-mt-1 mb-1 flex justify-end">
@@ -68,9 +72,15 @@ export const STATS_LIST_PREVIEW = 6;
         </button>
       </div>
     }
-    <ul class="flex flex-col">
+    <ul
+      class="flex flex-col"
+      [class]="scrolls() ? 'lg:scroll-list lg:-mx-2 lg:max-h-[calc(var(--rows)*4.7rem)] lg:pr-2! lg:pl-2' : spreads() ? 'flex-1' : ''"
+      [style.--rows]="cut()"
+      [attr.data-spread]="spreads() ? '' : null"
+      [attr.data-scroll]="scrolls() ? '' : null"
+    >
       @for (bar of visible(); track bar.key) {
-        <li class="border-t border-divider first:border-t-0" data-bar-row>
+        <li class="border-t border-divider first:border-t-0" [class]="spreads() ? 'flex flex-auto flex-col *:flex-1' : ''" data-bar-row>
           @if (bar.link) {
             <a
               [routerLink]="bar.link"
@@ -163,6 +173,8 @@ export class StatsBarList {
   readonly ranked = input(false, { transform: booleanAttribute });
   /** Rows shown before the "show all" toggle; null shows every row. */
   readonly limit = input<number | null>(null);
+  /** Fills a flex-column card (see above). */
+  readonly fill = input(false, { transform: booleanAttribute });
   protected readonly toneColor = computed(() => TONE_COLOR[this.tone()]);
   protected readonly hasLinks = computed(() => this.bars().some((bar) => bar.link));
   /** Which rows are listed (keys and labels): a new list, e.g. another ranking, starts collapsed again. */
@@ -179,6 +191,9 @@ export class StatsBarList {
   protected readonly reversed = signal(false);
   protected readonly reverses = computed(() => this.reversed() && this.cut() !== null);
   private readonly ordered = computed(() => (this.reverses() ? [...this.bars()].reverse() : this.bars()));
+  protected readonly scrolls = computed(() => this.fill() && this.cut() !== null && this.expanded());
+  /** Rows share the spare height; not with one or two, which would be pulled too far apart. */
+  protected readonly spreads = computed(() => this.fill() && !this.scrolls() && this.bars().length >= MIN_SPREAD_ROWS);
   protected readonly visible = computed(() => {
     const cut = this.cut();
     return cut === null || this.expanded() ? this.ordered() : this.ordered().slice(0, cut);

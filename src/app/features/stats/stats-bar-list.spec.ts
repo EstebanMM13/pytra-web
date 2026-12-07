@@ -9,11 +9,12 @@ const rows = (prefix: string, count: number): StatsBar[] =>
 
 @Component({
   imports: [StatsBarList],
-  template: `<app-stats-bar-list [bars]="bars()" [limit]="6" [ranked]="ranked()" />`,
+  template: `<app-stats-bar-list [bars]="bars()" [limit]="6" [ranked]="ranked()" [fill]="fill()" />`,
 })
 class Host {
   readonly bars = signal(rows('hours', 10));
   readonly ranked = signal(false);
+  readonly fill = signal(false);
 }
 
 describe('StatsBarList', () => {
@@ -48,6 +49,26 @@ describe('StatsBarList', () => {
     fixture.componentInstance.bars.set(rows('rating', 10));
     fixture.detectChanges();
     expect(shown()).toBe(6);
+  });
+
+  it('fills its card when asked: rows share the height, and an expanded list scrolls inside', () => {
+    const { fixture, toggle } = setup();
+    const list = () => (fixture.nativeElement as HTMLElement).querySelector('ul')!;
+    expect(list().hasAttribute('data-spread')).toBe(false);
+
+    fixture.componentInstance.fill.set(true);
+    fixture.detectChanges();
+    expect(list().hasAttribute('data-spread')).toBe(true);
+    expect(list().hasAttribute('data-scroll')).toBe(false);
+    toggle()!.click();
+    fixture.detectChanges();
+    expect(list().hasAttribute('data-spread')).toBe(false);
+    expect(list().hasAttribute('data-scroll')).toBe(true);
+
+    // One or two rows would be pulled too far apart.
+    fixture.componentInstance.bars.set(rows('hours', 2));
+    fixture.detectChanges();
+    expect(list().hasAttribute('data-spread')).toBe(false);
   });
 
   it('shows a list one row over the limit whole, without a toggle', () => {

@@ -10,7 +10,7 @@ import { ICONS } from '../../shared/ui/icons';
 import { SectionHeader } from '../../shared/ui/section-header';
 import { Skeleton } from '../../shared/ui/skeleton';
 import { ratingTone } from '../../shared/utils/rating-tone';
-import { STATS_LIST_PREVIEW, StatsBar, StatsBarList } from './stats-bar-list';
+import { StatsBar, StatsBarList } from './stats-bar-list';
 import { StatsColumn, StatsColumnChart } from './stats-column-chart';
 import { StatsDonut } from './stats-donut';
 import { statsFormat } from './stats-format';
@@ -73,7 +73,8 @@ interface HabitCountRow {
 export class StatsHabits {
   protected readonly icons = ICONS;
   protected readonly minSample = MIN_ABANDONMENT_SAMPLE;
-  protected readonly preview = STATS_LIST_PREVIEW;
+  /** As many rows as the length buckets beside it. */
+  protected readonly preview = 4;
   private readonly stats = inject(StatsService);
   private readonly format = statsFormat();
   /** The year on screen; null for all time. */

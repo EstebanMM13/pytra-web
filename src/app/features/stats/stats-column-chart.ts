@@ -20,36 +20,36 @@ export interface StatsColumn {
   queryParams?: Params | null;
 }
 
-/** Height of the bar area (figure room included), in px. */
+/** Height of the bar area (figure room included), in px; the least of it when the chart fills its card. */
 const CHART_HEIGHT_PX = 132;
 
 /**
  * Vertical histogram of a few labelled buckets (plain divs, no chart library): every column has
  * its axis label and its figure on top, so it reads without a scale. Columns with a `link` are
  * tappable (the whole column, label included). Bars grow from the baseline on first render (none
- * with reduced motion).
+ * with reduced motion). `class="flex-1"` in a flex-column card makes the bars take its spare height.
  */
 @Component({
   selector: 'app-stats-column-chart',
   imports: [NgTemplateOutlet, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'block' },
+  host: { class: 'flex flex-col' },
   template: `
-    <div class="flex justify-center gap-1.5" role="list">
+    <div class="flex flex-1 justify-center gap-1.5" role="list">
       @for (column of drawn(); track column.key) {
-        <div class="max-w-20 min-w-0 flex-1" role="listitem" data-column>
+        <div class="flex max-w-20 min-w-0 flex-1" role="listitem" data-column>
           @if (column.link) {
             <a
               [routerLink]="column.link"
               [queryParams]="column.queryParams ?? null"
-              class="group block rounded-lg hover:bg-hover"
+              class="group flex min-w-0 flex-1 flex-col rounded-lg hover:bg-hover"
               [attr.aria-label]="column.title"
               [attr.title]="column.title"
             >
               <ng-container *ngTemplateOutlet="body; context: { $implicit: column }" />
             </a>
           } @else {
-            <div [attr.aria-label]="column.title" [attr.title]="column.title" role="img">
+            <div class="flex min-w-0 flex-1 flex-col" [attr.aria-label]="column.title" [attr.title]="column.title" role="img">
               <ng-container *ngTemplateOutlet="body; context: { $implicit: column }" />
             </div>
           }
@@ -59,8 +59,8 @@ const CHART_HEIGHT_PX = 132;
 
     <ng-template #body let-column>
       <!-- Top padding: room for the figure over the tallest column. -->
-      <span class="block border-b border-divider px-1 pt-5" [style.height.px]="height" aria-hidden="true">
-        <span class="relative block h-full">
+      <span class="relative block flex-1 border-b border-divider" [style.min-height.px]="height" aria-hidden="true">
+        <span class="absolute inset-x-1 top-5 bottom-0 block">
           <span
             class="bar-grow absolute inset-x-0 bottom-0 rounded-t-md bg-brand-light"
             [style.height.%]="column.height"

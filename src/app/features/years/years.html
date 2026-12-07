@@ -228,9 +228,8 @@
               </section>
             </div>
 
-            <!-- Rankings (Obsidian sections): cards that share a row always share its height. Same-length
-                 lists spread their rows to end flush; lists of different lengths keep natural rows. -->
-            @let spreadRankings = s.topRated.length === mostPlayed().length;
+            <!-- Rankings (Obsidian sections): cards that share a row always share its height, and lists of
+                 three rows or more spread them over it. -->
             <div class="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-6">
               <section class="flex flex-col rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
                 <app-section-header collapseKey="years.topRated" collapseGroup="years.rankings" class="mb-3.5" [label]="'years.topRated' | translate" />
@@ -238,7 +237,7 @@
                   <a
                     [routerLink]="['/games', g.gameId]"
                     class="hover-lift flex items-center gap-3 border-t border-divider py-[7px] text-sm hover:bg-hover"
-                    [class.flex-1]="spreadRankings"
+                    [class.flex-1]="s.topRated.length > 2"
                   >
                     @if (i === 0) {
                       <span class="rank-chip shrink-0 font-mono text-caption font-semibold" data-rank-first>{{ i + 1 }}</span>
@@ -262,7 +261,7 @@
                 @for (g of mostPlayed(); track g.gameId) {
                   <a
                     [routerLink]="['/games', g.gameId]"
-                    [class.flex-1]="spreadRankings"
+                    [class.flex-1]="mostPlayed().length > 2"
                     class="hover-lift flex items-center gap-3 border-t border-divider py-[7px] text-sm hover:bg-hover"
                   >
                     <app-game-cover decorative size="xs" [url]="coverOf(g.gameId)" [name]="g.gameName" />
@@ -289,7 +288,7 @@
           }
 
           <!-- Yearly note -->
-          <section class="rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
+          <section class="flex flex-col rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
             <div class="grid grid-cols-1 gap-5 md:gap-6 lg:grid-cols-2">
               <div class="flex flex-col gap-3">
                 <app-section-header collapseKey="years.noteSummary" collapseGroup="years.notes" collapseGroupFrom="lg" [label]="'years.note.summary' | translate" />
@@ -430,10 +429,10 @@
 
             <!-- Breakdown: sagas, genres and replays as three cards of the same rows (name, counts, hours on one line) -->
             <div class="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-6 lg:grid-cols-3">
-              <section class="rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
+              <section class="flex flex-col rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
                 <app-section-header collapseKey="years.topSagas" collapseGroup="years.breakdown" class="mb-3.5" [label]="'years.topSagas' | translate" />
                 @for (saga of s.topSagas; track saga.sagaId) {
-                  <a [routerLink]="['/sagas', saga.sagaId]" class="year-breakdown-row hover:bg-hover">
+                  <a [routerLink]="['/sagas', saga.sagaId]" class="year-breakdown-row hover:bg-hover" [class.flex-1]="s.topSagas.length > 2">
                     <span class="flex min-w-0 flex-1 flex-col">
                       <span class="wrap-break-word text-text-2" [title]="saga.sagaName">{{ saga.sagaName }}</span>
                       <span class="text-xs text-faint">
@@ -447,10 +446,10 @@
                 }
               </section>
 
-              <section class="rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
+              <section class="flex flex-col rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
                 <app-section-header collapseKey="years.topGenres" collapseGroup="years.breakdown" class="mb-3.5" [label]="'years.topGenres' | translate" />
                 @for (genre of s.topGenres; track genre.genreId) {
-                  <div class="year-breakdown-row">
+                  <div class="year-breakdown-row" [class.flex-1]="s.topGenres.length > 2">
                     <span class="flex min-w-0 flex-1 flex-col">
                       <span class="wrap-break-word text-text-2" [title]="genre.genreName | genreName">{{ genre.genreName | genreName }}</span>
                       <span class="text-xs text-faint">
@@ -464,10 +463,10 @@
                 }
               </section>
 
-              <section class="rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px] md:col-span-2 lg:col-span-1">
+              <section class="flex flex-col rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px] md:col-span-2 lg:col-span-1">
                 <app-section-header collapseKey="years.replays" collapseGroup="years.breakdown" class="mb-3.5" [label]="'years.replays' | translate" />
                 @for (run of replays(); track run.experienceId) {
-                  <a [routerLink]="['/games', run.gameId, 'experiences', run.experienceId]" class="year-breakdown-row hover:bg-hover" data-year-replay>
+                  <a [routerLink]="['/games', run.gameId, 'experiences', run.experienceId]" class="year-breakdown-row hover:bg-hover" data-year-replay [class.flex-1]="replays().length > 2">
                     <span class="flex min-w-0 flex-1 flex-col">
                       <span class="wrap-break-word text-text-2" [title]="run.gameName">{{ run.gameName }}</span>
                       <span class="text-xs text-faint">{{ run.runLabel }}</span>
