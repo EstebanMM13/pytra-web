@@ -1661,7 +1661,7 @@
       "style": "Tu forma de jugar",
       "mostPlayed": "Más jugado",
       "mostPlayedHint": "{{hours}} · un jugador",
-      "bestRated": "Mejor valorado",
+      "bestRated": "Mejor nota",
       "bestRatedHint": "Nota {{rating}} · tu mejor juego",
       "saga": "Saga",
       "sagaHint": "{{hours}} · tu saga más jugada",
