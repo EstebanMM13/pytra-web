@@ -1628,11 +1628,6 @@
     "days_one": "{{count}} día",
     "runs": "{{count}} partidas",
     "runs_one": "{{count}} partida",
-    "scope": {
-      "label": "Periodo",
-      "all": "Siempre",
-      "year": "Por año"
-    },
     "hub": {
       "sectionsLabel": "Secciones",
       "activity": "Actividad",
@@ -1667,7 +1662,6 @@
       "gamesEmpty": "Rankings completos de tu biblioteca"
     },
     "activity": {
-      "subtitle": "Los días que has jugado, según tu diario.",
       "statsLabel": "Resumen de actividad",
       "hours": "Horas del año",
       "activeDays": "Días activos",
@@ -1684,13 +1678,10 @@
       "emptyText": "El diario guarda lo que juegas cada día: con él verás aquí tu calendario y tus rachas.",
       "emptyCta": "Ir al diario",
       "heatmapHint": "Toca un día para ver sus horas y abrirlo en el diario.",
-      "openDay": "Ver en el diario",
-      "heading": "Actividad",
-      "eyebrow": "Desde tu diario"
+      "openDay": "Ver en el diario"
     },
     "platforms": {
       "subtitle": "Dónde juegas y cuánto.",
-      "list": "Horas por plataforma",
       "completed": "{{count}} terminadas",
       "completed_one": "{{count}} terminada",
       "tried": "{{count}} probadas",
@@ -1722,8 +1713,6 @@
       "publisherNoRated": "Ninguna distribuidora llega aún al mínimo de juegos valorados.",
       "topPublisherByHours": "Tu distribuidora más jugada",
       "topPublisherByRating": "Tu distribuidora mejor valorada",
-      "byHours": "Por horas",
-      "byRating": "Por nota",
       "threshold": "Solo estudios con al menos {{count}} juegos valorados.",
       "threshold_one": "Solo estudios con al menos {{count}} juego valorado.",
       "rated": "{{count}} valorados",
@@ -1738,7 +1727,6 @@
       }
     },
     "habits": {
-      "subtitle": "Cómo terminas (o abandonas) tus partidas.",
       "statsLabel": "Resumen de hábitos",
       "completed": "Terminadas",
       "abandoned": "Abandonadas",
@@ -1763,14 +1751,9 @@
       "hoursRange": "{{label}} h",
       "hoursRow": "{{runs}} · {{rated}}",
       "noRating": "sin nota",
-      "finishRate": "terminadas",
-      "heading": {
-        "lead": "Tus",
-        "key": "hábitos"
-      }
+      "finishRate": "terminadas"
     },
     "ratings": {
-      "subtitle": "Cómo puntúas lo que juegas.",
       "statsLabel": "Resumen de notas",
       "mean": "Media",
       "median": "Mediana",
@@ -1795,11 +1778,7 @@
       "hiddenGenres": "{{count}} géneros con menos de {{min}} notas no se muestran.",
       "hiddenGenres_one": "{{count}} género con menos de {{min}} notas no se muestra.",
       "empty": "Aún no hay partidas valoradas en este periodo.",
-      "histogramPoint": "{{point}}: {{count}}",
-      "heading": {
-        "lead": "Tus",
-        "key": "notas"
-      }
+      "histogramPoint": "{{point}}: {{count}}"
     },
     "games": {
       "subtitle": "Rankings completos de tu biblioteca.",
@@ -1821,9 +1800,7 @@
       "noGems": "Ningún juego con nota alta y pocas horas.",
       "mostDaysPlayed": "Más días jugados",
       "noDiary": "Apunta días en el diario para ver este ranking.",
-      "longestPending": "Más tiempo en pendientes",
-      "noPending": "No tienes juegos pendientes.",
-      "since": "desde {{date}}"
+      "orderLabel": "Ordenar por"
     },
     "showAll": "Ver todos ({{total}})",
     "showLess": "Ver menos",
@@ -1834,7 +1811,7 @@
     "studio": {
       "unknown": "Estudio",
       "unknownPublisher": "Distribuidora",
-      "backAria": "Volver a Estudios y épocas",
+      "backAria": "Volver a Estudios",
       "empty": "No hay juegos de este estudio en tu biblioteca.",
       "inLibrary": "Ver sus juegos en tu Biblioteca"
     },
@@ -1858,13 +1835,8 @@
       "newest": "Tu lanzamiento más reciente",
       "decades": "Juegos por década de lanzamiento",
       "years": "Años de lanzamiento por horas",
-      "columns": {
-        "decade": "Década",
-        "games": "Juegos",
-        "hours": "Horas",
-        "rating": "Nota"
-      },
-      "noYears": "Aún no hay juegos con año de lanzamiento."
+      "noYears": "Aún no hay juegos con año de lanzamiento.",
+      "threshold": "Solo décadas con al menos {{count}} juegos valorados."
     },
     "genres": {
       "heading": {
@@ -1875,14 +1847,51 @@
       "top": "Tu género más jugado",
       "shareOfHours": "de tus horas · {{hours}}",
       "bestRated": "Género mejor valorado",
-      "mostAbandoned": "Género más abandonado",
       "mostGames": "Género con más juegos",
-      "byHours": "Géneros por horas",
       "empty": "Aún no hay juegos con género.",
       "abandonedShare": "{{percent}} abandonadas",
       "ofTheYear": "Género de cada año",
       "ofTheYearHint": "El género con más horas de partidas de cada año (sin las horas online)."
     },
-    "decadeLabel": "Años {{short}}"
+    "decadeLabel": "Años {{short}}",
+    "tabs": {
+      "label": "Secciones de estadísticas",
+      "summary": "Resumen",
+      "years": "Años",
+      "rankings": "Rankings",
+      "style": "Mi estilo"
+    },
+    "rankings": {
+      "label": "Qué clasificar",
+      "games": "Juegos",
+      "sagas": "Sagas",
+      "genres": "Géneros",
+      "platforms": "Plataformas",
+      "studios": "Estudios",
+      "eras": "Épocas",
+      "byHours": "Por horas",
+      "byRating": "Por nota"
+    },
+    "sagas": {
+      "heading": {
+        "lead": "Tus",
+        "key": "sagas"
+      },
+      "subtitle": "Las series a las que más vuelves.",
+      "topByHours": "Tu saga más jugada",
+      "topByRating": "Tu saga mejor valorada",
+      "played": "{{played}} de {{total}} juegos jugados",
+      "manage": "Gestionar sagas",
+      "empty": "Aún no hay sagas con datos."
+    },
+    "style": {
+      "heading": {
+        "lead": "Tu",
+        "key": "estilo"
+      },
+      "subtitle": "Qué terminas, qué abandonas, cuánto tardas y cómo puntúas.",
+      "habits": "Cómo juegas",
+      "ratings": "Cómo puntúas"
+    }
   }
 }

@@ -1,16 +1,11 @@
-import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
-import { BehaviorSubject, Subject, of } from 'rxjs';
+import { Subject, of } from 'rxjs';
 import { ActivityStats } from '../../core/models/stats.model';
 import { RunFormLauncher } from '../../core/services/run-form-launcher.service';
 import { StatsService } from '../../core/services/stats.service';
-import { Navbar } from '../../shared/navbar/navbar';
 import { StatsActivity } from './stats-activity';
-
-@Component({ selector: 'app-navbar', template: '' })
-class NavbarStub {}
 
 function activity(partial: Partial<ActivityStats> = {}): ActivityStats {
   return {
@@ -28,26 +23,24 @@ function activity(partial: Partial<ActivityStats> = {}): ActivityStats {
   };
 }
 
-describe('Stats activity page', () => {
-  function setup(data: ActivityStats, query: Record<string, string> = {}) {
+describe('Stats activity block', () => {
+  function setup(data: ActivityStats, year: number | null = 2026) {
     const getActivity = vi.fn(() => of(data));
-    const queryParamMap = new BehaviorSubject(convertToParamMap(query));
     TestBed.configureTestingModule({
       imports: [StatsActivity],
       providers: [
         provideRouter([]),
         provideTranslateService(),
-        { provide: ActivatedRoute, useValue: { queryParamMap, snapshot: { queryParamMap: queryParamMap.value } } },
         { provide: RunFormLauncher, useValue: { saved$: new Subject() } },
-        { provide: StatsService, useValue: { getActivity, getYears: () => of([2026, 2025]) } },
+        { provide: StatsService, useValue: { getActivity } },
       ],
     });
-    TestBed.overrideComponent(StatsActivity, { remove: { imports: [Navbar] }, add: { imports: [NavbarStub] } });
     const fixture = TestBed.createComponent(StatsActivity);
+    fixture.componentRef.setInput('year', year);
     fixture.detectChanges();
     TestBed.tick();
     fixture.detectChanges();
-    return { fixture, el: fixture.nativeElement as HTMLElement, getActivity, queryParamMap };
+    return { fixture, el: fixture.nativeElement as HTMLElement, getActivity };
   }
 
   afterEach(() => TestBed.resetTestingModule());
@@ -60,8 +53,8 @@ describe('Stats activity page', () => {
     expect([...cells].filter((c) => !c.className.includes('bg-hover/50'))).toHaveLength(4);
   });
 
-  it('asks the API for the year in the URL', () => {
-    const { getActivity } = setup(activity({ year: 2025 }), { year: '2025' });
+  it('asks the API for the year it is given', () => {
+    const { getActivity } = setup(activity({ year: 2025 }), 2025);
     expect(getActivity).toHaveBeenLastCalledWith(2025);
   });
 
@@ -87,15 +80,8 @@ describe('Stats activity page', () => {
     expect(navigate).toHaveBeenCalledWith(['/diary'], { queryParams: { date: expect.stringMatching(/^\d{4}-01-01$/) } });
   });
 
-  it('changes the year through the query param', () => {
-    const { el } = setup(activity());
-    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
-    el.querySelector<HTMLButtonElement>('[data-year-older]')!.click();
-    expect(navigate).toHaveBeenCalledWith([], expect.objectContaining({ queryParams: { year: 2025 }, replaceUrl: true }));
-  });
-
   it('sets the heatmap apart as the hero and draws the hours tile trend of a past year', () => {
-    const { el } = setup(activity({ year: 2025, days: [{ date: '2025-03-02', hours: 4, gameCount: 1 }] }), { year: '2025' });
+    const { el } = setup(activity({ year: 2025, days: [{ date: '2025-03-02', hours: 4, gameCount: 1 }] }), 2025);
     expect(el.querySelector('[data-activity-hero] [data-heat-cell]')).not.toBeNull();
     expect(el.querySelector('[data-visual="trend"]')).not.toBeNull();
   });

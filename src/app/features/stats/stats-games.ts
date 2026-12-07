@@ -1,20 +1,24 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { combineLatest } from 'rxjs';
+import { combineLatest, map } from 'rxjs';
 import { STATS_RANKING_LIMIT, StatsService } from '../../core/services/stats.service';
 import { Navbar } from '../../shared/navbar/navbar';
 import { SectionHeader } from '../../shared/ui/section-header';
 import { Segmented, SegmentedOption } from '../../shared/ui/segmented';
 import { Skeleton } from '../../shared/ui/skeleton';
 import { ratingTone } from '../../shared/utils/rating-tone';
-import { STATS_LIST_PREVIEW, StatsBar, StatsBarList } from './stats-bar-list';
+import { StatsBar, StatsBarList } from './stats-bar-list';
 import { statsFormat } from './stats-format';
 import { statsLibrary } from './stats-library';
 import { StatsLoadError } from './stats-load-error';
 import { StatsPageHeader } from './stats-page-header';
+import { StatsRankingNav } from './stats-ranking-nav';
+import { StatsTabs } from './stats-tabs';
 import { statsSection } from './stats-section';
 import { coverMap, ratingShare, shares } from './stats.logic';
-import { SHORT_GEM_MAX_HOURS, SHORT_GEM_MIN_RATING, waitingDays } from './stats-games.logic';
+import { SHORT_GEM_MAX_HOURS, SHORT_GEM_MIN_RATING } from './stats-games.logic';
 
 type PlayMode = 'single' | 'online';
 
@@ -31,9 +35,16 @@ const PLAY_MODE_OPTIONS: readonly SegmentedOption<PlayMode>[] = [
   { value: 'online', label: 'stats.games.online' },
 ];
 
-/** One ranking card of the page. */
+/** Rows of the ranking before "show all": the page has a single list. */
+const RANKING_PREVIEW = 10;
+
+/** The rankings to pick from, in order; the picked one is in `?by=` (the first one without it). */
+const GAME_RANKINGS = ['mostPlayed', 'topRated', 'mostReplayed', 'longestRuns', 'shortGems', 'mostDaysPlayed'] as const;
+type GameRanking = (typeof GAME_RANKINGS)[number];
+
+/** The ranking on screen. */
 interface Ranking {
-  key: string;
+  key: GameRanking;
   title: string;
   /** Small line under the title explaining the rule (short gems' thresholds). */
   hint: string | null;
@@ -43,15 +54,16 @@ interface Ranking {
 }
 
 /**
- * Games section (`/stats/games`, all time): full rankings of the library's games, up to 50 rows
- * each: most played (singleplayer or online), top rated, most replayed, longest single runs, short
- * gems, most diary days and the longest pending games. The dashboard keeps the top 5 of the first
- * two and links here. Every row opens its game (or its run).
+ * Games ranking (`/stats/games?by=`, all time): one list of the library's games, up to 50 rows, by
+ * the picked criterion: most played (singleplayer or online), top rated, most replayed, longest
+ * single runs, short gems or most diary days. The dashboard keeps the top 5 of the first two and
+ * links here. Every row opens its game (or its run).
  */
 @Component({
   selector: 'app-stats-games',
   imports: [
     Navbar,
+    RouterLink,
     TranslatePipe,
     SectionHeader,
     Segmented,
@@ -59,6 +71,8 @@ interface Ranking {
     StatsBarList,
     StatsLoadError,
     StatsPageHeader,
+    StatsRankingNav,
+    StatsTabs,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './stats-games.html',
@@ -66,7 +80,14 @@ interface Ranking {
 export class StatsGames {
   private readonly stats = inject(StatsService);
   private readonly format = statsFormat();
-  protected readonly preview = STATS_LIST_PREVIEW;
+  protected readonly preview = RANKING_PREVIEW;
+  protected readonly options = GAME_RANKINGS;
+  protected readonly by = toSignal(
+    inject(ActivatedRoute).queryParamMap.pipe(
+      map((params) => GAME_RANKINGS.find((key) => key === params.get('by')) ?? GAME_RANKINGS[0]),
+    ),
+    { initialValue: GAME_RANKINGS[0] as GameRanking },
+  );
   protected readonly playModeOptions = PLAY_MODE_OPTIONS;
   protected readonly playMode = signal<PlayMode>('single');
 
@@ -92,7 +113,7 @@ export class StatsGames {
   }
 
   /** Most played games of the picked mode, by hours. */
-  protected readonly mostPlayedRows = computed<StatsBar[]>(() => {
+  private readonly mostPlayedRows = computed<StatsBar[]>(() => {
     const data = this.state().data;
     if (!data) return [];
     const games = this.playMode() === 'single' ? data[0] : data[1];
@@ -124,8 +145,13 @@ export class StatsGames {
     return hours ? this.format.hours(hours) : null;
   }
 
-  /** The other rankings, in page order. */
-  protected readonly rankings = computed<Ranking[]>(() => {
+  /** The picked ranking; null until the data loads. */
+  protected readonly ranking = computed<Ranking | null>(() => {
+    const by = this.by();
+    return this.rankings().find((r) => r.key === by) ?? null;
+  });
+
+  private readonly rankings = computed<Ranking[]>(() => {
     const data = this.state().data;
     if (!data) return [];
     const [, , topRated, rankings] = data;
@@ -133,12 +159,16 @@ export class StatsGames {
     const replayRatios = shares(rankings.mostReplayed.map((g) => g.runCount));
     const runRatios = shares(rankings.longestRuns.map((r) => r.hours));
     const dayRatios = shares(rankings.mostDaysPlayed.map((g) => g.days));
-    const now = new Date();
-    const waits = rankings.longestPending.map((g) => waitingDays(g.pendingSince, now));
-    const waitRatios = shares(waits);
-    const month = new Intl.DateTimeFormat(format.locale(), { month: 'short', year: 'numeric' });
 
     return [
+      {
+        key: 'mostPlayed',
+        title: format.text('stats.games.mostPlayed'),
+        hint: null,
+        tone: 'brand',
+        empty: format.text('common.noData'),
+        rows: this.mostPlayedRows(),
+      },
       {
         key: 'topRated',
         title: format.text('stats.games.topRated'),
@@ -221,24 +251,6 @@ export class StatsGames {
           share: dayRatios[i],
           figure: format.plural('stats.days', g.days),
           sub: subLine(this.hoursOf(g.gameId)),
-          link: ['/games', g.gameId],
-          cover: this.cover(g.gameId, g.gameName),
-        })),
-      },
-      {
-        key: 'longestPending',
-        title: format.text('stats.games.longestPending'),
-        hint: null,
-        tone: 'brand',
-        empty: format.text('stats.games.noPending'),
-        rows: rankings.longestPending.map((g, i) => ({
-          key: g.gameId,
-          label: g.gameName,
-          share: waitRatios[i],
-          figure: format.text('stats.games.since', {
-            date: month.format(new Date(g.pendingSince)),
-          }),
-          sub: format.plural('stats.days', waits[i]),
           link: ['/games', g.gameId],
           cover: this.cover(g.gameId, g.gameName),
         })),

@@ -1,142 +1,129 @@
-<app-navbar />
-
-<main class="mx-auto flex max-w-7xl flex-col gap-4 px-5 pt-3 pb-8 md:gap-6 md:px-6 md:pt-8 md:pb-12 lg:px-10">
-  <app-stats-page-header
-    [title]="'stats.habits.heading.lead' | translate"
-    [highlight]="'stats.habits.heading.key' | translate"
-    [eyebrow]="section.scopeLabel()"
-    [subtitle]="'stats.habits.subtitle' | translate"
+@let s = state();
+@if (s.data; as c) {
+  @let t = c.timeToFinish;
+  <!-- Hero: how many finished runs were completed rather than dropped, with the counts beside. -->
+  <app-stats-hero
+    class="flex items-center gap-5 p-[18px] md:gap-8 md:p-[22px]"
+    role="region"
+    [watermark]="icons.habits"
+    [attr.aria-label]="'stats.habits.statsLabel' | translate"
+    data-habits-hero
   >
-    <app-stats-scope [years]="section.years()" [year]="section.year()" (yearChange)="section.setYear($event)" />
-  </app-stats-page-header>
-
-  @let s = state();
-  @if (s.data; as c) {
-    @let t = c.timeToFinish;
-    <!-- Hero: how many finished runs were completed rather than dropped, with the counts beside. -->
-    <app-stats-hero
-      class="flex items-center gap-5 p-[18px] md:gap-8 md:p-[22px]"
-      role="region"
-      [watermark]="icons.habits"
-      [attr.aria-label]="'stats.habits.statsLabel' | translate"
-      data-habits-hero
-    >
-      <app-stats-donut class="size-32 md:size-36" [slices]="finishSlices()">
-        <span class="font-mono text-stat leading-none font-bold tracking-[-0.03em] md:text-3xl" data-finish-rate>{{ finishPercent() ?? '—' }}</span>
-        <span class="mt-1 text-caption leading-tight text-text-3 md:text-xs">{{ 'stats.habits.finishRate' | translate }}</span>
-      </app-stats-donut>
-      <!-- Labels and counts stay together: the list keeps a reading width instead of spanning the card. -->
-      <dl class="flex w-full max-w-64 min-w-0 flex-col gap-2.5">
-        @for (row of countRows(); track row.key) {
-          <div class="flex items-center justify-between gap-3" [attr.data-habit-count]="row.key">
-            <dt class="flex min-w-0 items-center gap-2 text-label text-text-2 md:text-sm">
-              @if (row.color) {
-                <span class="size-2.5 shrink-0 rounded-full" [style.background-color]="row.color" aria-hidden="true"></span>
-              } @else {
-                <svg [lucideIcon]="row.icon!" [size]="12" class="shrink-0" [class]="row.iconClass" aria-hidden="true"></svg>
-              }
-              <span class="min-w-0 wrap-break-word">{{ row.label | translate }}</span>
-            </dt>
-            <dd class="shrink-0 font-mono text-lg leading-none font-bold md:text-xl">{{ row.value }}</dd>
-          </div>
-        }
-      </dl>
-    </app-stats-hero>
-
-    @if (t.fastest || t.slowest) {
-      <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 md:gap-3">
-        @for (entry of [{ key: 'fastest', label: 'stats.habits.fastest', run: t.fastest }, { key: 'slowest', label: 'stats.habits.slowest', run: t.slowest }]; track entry.key) {
-          @if (entry.run; as run) {
-            <a
-              [routerLink]="['/games', run.gameId, 'experiences', run.experienceId]"
-              class="hover-lift relative isolate flex min-w-0 items-center gap-3 overflow-hidden rounded-[14px] border border-card-border card-glass p-3 md:p-4"
-              [attr.data-run-extreme]="entry.key"
-            >
-              <!-- The run row look: the cover crisp at the start, softly blurred behind (when the library has it). -->
-              @if (backdropOf(run.gameId); as cover) {
-                <span class="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
-                  <img
-                    [src]="cover"
-                    alt=""
-                    loading="lazy"
-                    decoding="async"
-                    referrerpolicy="no-referrer"
-                    class="size-full scale-110 object-cover opacity-40 blur-2xl saturate-150 light:opacity-55 light:brightness-125"
-                    (error)="hideBroken($event)"
-                  />
-                  <span class="absolute inset-0 bg-linear-to-r from-bg/40 via-bg/65 to-bg/85 light:from-bg/30 light:via-bg/50 light:to-bg/75"></span>
-                </span>
-              }
-              <app-game-cover decorative size="sm" class="shadow-md shadow-black/20" [url]="coverOf(run.gameId)" [name]="run.gameName" />
-              <span class="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span class="text-xs text-text-3">{{ entry.label | translate }}</span>
-                <span class="text-body font-semibold wrap-break-word text-text" [attr.title]="run.gameName">{{ run.gameName }}</span>
-                <span class="text-xs text-muted wrap-break-word">{{ run.runLabel }}</span>
-              </span>
-              <!-- The dashboard's days pill. -->
-              <app-stats-pill data-run-days>{{ 'stats.days' | translatePlural: run.days }}</app-stats-pill>
-            </a>
-          }
-        }
-      </div>
-    }
-
-    <!--
-      Two columns from lg: days to finish and length vs rating stacked beside the (longer)
-      abandonment list, so no card is stretched to its neighbour's height.
-    -->
-    <div class="grid grid-cols-1 items-start gap-4 md:gap-5 lg:grid-cols-2">
-      <div class="flex flex-col gap-4 md:gap-5">
-        <section class="rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
-          <app-section-header class="mb-3" [label]="'stats.habits.timeToFinish' | translate" />
-          @if (t.sampleSize > 0) {
-            @if (t.medianDays !== null) {
-              <p class="mb-3 flex flex-wrap items-baseline gap-x-2 gap-y-0.5" data-median>
-                <span class="font-mono text-2xl font-bold tracking-[-0.03em] text-brand-light">{{
-                  'stats.days' | translatePlural: roundDays(t.medianDays)
-                }}</span>
-                <span class="text-xs text-muted">
-                  {{ 'stats.habits.median' | translate }}
-                  @if (t.averageDays !== null) {
-                    · {{ 'stats.habits.averageHint' | translate: { days: ('stats.days' | translatePlural: roundDays(t.averageDays)) } }}
-                  }
-                </span>
-              </p>
+    <app-stats-donut class="size-32 md:size-36" [slices]="finishSlices()">
+      <span class="font-mono text-stat leading-none font-bold tracking-[-0.03em] md:text-3xl" data-finish-rate>{{ finishPercent() ?? '—' }}</span>
+      <span class="mt-1 text-caption leading-tight text-text-3 md:text-xs">{{ 'stats.habits.finishRate' | translate }}</span>
+    </app-stats-donut>
+    <!-- Labels and counts stay together: the list keeps a reading width instead of spanning the card. -->
+    <dl class="flex w-full max-w-64 min-w-0 flex-col gap-2.5">
+      @for (row of countRows(); track row.key) {
+        <div class="flex items-center justify-between gap-3" [attr.data-habit-count]="row.key">
+          <dt class="flex min-w-0 items-center gap-2 text-label text-text-2 md:text-sm">
+            @if (row.color) {
+              <span class="size-2.5 shrink-0 rounded-full" [style.background-color]="row.color" aria-hidden="true"></span>
+            } @else {
+              <svg [lucideIcon]="row.icon!" [size]="12" class="shrink-0" [class]="row.iconClass" aria-hidden="true"></svg>
             }
-            <app-stats-column-chart [columns]="dayColumns()" data-day-buckets />
-            <p class="mt-2 text-xs text-faint">{{ 'stats.habits.sample' | translatePlural: t.sampleSize }}</p>
-          } @else {
-            <p class="py-6 text-center text-sm text-muted">{{ 'stats.habits.noTimes' | translate }}</p>
-          }
-        </section>
+            <span class="min-w-0 wrap-break-word">{{ row.label | translate }}</span>
+          </dt>
+          <dd class="shrink-0 font-mono text-lg leading-none font-bold md:text-xl">{{ row.value }}</dd>
+        </div>
+      }
+    </dl>
+  </app-stats-hero>
 
-        <section class="rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
-          <app-section-header class="mb-3" [label]="'stats.habits.hoursVsRating' | translate" />
-          <app-stats-bar-list [bars]="hoursRows()" tone="gold" data-hours-buckets />
-        </section>
-      </div>
-
-      <section class="rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
-        <app-section-header class="mb-3" [label]="'stats.habits.abandonment' | translate" />
-        @if (abandonmentRows().length) {
-          <app-stats-bar-list [bars]="abandonmentRows()" [limit]="preview" tone="danger" data-abandonment />
-        } @else {
-          <p class="py-6 text-center text-sm text-muted">{{ 'stats.habits.noAbandonment' | translate }}</p>
+  @if (t.fastest || t.slowest) {
+    <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 md:gap-3">
+      @for (entry of [{ key: 'fastest', label: 'stats.habits.fastest', run: t.fastest }, { key: 'slowest', label: 'stats.habits.slowest', run: t.slowest }]; track entry.key) {
+        @if (entry.run; as run) {
+          <a
+            [routerLink]="['/games', run.gameId, 'experiences', run.experienceId]"
+            class="hover-lift relative isolate flex min-w-0 items-center gap-3 overflow-hidden rounded-[14px] border border-card-border card-glass p-3 md:p-4"
+            [attr.data-run-extreme]="entry.key"
+          >
+            <!-- The run row look: the cover crisp at the start, softly blurred behind (when the library has it). -->
+            @if (backdropOf(run.gameId); as cover) {
+              <span class="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
+                <img
+                  [src]="cover"
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  referrerpolicy="no-referrer"
+                  class="size-full scale-110 object-cover opacity-40 blur-2xl saturate-150 light:opacity-55 light:brightness-125"
+                  (error)="hideBroken($event)"
+                />
+                <span class="absolute inset-0 bg-linear-to-r from-bg/40 via-bg/65 to-bg/85 light:from-bg/30 light:via-bg/50 light:to-bg/75"></span>
+              </span>
+            }
+            <app-game-cover decorative size="sm" class="shadow-md shadow-black/20" [url]="coverOf(run.gameId)" [name]="run.gameName" />
+            <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span class="text-xs text-text-3">{{ entry.label | translate }}</span>
+              <span class="text-body font-semibold wrap-break-word text-text" [attr.title]="run.gameName">{{ run.gameName }}</span>
+              <span class="text-xs text-muted wrap-break-word">{{ run.runLabel }}</span>
+            </span>
+            <!-- The dashboard's days pill. -->
+            <app-stats-pill data-run-days>{{ 'stats.days' | translatePlural: run.days }}</app-stats-pill>
+          </a>
         }
-        @if (abandonment().hidden > 0) {
-          <p class="mt-3 text-xs text-faint" data-hidden-genres>
-            {{ 'stats.habits.hiddenGenres' | translatePlural: abandonment().hidden : { min: minSample } }}
-          </p>
-        }
-      </section>
-    </div>
-  } @else if (s.failed) {
-    <app-stats-load-error (retry)="section.retry()" />
-  } @else {
-    <app-skeleton class="h-[166px] rounded-[14px] md:h-[188px]" />
-    <div class="grid grid-cols-1 items-start gap-4 md:gap-5 lg:grid-cols-2">
-      <app-skeleton class="h-[300px] rounded-[14px]" />
-      <app-skeleton class="h-[300px] rounded-[14px]" />
+      }
     </div>
   }
-</main>
+
+  <!--
+    Two columns from lg: days to finish and length vs rating stacked beside the (longer)
+    abandonment list, so no card is stretched to its neighbour's height.
+  -->
+  <div class="grid grid-cols-1 items-start gap-4 md:gap-5 lg:grid-cols-2">
+    <div class="flex flex-col gap-4 md:gap-5">
+      <section class="rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
+        <app-section-header class="mb-3" [label]="'stats.habits.timeToFinish' | translate" />
+        @if (t.sampleSize > 0) {
+          @if (t.medianDays !== null) {
+            <p class="mb-3 flex flex-wrap items-baseline gap-x-2 gap-y-0.5" data-median>
+              <span class="font-mono text-2xl font-bold tracking-[-0.03em] text-brand-light">{{
+                'stats.days' | translatePlural: roundDays(t.medianDays)
+              }}</span>
+              <span class="text-xs text-muted">
+                {{ 'stats.habits.median' | translate }}
+                @if (t.averageDays !== null) {
+                  · {{ 'stats.habits.averageHint' | translate: { days: ('stats.days' | translatePlural: roundDays(t.averageDays)) } }}
+                }
+              </span>
+            </p>
+          }
+          <app-stats-column-chart [columns]="dayColumns()" data-day-buckets />
+          <p class="mt-2 text-xs text-faint">{{ 'stats.habits.sample' | translatePlural: t.sampleSize }}</p>
+        } @else {
+          <p class="py-6 text-center text-sm text-muted">{{ 'stats.habits.noTimes' | translate }}</p>
+        }
+      </section>
+
+      <section class="rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
+        <app-section-header class="mb-3" [label]="'stats.habits.hoursVsRating' | translate" />
+        <app-stats-bar-list [bars]="hoursRows()" tone="gold" data-hours-buckets />
+      </section>
+    </div>
+
+    <section class="rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
+      <app-section-header class="mb-3" [label]="'stats.habits.abandonment' | translate" />
+      @if (abandonmentRows().length) {
+        <app-stats-bar-list [bars]="abandonmentRows()" [limit]="preview" tone="danger" data-abandonment />
+      } @else {
+        <p class="py-6 text-center text-sm text-muted">{{ 'stats.habits.noAbandonment' | translate }}</p>
+      }
+      @if (abandonment().hidden > 0) {
+        <p class="mt-3 text-xs text-faint" data-hidden-genres>
+          {{ 'stats.habits.hiddenGenres' | translatePlural: abandonment().hidden : { min: minSample } }}
+        </p>
+      }
+    </section>
+  </div>
+} @else if (s.failed) {
+  <app-stats-load-error (retry)="section.retry()" />
+} @else {
+  <app-skeleton class="h-[166px] rounded-[14px] md:h-[188px]" />
+  <div class="grid grid-cols-1 items-start gap-4 md:gap-5 lg:grid-cols-2">
+    <app-skeleton class="h-[300px] rounded-[14px]" />
+    <app-skeleton class="h-[300px] rounded-[14px]" />
+  </div>
+}

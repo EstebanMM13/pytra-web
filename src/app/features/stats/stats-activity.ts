@@ -1,11 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Streak } from '../../core/models/stats.model';
 import { StatsService } from '../../core/services/stats.service';
-import { Navbar } from '../../shared/navbar/navbar';
 import { HoursPipe } from '../../shared/pipes/hours.pipe';
 import { TranslatePluralPipe } from '../../shared/pipes/translate-plural.pipe';
 import { ICONS } from '../../shared/ui/icons';
@@ -20,14 +19,11 @@ import { monthLabels, monthValueLabel } from '../years/years.logic';
 import { statsFormat } from './stats-format';
 import { StatsHero } from './stats-hero';
 import { StatsLoadError } from './stats-load-error';
-import { StatsPageHeader } from './stats-page-header';
-import { StatsScope } from './stats-scope';
 import { statsSection } from './stats-section';
 import {
   HEATMAP_HALVES,
   HeatCell,
   activeDayShare,
-  activityYears,
   buildHeatmap,
   percentFormat,
   isoToUtcDate,
@@ -37,15 +33,14 @@ import {
 } from './stats.logic';
 
 /**
- * Activity section (`/stats/activity?year=`): the year's diary days as a GitHub-style heatmap
+ * Activity block of a year's page: the year's diary days as a GitHub-style heatmap
  * (two half-year strips on phones so the cells stay tappable, one strip from md), streaks and
  * hours per weekday. A tap picks a day and reads its date and hours out (phones have no hover
- * title) with a "Ver en el diario" link; tapping the picked day again opens it too. Without `year` the API answers for the current year.
+ * title) with a "Ver en el diario" link; tapping the picked day again opens it too.
  */
 @Component({
   selector: 'app-stats-activity',
   imports: [
-    Navbar,
     NgTemplateOutlet,
     RouterLink,
     TranslatePipe,
@@ -59,11 +54,10 @@ import {
     StatStrip,
     StatsHero,
     StatsLoadError,
-    StatsPageHeader,
-    StatsScope,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './stats-activity.html',
+  host: { class: 'flex flex-col gap-4 md:gap-6' },
 })
 export class StatsActivity {
   protected readonly icons = ICONS;
@@ -72,18 +66,16 @@ export class StatsActivity {
   private readonly stats = inject(StatsService);
   private readonly format = statsFormat();
 
-  protected readonly section = statsSection((year) => this.stats.getActivity(year));
+  /** The year on screen; null for the API's current one. */
+  readonly year = input<number | null>(null);
+  protected readonly section = statsSection((year) => this.stats.getActivity(year), this.year);
   protected readonly state = this.section.state;
   /** Today (YYYY-MM-DD), read once: the current year and the trend's last month. */
   private readonly today = todayIso();
   private readonly currentYear = Number(this.today.slice(0, 4));
 
   /** The year on screen: the API's answer, else the requested one, else the current year. */
-  protected readonly viewYear = computed(() => this.state().data?.year ?? this.section.year() ?? this.currentYear);
-  protected readonly yearOptions = computed(() =>
-    activityYears(this.section.years(), this.currentYear, this.viewYear()),
-  );
-
+  private readonly viewYear = computed(() => this.state().data?.year ?? this.year() ?? this.currentYear);
   protected readonly months = computed(() => monthLabels(this.format.lang(), 'short'));
   /** Monday, Wednesday and Friday rows are labelled (GitHub style); the others stay blank. */
   protected readonly rowLabels = computed(() =>

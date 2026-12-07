@@ -1,9 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { TranslatePipe } from '@ngx-translate/core';
 import { StatsService } from '../../core/services/stats.service';
-import { Navbar } from '../../shared/navbar/navbar';
 import { formatGenreName } from '../../shared/pipes/genre-name.pipe';
 import { RatingPipe } from '../../shared/pipes/rating.pipe';
 import { RatingTonePipe } from '../../shared/pipes/rating-tone.pipe';
@@ -18,9 +17,7 @@ import { STATS_LIST_PREVIEW, StatsBar, StatsBarList } from './stats-bar-list';
 import { statsFormat } from './stats-format';
 import { StatsHero } from './stats-hero';
 import { StatsLoadError } from './stats-load-error';
-import { StatsPageHeader } from './stats-page-header';
 import { statsPlatformColors } from './stats-platform-colors';
-import { StatsScope } from './stats-scope';
 import { statsSection } from './stats-section';
 import {
   GAMES_LINK,
@@ -49,14 +46,13 @@ const SPREAD_KEYS: Record<RatingSpread, string> = {
 };
 
 /**
- * Ratings section (`/stats/ratings?year=`): mean / median / spread with a plain-language read,
+ * Ratings block (the style tab for all time, a year's detail for `year`): mean / median / spread with a plain-language read,
  * the histogram (plain divs: 0.5-wide buckets from md, whole points on phones so every column is
  * labelled) and the average per genre and per platform (rows open the library filtered by them).
  */
 @Component({
   selector: 'app-stats-ratings',
   imports: [
-    Navbar,
     NgTemplateOutlet,
     LucideDynamicIcon,
     TranslatePipe,
@@ -70,11 +66,10 @@ const SPREAD_KEYS: Record<RatingSpread, string> = {
     StatsBarList,
     StatsHero,
     StatsLoadError,
-    StatsPageHeader,
-    StatsScope,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './stats-ratings.html',
+  host: { class: 'flex flex-col gap-4 md:gap-6' },
 })
 export class StatsRatings {
   protected readonly icons = ICONS;
@@ -82,7 +77,9 @@ export class StatsRatings {
   protected readonly preview = STATS_LIST_PREVIEW;
   private readonly stats = inject(StatsService);
   private readonly format = statsFormat();
-  protected readonly section = statsSection((year) => this.stats.getRatings(year));
+  /** The year on screen; null for all time. */
+  readonly year = input<number | null>(null);
+  protected readonly section = statsSection((year) => this.stats.getRatings(year), this.year);
   protected readonly state = this.section.state;
   private readonly colorOf = statsPlatformColors();
 

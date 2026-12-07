@@ -1,5 +1,5 @@
 import { Game } from '../../core/models/game.model';
-import { sagaInsights, sagaProgress } from './stats-sagas.logic';
+import { rankSagas, sagaInsights, sagaProgress } from './stats-sagas.logic';
 
 const game = (id: number, sagaId: number | null, played: boolean, hours = 0, reviewStatus = 'CONFIRMED'): Game =>
   ({
@@ -31,7 +31,7 @@ describe('saga insights', () => {
   const progress = sagaProgress(library);
 
   it('groups the library games by saga, as the sagas page counts them, leaving out sagas without reviewed games', () => {
-    expect(progress.find((s) => s.sagaId === 2)).toEqual({ sagaId: 2, name: 'Saga 2', played: 1, total: 3, hours: 100 });
+    expect(progress.find((s) => s.sagaId === 2)).toEqual({ sagaId: 2, name: 'Saga 2', played: 1, total: 3, hours: 100, avgRating: null });
     expect(progress.map((s) => s.sagaId).sort()).toEqual([1, 2, 3, 4]);
   });
 
@@ -49,13 +49,20 @@ describe('saga insights', () => {
 
   it('breaks ties by size, then by name', () => {
     const tied = [
-      { sagaId: 1, name: 'Zeta', played: 1, total: 2, hours: 10 },
-      { sagaId: 2, name: 'alpha', played: 2, total: 4, hours: 10 },
-      { sagaId: 3, name: 'Beta', played: 2, total: 4, hours: 10 },
+      { sagaId: 1, name: 'Zeta', played: 1, total: 2, hours: 10, avgRating: null },
+      { sagaId: 2, name: 'alpha', played: 2, total: 4, hours: 10, avgRating: null },
+      { sagaId: 3, name: 'Beta', played: 2, total: 4, hours: 10, avgRating: null },
     ];
     const insights = sagaInsights(tied);
     expect(insights.closest?.name).toBe('alpha');
     expect(insights.longest?.name).toBe('alpha');
+  });
+
+  it('ranks the sagas with hours, or the rated ones by rating', () => {
+    const saga = (sagaId: number, hours: number, avgRating: number | null) => ({ sagaId, name: `S${sagaId}`, played: 1, total: 1, hours, avgRating });
+    const sagas = [saga(1, 10, null), saga(2, 50, 7), saga(3, 0, 9)];
+    expect(rankSagas(sagas, 'hours').map((s) => s.sagaId)).toEqual([2, 1]);
+    expect(rankSagas(sagas, 'rating').map((s) => s.sagaId)).toEqual([3, 2]);
   });
 
   it('has nothing to point at without sagas', () => {

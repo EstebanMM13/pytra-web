@@ -35,6 +35,39 @@ describe('legacy /steam route', () => {
   });
 });
 
+describe('old stats links', () => {
+  async function navigate(url: string): Promise<string> {
+    const moved = ['stats/rankings', 'stats/activity', 'stats/habits', 'stats/ratings'];
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([
+          ...routes.filter((route) => moved.includes(route.path ?? '')),
+          ...['stats/games', 'stats/style', 'years/:year'].map((path) => ({ path, component: SyncStub })),
+        ]),
+      ],
+    });
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl(url);
+    return TestBed.inject(Router).url;
+  }
+
+  afterEach(() => TestBed.resetTestingModule());
+
+  for (const [from, to] of [
+    ['/stats/activity?year=2024', '/years/2024?view=activity'],
+    ['/stats/activity', `/years/${new Date().getFullYear()}?view=activity`],
+    ['/stats/habits', '/stats/style'],
+    ['/stats/habits?year=2024', '/years/2024?view=detail'],
+    ['/stats/ratings?year=nope', '/stats/style'],
+    ['/stats/ratings?year=2023', '/years/2023?view=detail'],
+    ['/stats/rankings', '/stats/games'],
+  ]) {
+    it(`sends ${from} to ${to}`, async () => {
+      expect(await navigate(from)).toBe(to);
+    });
+  }
+});
+
 @Component({ template: 'years' })
 class YearsStub {
   static instances = 0;

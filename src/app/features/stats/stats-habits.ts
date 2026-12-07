@@ -1,9 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LucideDynamicIcon, LucideIconInput } from '@lucide/angular';
 import { TranslatePipe } from '@ngx-translate/core';
 import { StatsService } from '../../core/services/stats.service';
-import { Navbar } from '../../shared/navbar/navbar';
 import { formatGenreName } from '../../shared/pipes/genre-name.pipe';
 import { TranslatePluralPipe } from '../../shared/pipes/translate-plural.pipe';
 import { GameCover, sizedCoverUrl } from '../../shared/ui/game-cover';
@@ -20,8 +19,6 @@ import { statsLibrary } from './stats-library';
 import { STATS_BRAND, STATS_BRAND_MUTED, STATS_TRIED } from './stats-palette';
 import { StatsPill } from './stats-pill';
 import { StatsLoadError } from './stats-load-error';
-import { StatsPageHeader } from './stats-page-header';
-import { StatsScope } from './stats-scope';
 import { statsSection } from './stats-section';
 import { bucketRange } from '../games/play-filters.logic';
 import {
@@ -47,7 +44,7 @@ interface HabitCountRow {
 }
 
 /**
- * Habits section (`/stats/habits?year=`): a ring of the finish rate (completed vs abandoned vs tried) with
+ * Habits block (the style tab for all time, a year's detail for `year`): a ring of the finish rate (completed vs abandoned vs tried) with
  * the counts, days to finish (median, extremes, a histogram of the buckets), abandonment rate per
  * genre (genres with tiny samples hidden) and run length vs rating. Bucket columns and genre rows
  * open the library on the games behind them (in the year scope too).
@@ -55,7 +52,6 @@ interface HabitCountRow {
 @Component({
   selector: 'app-stats-habits',
   imports: [
-    Navbar,
     RouterLink,
     LucideDynamicIcon,
     TranslatePipe,
@@ -69,11 +65,10 @@ interface HabitCountRow {
     GameCover,
     StatsPill,
     StatsLoadError,
-    StatsPageHeader,
-    StatsScope,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './stats-habits.html',
+  host: { class: 'flex flex-col gap-4 md:gap-6' },
 })
 export class StatsHabits {
   protected readonly icons = ICONS;
@@ -81,7 +76,9 @@ export class StatsHabits {
   protected readonly preview = STATS_LIST_PREVIEW;
   private readonly stats = inject(StatsService);
   private readonly format = statsFormat();
-  protected readonly section = statsSection((year) => this.stats.getCompletion(year));
+  /** The year on screen; null for all time. */
+  readonly year = input<number | null>(null);
+  protected readonly section = statsSection((year) => this.stats.getCompletion(year), this.year);
   protected readonly state = this.section.state;
   private readonly library = statsLibrary();
   /** Covers of the fastest / slowest runs' games, from the cached library (the API sends none). */

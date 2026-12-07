@@ -281,16 +281,6 @@ export function weekdayShortLabels(locale: string): string[] {
   return Array.from({ length: 7 }, (_, i) => format.format(weekdayDate(i + 1)).replace('.', ''));
 }
 
-/**
- * Years to pick from on the activity page, most recent first: the years with runs, plus the
- * current year and the one being viewed (diary days may exist without a run in that year).
- */
-export function activityYears(years: readonly number[], currentYear: number, viewed: number | null): number[] {
-  const all = new Set([...years, currentYear]);
-  if (viewed !== null) all.add(viewed);
-  return [...all].sort((a, b) => b - a);
-}
-
 // ---------------------------------------------------------------------------------------------
 // Sample-size filtering
 // ---------------------------------------------------------------------------------------------

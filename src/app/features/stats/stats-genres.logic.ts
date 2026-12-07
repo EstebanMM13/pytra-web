@@ -81,8 +81,6 @@ export function genreProfiles(
 export interface GenreHighlights {
   /** Best mean rating (among genres with enough ratings). */
   bestRated: GenreProfile | null;
-  /** Highest abandonment rate above 0 (among genres with enough finished runs). */
-  mostAbandoned: GenreProfile | null;
   /** Most games in the library. */
   mostGames: GenreProfile | null;
 }
@@ -95,7 +93,6 @@ function best(profiles: readonly GenreProfile[], score: (p: GenreProfile) => num
 export function genreHighlights(profiles: readonly GenreProfile[]): GenreHighlights {
   return {
     bestRated: best(profiles.filter((p) => p.rating !== null), (p) => p.rating!),
-    mostAbandoned: best(profiles.filter((p) => (p.abandonment ?? 0) > 0), (p) => p.abandonment!),
     mostGames: best(profiles.filter((p) => p.gameCount > 0), (p) => p.gameCount),
   };
 }

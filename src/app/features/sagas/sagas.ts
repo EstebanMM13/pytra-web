@@ -152,7 +152,7 @@ export class Sagas {
     const summaries = this.summaries().filter((s) => s.total > 0);
     if (!summaries.length) return null;
     const insights = sagaInsights(
-      summaries.map((s) => ({ sagaId: s.saga.id, name: s.saga.name, played: s.played, total: s.total, hours: s.hours })),
+      summaries.map((s) => ({ sagaId: s.saga.id, name: s.saga.name, played: s.played, total: s.total, hours: s.hours, avgRating: s.avgRating })),
     );
     const games = this.games();
     const covers = (sagaId: number) => withArt(topCovers(games, (g) => g.sagaId === sagaId, 1));

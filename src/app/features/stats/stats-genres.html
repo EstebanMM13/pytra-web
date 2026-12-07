@@ -1,12 +1,14 @@
 <app-navbar />
 
 <main class="mx-auto flex max-w-7xl flex-col gap-4 px-5 pt-3 pb-8 md:gap-6 md:px-6 md:pt-8 md:pb-12 lg:px-10">
+  <app-stats-tabs active="rankings" />
   <app-stats-page-header
     [title]="'stats.genres.heading.lead' | translate"
     [highlight]="'stats.genres.heading.key' | translate"
     [eyebrow]="'stats.allTime' | translate"
     [subtitle]="'stats.genres.subtitle' | translate"
   />
+  <app-stats-ranking-nav active="genres" />
 
   @let s = state();
   @if (s.data) {
@@ -32,7 +34,7 @@
 
     @if (callouts().length) {
       <!-- The genres that stand out for another reason than hours. -->
-      <div class="grid grid-cols-1 gap-2 sm:grid-cols-3 md:gap-3" data-genre-callouts>
+      <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 md:gap-3" data-genre-callouts>
         @for (c of callouts(); track c.key) {
           <app-stats-callout
             [link]="gamesLink"
@@ -51,11 +53,19 @@
     <!-- Cards keep their own height: a short card does not stretch beside a long one. -->
     <div class="grid grid-cols-1 items-start gap-4 md:gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <section class="rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
-        <app-section-header class="mb-3" [label]="'stats.genres.byHours' | translate" />
+        <app-section-header class="mb-3" [label]="'stats.rankings.genres' | translate" />
+        <app-segmented class="mb-3" stretch [options]="rankingOptions" [(value)]="ranking" data-ranking />
         @if (rows().length) {
-          <app-stats-bar-list [bars]="rows()" [limit]="preview" ranked data-genre-list />
+          <app-stats-bar-list [bars]="rows()" [limit]="preview" [tone]="ranking() === 'rating' ? 'gold' : 'brand'" ranked data-genre-list />
         } @else {
-          <p class="py-6 text-center text-sm text-muted" data-genres-empty>{{ 'stats.genres.empty' | translate }}</p>
+          <p class="py-6 text-center text-sm text-muted" data-genres-empty>
+            {{ (ranking() === 'rating' ? 'common.noData' : 'stats.genres.empty') | translate }}
+          </p>
+        }
+        @if (hiddenByRating(); as hidden) {
+          <p class="mt-3 text-xs text-faint" data-hidden-genres>
+            {{ 'stats.ratings.hiddenGenres' | translatePlural: hidden : { min: minRatings } }}
+          </p>
         }
       </section>
 
@@ -73,8 +83,8 @@
     <app-stats-load-error (retry)="section.retry()" />
   } @else {
     <app-skeleton class="h-[132px] md:h-[150px]" [class]="heroRadius" />
-    <div class="grid grid-cols-1 gap-2 sm:grid-cols-3 md:gap-3">
-      @for (i of [1, 2, 3]; track i) {
+    <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 md:gap-3">
+      @for (i of [1, 2]; track i) {
         <app-skeleton class="h-[76px] rounded-[14px]" />
       }
     </div>

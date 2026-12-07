@@ -51,7 +51,7 @@ describe('Stats eras page', () => {
     fixture.detectChanges();
     TestBed.tick();
     fixture.detectChanges();
-    return fixture.nativeElement as HTMLElement;
+    return Object.assign(fixture.nativeElement as HTMLElement, { fixture });
   }
 
   afterEach(() => TestBed.resetTestingModule());
@@ -63,12 +63,17 @@ describe('Stats eras page', () => {
     expect(hero.querySelector('app-stats-cover-stack app-game-cover')).not.toBeNull();
   });
 
-  it('charts the decades from the first to the last with games, with their figures under the chart', () => {
+  it('charts the decades from the first to the last with games, ranking them under the chart by hours or rating', () => {
     const el = setup();
     expect(el.querySelectorAll('[data-decades] [data-column]')).toHaveLength(3);
     expect(el.querySelector('[data-decades] a')!.getAttribute('href')).toBe('/games?decade=1990');
-    // Empty decades get no table row.
-    expect(el.querySelectorAll('[data-decade-table] tbody tr')).toHaveLength(2);
+    const decades = () => [...el.querySelectorAll('[data-decade-list] a[data-bar-link]')].map((a) => a.getAttribute('href'));
+    // Empty decades get no row.
+    expect(decades()).toEqual(['/games?decade=2010&sort=hours', '/games?decade=1990&sort=hours']);
+    // By rating, only the decades with enough rated games.
+    el.querySelectorAll<HTMLButtonElement>('[data-ranking] button')[1].click();
+    el.fixture.detectChanges();
+    expect(decades()).toEqual(['/games?decade=2010&sort=rating']);
   });
 
   it('ranks the release years by hours and calls out the best decade and the oldest and newest releases', () => {

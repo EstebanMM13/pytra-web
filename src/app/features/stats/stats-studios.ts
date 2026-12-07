@@ -21,6 +21,9 @@ import { statsFormat } from './stats-format';
 import { statsLibrary } from './stats-library';
 import { StatsLoadError } from './stats-load-error';
 import { StatsPageHeader } from './stats-page-header';
+import { RANKING_OPTIONS, RankingMode } from './stats-ranking';
+import { StatsRankingNav } from './stats-ranking-nav';
+import { StatsTabs } from './stats-tabs';
 import { statsSection } from './stats-section';
 import { StatsSpotlight } from './stats-spotlight';
 import {
@@ -34,7 +37,6 @@ import {
   withArt,
 } from './stats.logic';
 
-type DeveloperRanking = 'hours' | 'rating';
 /** Whose studios the page ranks: the games' developers or their publishers (`?by=publisher`). */
 export type StudioKind = 'developer' | 'publisher';
 
@@ -63,11 +65,6 @@ const KIND_TEXT = {
   },
 } as const;
 
-const RANKING_OPTIONS: readonly SegmentedOption<DeveloperRanking>[] = [
-  { value: 'hours', label: 'stats.studios.byHours' },
-  { value: 'rating', label: 'stats.studios.byRating' },
-];
-
 /** Router commands of the studio detail page (the name goes in `?name=`). */
 const STUDIO_LINK: readonly string[] = ['/stats/studio'];
 
@@ -90,6 +87,8 @@ const STUDIO_LINK: readonly string[] = ['/stats/studio'];
     StatsBarList,
     StatsLoadError,
     StatsPageHeader,
+    StatsRankingNav,
+    StatsTabs,
     StatsSpotlight,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -101,7 +100,7 @@ export class StatsStudios {
   private readonly stats = inject(StatsService);
   private readonly format = statsFormat();
   protected readonly rankingOptions = RANKING_OPTIONS;
-  protected readonly ranking = signal<DeveloperRanking>('hours');
+  protected readonly ranking = signal<RankingMode>('hours');
   protected readonly preview = STATS_LIST_PREVIEW;
   protected readonly kindOptions = KIND_OPTIONS;
   private readonly route = inject(ActivatedRoute);

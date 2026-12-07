@@ -1,17 +1,12 @@
-import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
-import { BehaviorSubject, Subject, of } from 'rxjs';
+import { Subject, of } from 'rxjs';
 import { RatingStats } from '../../core/models/stats.model';
 import { PlatformService } from '../../core/services/platform.service';
 import { RunFormLauncher } from '../../core/services/run-form-launcher.service';
 import { StatsService } from '../../core/services/stats.service';
-import { Navbar } from '../../shared/navbar/navbar';
 import { StatsRatings } from './stats-ratings';
-
-@Component({ selector: 'app-navbar', template: '' })
-class NavbarStub {}
 
 function ratings(partial: Partial<RatingStats> = {}): RatingStats {
   return {
@@ -31,22 +26,20 @@ function ratings(partial: Partial<RatingStats> = {}): RatingStats {
   };
 }
 
-describe('Stats ratings page', () => {
-  function setup(data: RatingStats) {
-    const queryParamMap = new BehaviorSubject(convertToParamMap({}));
+describe('Stats ratings block', () => {
+  function setup(data: RatingStats, year: number | null = 2025) {
     TestBed.configureTestingModule({
       imports: [StatsRatings],
       providers: [
         provideRouter([]),
         provideTranslateService(),
-        { provide: ActivatedRoute, useValue: { queryParamMap, snapshot: { queryParamMap: queryParamMap.value } } },
         { provide: RunFormLauncher, useValue: { saved$: new Subject() } },
-        { provide: StatsService, useValue: { getRatings: () => of(data), getYears: () => of([]) } },
+        { provide: StatsService, useValue: { getRatings: () => of(data) } },
         { provide: PlatformService, useValue: { platforms: () => null, load: () => of([]) } },
       ],
     });
-    TestBed.overrideComponent(StatsRatings, { remove: { imports: [Navbar] }, add: { imports: [NavbarStub] } });
     const fixture = TestBed.createComponent(StatsRatings);
+    fixture.componentRef.setInput('year', year);
     fixture.detectChanges();
     TestBed.tick();
     fixture.detectChanges();
@@ -76,8 +69,15 @@ describe('Stats ratings page', () => {
 
   it('links genres and platforms to the library', () => {
     const el = setup(ratings({ byGenre: [{ genreId: 1, genreName: 'RPG', ratedCount: 4, averageRating: 8.5 }] }));
-    expect(el.querySelector('[data-genres] a')!.getAttribute('href')).toBe('/games?genre=1&sort=rating');
-    expect(el.querySelector('[data-platforms] a')!.getAttribute('href')).toBe('/games?platform=1&sort=rating');
+    expect(el.querySelector('[data-genres] a')!.getAttribute('href')).toBe('/games?genre=1&year=2025&sort=rating');
+    expect(el.querySelector('[data-platforms] a')!.getAttribute('href')).toBe('/games?platform=1&year=2025&sort=rating');
+  });
+
+  it('leaves the lists per genre and platform to the rankings when it is all time', () => {
+    const el = setup(ratings(), null);
+    expect(el.querySelector('[data-histogram]')).not.toBeNull();
+    expect(el.querySelector('[data-genres]')).toBeNull();
+    expect(el.querySelector('[data-platforms]')).toBeNull();
   });
 
   it('hides genres with too few ratings', () => {

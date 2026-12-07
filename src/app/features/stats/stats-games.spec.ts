@@ -44,9 +44,9 @@ const RANKINGS: GameRankings = {
 describe('Stats games page', () => {
   const limits: number[] = [];
 
-  function setup(overrides: Partial<Record<keyof StatsService, () => Observable<unknown>>> = {}) {
+  function setup(by: string | null = null, overrides: Partial<Record<keyof StatsService, () => Observable<unknown>>> = {}) {
     limits.length = 0;
-    const queryParamMap = new BehaviorSubject(convertToParamMap({}));
+    const queryParamMap = new BehaviorSubject(convertToParamMap(by ? { by } : {}));
     TestBed.configureTestingModule({
       imports: [StatsGames],
       providers: [
@@ -122,84 +122,71 @@ describe('Stats games page', () => {
 
   afterEach(() => TestBed.resetTestingModule());
 
-  it('shows the seven rankings in page order, asking the full lists', () => {
+  it('shows one ranking at a time, the most played first, asking the full lists', () => {
     const { el } = setup();
-    expect(
-      [...el.querySelectorAll('[data-ranking]')].map((s) => s.getAttribute('data-ranking')),
-    ).toEqual([
-      'mostPlayed',
-      'topRated',
-      'mostReplayed',
-      'longestRuns',
-      'shortGems',
-      'mostDaysPlayed',
-      'longestPending',
+    expect([...el.querySelectorAll('[data-ranking]')].map((s) => s.getAttribute('data-ranking'))).toEqual(['mostPlayed']);
+    expect([...el.querySelectorAll('[data-game-rankings] a')].map((a) => a.getAttribute('href'))).toEqual([
+      '/stats/games',
+      '/stats/games?by=topRated',
+      '/stats/games?by=mostReplayed',
+      '/stats/games?by=longestRuns',
+      '/stats/games?by=shortGems',
+      '/stats/games?by=mostDaysPlayed',
     ]);
     expect(limits).toEqual([STATS_RANKING_LIMIT, STATS_RANKING_LIMIT, STATS_RANKING_LIMIT]);
   });
 
+  it('sits in the rankings tab, on the games chip', () => {
+    const { el } = setup();
+    expect(el.querySelector('[data-stats-tabs] [aria-current="page"]')!.getAttribute('data-stats-tab')).toBe('rankings');
+    expect([...el.querySelectorAll('[data-ranking-nav] a')].map((a) => a.getAttribute('href'))).toEqual(
+      ['games', 'sagas', 'genres', 'platforms', 'studios', 'eras'].map((kind) => `/stats/${kind}`),
+    );
+    expect(el.querySelector('[data-ranking-nav] [aria-current="page"]')!.getAttribute('href')).toBe('/stats/games');
+  });
+
+  it('falls back to the most played on an unknown ranking (pending games are in the library)', () => {
+    const { el } = setup('longestPending');
+    expect(el.querySelector('[data-ranking]')!.getAttribute('data-ranking')).toBe('mostPlayed');
+  });
+
   it('switches the most played ranking between single player and online', () => {
     const { fixture, el } = setup();
-    expect(rows(el, 'mostPlayed')).toEqual([
-      expect.stringContaining('Elden Ring'),
-      expect.stringContaining('Hades'),
-    ]);
+    expect(rows(el, 'mostPlayed')).toEqual([expect.stringContaining('Elden Ring'), expect.stringContaining('Hades')]);
+    // The run count from the library.
+    expect(rows(el, 'mostPlayed')[0]).toContain('stats.runs');
     el.querySelectorAll<HTMLButtonElement>('[data-play-mode] button')[1].click();
     fixture.detectChanges();
     expect(rows(el, 'mostPlayed')).toEqual([expect.stringContaining('Fortnite')]);
   });
 
   it('ranks each game once, averaged over its rated runs, and links it to its game page', () => {
-    const { el } = setup();
+    const { el } = setup('topRated');
     expect(rows(el, 'topRated')).toEqual([expect.stringContaining('stats.games.ratedRuns'), expect.not.stringContaining('stats.games.ratedRuns')]);
+    expect(links(el, 'topRated')).toEqual(['/games/1', '/games/5']);
   });
 
-  it('links runs to their run page and games to their game page', () => {
-    const { el } = setup();
-    expect(links(el, 'topRated')).toEqual(['/games/1', '/games/5']);
-    expect(links(el, 'longestRuns')).toEqual([
-      '/games/1/experiences/11',
-      '/games/2/experiences/21',
-    ]);
+  it('links runs to their run page and replayed games to their game page', () => {
+    expect(links(setup('longestRuns').el, 'longestRuns')).toEqual(['/games/1/experiences/11', '/games/2/experiences/21']);
+    TestBed.resetTestingModule();
+    const { el } = setup('mostReplayed');
     expect(links(el, 'mostReplayed')).toEqual(['/games/1']);
     expect(rows(el, 'mostReplayed')[0]).toContain('stats.runs');
   });
 
-  it('explains the short gems rule and dates the pending games', () => {
-    const { el } = setup();
-    expect(
-      el.querySelector('[data-ranking="shortGems"] [data-ranking-hint]')!.textContent,
-    ).toContain('stats.games.shortGemsHint');
+  it('explains the short gems rule', () => {
+    const { el } = setup('shortGems');
+    expect(el.querySelector('[data-ranking-hint]')!.textContent).toContain('stats.games.shortGemsHint');
     expect(rows(el, 'shortGems')).toEqual([expect.stringContaining('Inside')]);
-    // A game without runs is pending too (the library's Pendiente tab), opening its game page.
-    expect(rows(el, 'longestPending')).toEqual([
-      expect.stringContaining('GTA VI'),
-      expect.stringContaining('Persona 5'),
-    ]);
-    expect(rows(el, 'longestPending')[0]).toContain('stats.games.since');
-    expect(links(el, 'longestPending')).toEqual(['/games/6', '/games/4']);
-  });
-
-  it('gives every row its small line, so the cards side by side keep the same height', () => {
-    const { el } = setup();
-    const allRows = [...el.querySelectorAll('[data-ranking] [data-bar-row]')];
-    expect(allRows.length).toBeGreaterThan(0);
-    for (const row of allRows) {
-      expect(row.querySelector('[data-bar-sub]')).not.toBeNull();
-    }
-    // Most played single player rows show the library's run count.
-    expect(rows(el, 'mostPlayed')[0]).toContain('stats.runs');
   });
 
   it('shows an empty note on a ranking without rows', () => {
-    const { el } = setup();
-    expect(
-      el.querySelector('[data-ranking="mostDaysPlayed"] [data-ranking-empty]')!.textContent,
-    ).toContain('stats.games.noDiary');
+    const { el } = setup('mostDaysPlayed');
+    expect(el.querySelector('[data-ranking="mostDaysPlayed"] [data-ranking-empty]')!.textContent).toContain('stats.games.noDiary');
   });
 
   it('offers a retry when a ranking fails to load', () => {
-    const { el } = setup({ getGameRankings: () => throwError(() => new Error('down')) });
+    const { el } = setup(null, { getGameRankings: () => throwError(() => new Error('down')) });
     expect(el.querySelector('[data-ranking]')).toBeNull();
     expect(el.querySelector('app-stats-load-error')).not.toBeNull();
   });

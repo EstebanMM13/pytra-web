@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { StatsService } from '../../core/services/stats.service';
 import { Navbar } from '../../shared/navbar/navbar';
@@ -6,18 +6,22 @@ import { HoursPipe } from '../../shared/pipes/hours.pipe';
 import { TranslatePluralPipe } from '../../shared/pipes/translate-plural.pipe';
 import { ICONS } from '../../shared/ui/icons';
 import { SectionHeader } from '../../shared/ui/section-header';
+import { Segmented } from '../../shared/ui/segmented';
 import { Skeleton } from '../../shared/ui/skeleton';
 import { ratingTone } from '../../shared/utils/rating-tone';
 import { STATS_LIST_PREVIEW, StatsBar, StatsBarList } from './stats-bar-list';
 import { StatsCallout } from './stats-callout';
 import { StatsColumn, StatsColumnChart } from './stats-column-chart';
 import { MAX_STACK_COVERS } from './stats-cover-stack';
-import { bestRatedDecade, inDecade, releaseExtremes, topDecade } from './stats-eras.logic';
+import { MIN_DECADE_RATED, bestRatedDecade, inDecade, releaseExtremes, topDecade } from './stats-eras.logic';
 import { statsFormat } from './stats-format';
 import { STATS_HERO_RADIUS } from './stats-hero';
 import { statsLibrary } from './stats-library';
 import { StatsLoadError } from './stats-load-error';
 import { StatsPageHeader } from './stats-page-header';
+import { RANKING_OPTIONS, RankingMode } from './stats-ranking';
+import { StatsRankingNav } from './stats-ranking-nav';
+import { StatsTabs } from './stats-tabs';
 import { statsSection } from './stats-section';
 import { StatsSpotlight } from './stats-spotlight';
 import {
@@ -26,6 +30,7 @@ import {
   decadeParams,
   gamesLinkParams,
   joinParts,
+  ratingShare,
   releaseYearCovers,
   releaseYearOf,
   shares,
@@ -48,8 +53,8 @@ interface EraCallout {
 
 /**
  * Eras section (`/stats/eras`, all time): the release decade you play most as the spotlight
- * (hours, games, rating, its most played games), a histogram of games per decade with each
- * decade's games, hours and rating in a table under it, the best rated decade and the oldest and
+ * (hours, games, rating, its most played games), a histogram of games per decade with the
+ * decades ranked by hours or rating under it, the best rated decade and the oldest and
  * newest releases you played, and the release years ranked by hours. Decades open the library on
  * them; release years open their decade (the library has no release-year filter); the oldest and
  * newest releases open their game.
@@ -62,12 +67,15 @@ interface EraCallout {
     TranslatePluralPipe,
     HoursPipe,
     SectionHeader,
+    Segmented,
     Skeleton,
     StatsBarList,
     StatsCallout,
     StatsColumnChart,
     StatsLoadError,
     StatsPageHeader,
+    StatsRankingNav,
+    StatsTabs,
     StatsSpotlight,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -163,20 +171,35 @@ export class StatsEras {
     }));
   });
 
-  /** Each decade's games, hours and rating, newest first: the table under the histogram. */
-  protected readonly decadeRows = computed(() => {
+  protected readonly rankingOptions = RANKING_OPTIONS;
+  protected readonly ranking = signal<RankingMode>('hours');
+  protected readonly minRated = MIN_DECADE_RATED;
+
+  /** The decades ranked by hours, or by rating those with enough rated games: the list under the histogram. */
+  protected readonly decadeRows = computed<StatsBar[]>(() => {
     const format = this.format;
-    return [...this.decades()]
-      .reverse()
-      .filter((d) => d.gameCount > 0)
-      .map((d) => ({
-        decade: d.decade,
-        label: this.decadeLabel(d.decade),
-        gameCount: d.gameCount,
-        hours: d.hours,
-        rating: d.averageRating !== null ? format.rating(d.averageRating) : '—',
-        ratingClass: d.averageRating !== null ? ratingTone(d.averageRating) : 'text-faint',
-      }));
+    const byRating = this.ranking() === 'rating';
+    const decades = this.decades()
+      .filter((d) => (byRating ? d.averageRating !== null && d.ratedGameCount >= MIN_DECADE_RATED : d.gameCount > 0))
+      .sort((a, b) => (byRating ? b.averageRating! - a.averageRating! : b.hours - a.hours) || b.decade - a.decade);
+    const ratios = shares(decades.map((d) => d.hours));
+    return decades.map((d, i) => ({
+      key: d.decade,
+      label: this.decadeLabel(d.decade),
+      share: byRating ? ratingShare(d.averageRating) : ratios[i],
+      figure: byRating ? format.rating(d.averageRating) : format.hours(d.hours),
+      figureClass: byRating ? ratingTone(d.averageRating) : undefined,
+      sub: joinParts([
+        format.plural('common.games', d.gameCount),
+        byRating
+          ? format.hours(d.hours)
+          : d.averageRating !== null
+            ? format.text('stats.platforms.average', { rating: format.rating(d.averageRating) })
+            : null,
+      ]),
+      link: GAMES_LINK,
+      queryParams: gamesLinkParams({ decade: d.decade, sort: this.ranking() }),
+    }));
   });
 
   /** Release years by hours, with their most played game's cover. */

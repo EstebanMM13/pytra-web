@@ -1,12 +1,14 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { catchError, combineLatest, map, of } from 'rxjs';
 import { CompletionStats, RatingStats, YearStat } from '../../core/models/stats.model';
 import { StatsService } from '../../core/services/stats.service';
 import { Navbar } from '../../shared/navbar/navbar';
 import { formatGenreName } from '../../shared/pipes/genre-name.pipe';
+import { TranslatePluralPipe } from '../../shared/pipes/translate-plural.pipe';
 import { ICONS } from '../../shared/ui/icons';
 import { SectionHeader } from '../../shared/ui/section-header';
+import { Segmented } from '../../shared/ui/segmented';
 import { Skeleton } from '../../shared/ui/skeleton';
 import { ratingTone } from '../../shared/utils/rating-tone';
 import { STATS_LIST_PREVIEW, StatsBar, StatsBarList } from './stats-bar-list';
@@ -18,16 +20,19 @@ import { STATS_HERO_RADIUS } from './stats-hero';
 import { statsLibrary, statsPlayFacts } from './stats-library';
 import { StatsLoadError } from './stats-load-error';
 import { StatsPageHeader } from './stats-page-header';
+import { RANKING_OPTIONS, RankingMode } from './stats-ranking';
+import { StatsRankingNav } from './stats-ranking-nav';
+import { StatsTabs } from './stats-tabs';
 import { statsSection } from './stats-section';
 import { StatsSpotlight } from './stats-spotlight';
-import { CoverRef, GAMES_LINK, gamesLinkParams, genreCovers, joinParts, percentFormat, shares, withArt } from './stats.logic';
+import { CoverRef, GAMES_LINK, MIN_GENRE_RATINGS, gamesLinkParams, genreCovers, joinParts, percentFormat, ratingShare, shares, withArt } from './stats.logic';
 
 /** Years listed in "genre of each year". */
 export const GENRE_YEARS = 8;
 
 /** A callout of the genres page: a genre standing out for one reason. */
 interface GenreCallout {
-  key: 'bestRated' | 'mostAbandoned' | 'mostGames';
+  key: 'bestRated' | 'mostGames';
   label: string;
   genre: GenreProfile;
   figure: string;
@@ -39,8 +44,8 @@ interface GenreCallout {
 /**
  * Genres section (`/stats/genres`, all time): the most played one as the spotlight (its share
  * of all the hours, games and rating), the genres
- * that stand out (best rated, most abandoned, most games), every genre ranked by hours with its
- * rating and abandonment, and each year's main genre (run hours from `/stats/play-facts` credited
+ * that stand out (best rated, most games), every genre ranked by hours or by rating (only those with
+ * enough ratings), and each year's main genre (run hours from `/stats/play-facts` credited
  * to the genres of the library's games). Only the genre list is required: ratings, abandonment,
  * the yearly hours, the play facts and the library each fall back to nothing when they fail.
  * Genres open the library filtered by them.
@@ -50,12 +55,16 @@ interface GenreCallout {
   imports: [
     Navbar,
     TranslatePipe,
+    TranslatePluralPipe,
     SectionHeader,
+    Segmented,
     Skeleton,
     StatsBarList,
     StatsCallout,
     StatsLoadError,
     StatsPageHeader,
+    StatsRankingNav,
+    StatsTabs,
     StatsSpotlight,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -122,7 +131,6 @@ export class StatsGenres {
   protected readonly callouts = computed<GenreCallout[]>(() => {
     const highlights = genreHighlights(this.profiles());
     const format = this.format;
-    const percent = percentFormat(format.locale());
     const callouts: (Omit<GenreCallout, 'covers' | 'queryParams'> | null)[] = [
       highlights.bestRated && {
         key: 'bestRated',
@@ -130,13 +138,6 @@ export class StatsGenres {
         genre: highlights.bestRated,
         figure: format.rating(highlights.bestRated.rating),
         figureClass: ratingTone(highlights.bestRated.rating),
-      },
-      highlights.mostAbandoned && {
-        key: 'mostAbandoned',
-        label: 'stats.genres.mostAbandoned',
-        genre: highlights.mostAbandoned,
-        figure: percent(highlights.mostAbandoned.abandonment!),
-        figureClass: '',
       },
       highlights.mostGames && {
         key: 'mostGames',
@@ -155,24 +156,41 @@ export class StatsGenres {
       }));
   });
 
-  /** Every genre by hours: games, rating and abandonment under the bar; opens the library on it. */
+  protected readonly rankingOptions = RANKING_OPTIONS;
+  protected readonly ranking = signal<RankingMode>('hours');
+  protected readonly minRatings = MIN_GENRE_RATINGS;
+
+  /** Rated genres left out of the rating order for having too few ratings. */
+  protected readonly hiddenByRating = computed(() =>
+    this.ranking() === 'rating' ? this.profiles().filter((p) => p.rating === null && p.ratedCount > 0).length : 0,
+  );
+
+  /** Every genre by hours, or the ones with enough ratings by rating; opens the library on it. */
   protected readonly rows = computed<StatsBar[]>(() => {
     const format = this.format;
     const percent = percentFormat(format.locale());
-    const profiles = this.profiles();
+    const byRating = this.ranking() === 'rating';
+    const profiles = byRating
+      ? this.profiles()
+          .filter((p) => p.rating !== null)
+          .sort((a, b) => b.rating! - a.rating! || b.hours - a.hours)
+      : this.profiles();
     const ratios = shares(profiles.map((p) => p.hours));
     return profiles.map((p, i) => ({
       key: p.genreId,
       label: p.name,
-      share: ratios[i],
-      figure: format.hours(p.hours),
-      sub: joinParts([
-        format.plural('common.games', p.gameCount),
-        p.rating !== null ? format.text('stats.platforms.average', { rating: format.rating(p.rating) }) : null,
-        p.abandonment !== null ? format.text('stats.genres.abandonedShare', { percent: percent(p.abandonment) }) : null,
-      ]),
+      share: byRating ? ratingShare(p.rating) : ratios[i],
+      figure: byRating ? format.rating(p.rating) : format.hours(p.hours),
+      figureClass: byRating ? ratingTone(p.rating) : undefined,
+      sub: byRating
+        ? joinParts([format.plural('stats.ratings.count', p.ratedCount), format.hours(p.hours)])
+        : joinParts([
+            format.plural('common.games', p.gameCount),
+            p.rating !== null ? format.text('stats.platforms.average', { rating: format.rating(p.rating) }) : null,
+            p.abandonment !== null ? format.text('stats.genres.abandonedShare', { percent: percent(p.abandonment) }) : null,
+          ]),
       link: GAMES_LINK,
-      queryParams: gamesLinkParams({ genre: p.genreId, sort: 'hours' }),
+      queryParams: gamesLinkParams({ genre: p.genreId, sort: this.ranking() }),
       cover: this.coversOf(p.genreId)[0] ?? null,
     }));
   });

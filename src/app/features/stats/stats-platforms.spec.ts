@@ -59,7 +59,7 @@ describe('Stats platforms page', () => {
     fixture.detectChanges();
     TestBed.tick();
     fixture.detectChanges();
-    return { el: fixture.nativeElement as HTMLElement, getByPlatform };
+    return { el: fixture.nativeElement as HTMLElement, fixture, getByPlatform };
   }
 
   afterEach(() => TestBed.resetTestingModule());
@@ -77,16 +77,20 @@ describe('Stats platforms page', () => {
     expect(el.querySelectorAll('[data-platform-legend] li')).toHaveLength(2);
   });
 
-  it('hides the yearly stack when a year is picked', () => {
-    const { el } = setup({ year: '2026' });
-    expect(el.querySelector('[data-platform-years-card]')).toBeNull();
-    expect(el.querySelectorAll('[data-platform-list] [data-bar-row]')).toHaveLength(2);
+  it('is always all time: an old link with a year shows every year too', () => {
+    const { el, getByPlatform } = setup({ year: '2026' });
+    expect(getByPlatform).toHaveBeenLastCalledWith(null);
+    expect(el.querySelector('[data-platform-years-card]')).not.toBeNull();
   });
 
-  it('links each platform to the library filtered by it and by the picked year', () => {
-    const { el } = setup({ year: '2026' });
-    const hrefs = [...el.querySelectorAll('[data-platform-list] a[data-bar-link]')].map((a) => a.getAttribute('href'));
-    expect(hrefs).toEqual(['/games?platform=1&year=2026&sort=hours', '/games?platform=2&year=2026&sort=hours']);
+  it('links each platform to the library filtered by it, by hours or by rating', () => {
+    const { el, fixture } = setup();
+    const hrefs = () => [...el.querySelectorAll('[data-platform-list] a[data-bar-link]')].map((a) => a.getAttribute('href'));
+    expect(hrefs()).toEqual(['/games?platform=1&sort=hours', '/games?platform=2&sort=hours']);
+    // Only PS5 has rated runs.
+    el.querySelectorAll<HTMLButtonElement>('[data-ranking] button')[1].click();
+    fixture.detectChanges();
+    expect(hrefs()).toEqual(['/games?platform=1&sort=rating']);
   });
 
   it('keeps each platform row to its games, finished runs and average rating', () => {

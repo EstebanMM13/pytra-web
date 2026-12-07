@@ -1,5 +1,6 @@
 import { Game } from '../../core/models/game.model';
 import { gameGroupFigures } from '../sagas/saga.logic';
+import { RankingMode } from './stats-ranking';
 
 /** A saga's progress as the sagas page counts it (played games of its reviewed games). */
 export interface SagaProgress {
@@ -8,6 +9,8 @@ export interface SagaProgress {
   played: number;
   total: number;
   hours: number;
+  /** Mean rating of its rated games; null when none is. */
+  avgRating: number | null;
 }
 
 /** What the sagas add up to, and the two that stand out. */
@@ -24,7 +27,7 @@ export interface SagaInsights {
   longest: SagaProgress | null;
 }
 
-/** One computation per library list: the hub and the genres page read the same list. */
+/** One computation per library list: several pages read the same list. */
 const progressCache = new WeakMap<readonly Game[], SagaProgress[]>();
 
 /**
@@ -46,7 +49,14 @@ export function sagaProgress(games: readonly Game[]): SagaProgress[] {
   const progress = [...groups]
     .map(([sagaId, group]) => {
       const figures = gameGroupFigures(group);
-      return { sagaId, name: group[0].sagaName ?? '', played: figures.played, total: figures.total, hours: figures.hours };
+      return {
+        sagaId,
+        name: group[0].sagaName ?? '',
+        played: figures.played,
+        total: figures.total,
+        hours: figures.hours,
+        avgRating: figures.avgRating,
+      };
     })
     .filter((saga) => saga.total > 0);
   progressCache.set(games, progress);
@@ -56,11 +66,18 @@ export function sagaProgress(games: readonly Game[]): SagaProgress[] {
 const byName = (a: SagaProgress, b: SagaProgress): number =>
   a.name.localeCompare(b.name, 'es', { sensitivity: 'base' }) || a.sagaId - b.sagaId;
 
+/** The sagas with hours (or with a rating, by rating), best first; ties by name. */
+export function rankSagas(sagas: readonly SagaProgress[], mode: RankingMode): SagaProgress[] {
+  return mode === 'rating'
+    ? sagas.filter((s) => s.avgRating !== null).sort((a, b) => b.avgRating! - a.avgRating! || b.hours - a.hours || byName(a, b))
+    : sagas.filter((s) => s.hours > 0).sort((a, b) => b.hours - a.hours || byName(a, b));
+}
+
 export function sagaInsights(sagas: readonly SagaProgress[]): SagaInsights {
   const unfinished = sagas.filter((s) => s.played > 0 && s.played < s.total);
   const closest =
     [...unfinished].sort((a, b) => b.played / b.total - a.played / a.total || b.total - a.total || byName(a, b))[0] ?? null;
-  const longest = [...sagas].filter((s) => s.hours > 0).sort((a, b) => b.hours - a.hours || byName(a, b))[0] ?? null;
+  const longest = rankSagas(sagas, 'hours')[0] ?? null;
   return {
     complete: sagas.filter((s) => s.played === s.total).length,
     inProgress: unfinished.length,

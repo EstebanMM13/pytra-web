@@ -4,7 +4,6 @@ import {
   REST_SLICE_COLOR,
   abandonmentRanking,
   leaderCovers,
-  activityYears,
   activeDayShare,
   buildHeatmap,
   byDeveloper,
@@ -83,13 +82,6 @@ describe('buildHeatmap', () => {
     expect(byDate.get('2026-01-01')!.level).toBe(0);
     expect(byDate.get('2026-01-02')).toMatchObject({ level: 1, hours: 0.5, gameCount: 1 });
     expect(byDate.get('2026-01-03')).toMatchObject({ level: 4, hours: 7, gameCount: 2 });
-  });
-});
-
-describe('activityYears', () => {
-  it('adds the current and viewed years to the years with runs, most recent first', () => {
-    expect(activityYears([2023, 2021], 2026, null)).toEqual([2026, 2023, 2021]);
-    expect(activityYears([2026], 2026, 2019)).toEqual([2026, 2019]);
   });
 });
 

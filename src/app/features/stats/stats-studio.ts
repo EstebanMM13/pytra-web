@@ -19,6 +19,7 @@ import { GameTimeline } from '../sagas/game-timeline';
 import { developerGames, gameGroupFigures, publisherGames, sagaYearRange } from '../sagas/saga.logic';
 import { StatsLoadError } from './stats-load-error';
 import { StatsPageHeader } from './stats-page-header';
+import { StatsTabs } from './stats-tabs';
 
 /** Most characters of the studio name read from the URL (longer is not a link the app made). */
 const MAX_NAME_LENGTH = 200;
@@ -51,6 +52,7 @@ interface LibraryState {
     StatStrip,
     StatsLoadError,
     StatsPageHeader,
+    StatsTabs,
     GameTimeline,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -58,6 +60,7 @@ interface LibraryState {
     <app-navbar />
 
     <main class="mx-auto flex max-w-7xl flex-col gap-4 px-5 pt-3 pb-8 md:gap-6 md:px-6 md:pt-8 md:pb-12 lg:px-10">
+      <app-stats-tabs active="rankings" />
       <app-stats-page-header
         [title]="displayName() || ((publisher() ? 'stats.studio.unknownPublisher' : 'stats.studio.unknown') | translate)"
         [subtitle]="subtitle()"

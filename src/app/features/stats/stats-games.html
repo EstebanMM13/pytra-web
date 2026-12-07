@@ -3,70 +3,49 @@
 <main
   class="mx-auto flex max-w-7xl flex-col gap-4 px-5 pt-3 pb-8 md:gap-6 md:px-6 md:pt-8 md:pb-12 lg:px-10"
 >
+  <app-stats-tabs active="rankings" />
   <app-stats-page-header
     [title]="'stats.games.heading.lead' | translate"
     [highlight]="'stats.games.heading.key' | translate"
     [eyebrow]="'stats.allTime' | translate"
     [subtitle]="'stats.games.subtitle' | translate"
   />
+  <app-stats-ranking-nav active="games" />
+
+  <!-- What the list is ordered by: links, so going back from a game keeps the picked ranking. -->
+  <nav class="flex flex-wrap gap-2" [attr.aria-label]="'stats.games.orderLabel' | translate" data-game-rankings>
+    @for (key of options; track key; let first = $first) {
+      <a
+        routerLink="/stats/games"
+        [queryParams]="first ? {} : { by: key }"
+        replaceUrl
+        class="tap-area rounded-lg border px-3 py-1.5 text-label font-medium"
+        [class]="key === by() ? 'border-transparent bg-border text-text' : 'border-border text-muted hover:text-text-2'"
+        [attr.aria-current]="key === by() ? 'true' : null"
+        >{{ 'stats.games.' + key | translate }}</a
+      >
+    }
+  </nav>
 
   @let s = state();
-  @if (s.data) {
-    <!-- Two columns from lg; every card is one ranking, most played first with its mode switch. -->
-    <div class="grid gap-4 md:gap-6 lg:grid-cols-2">
-      <section
-        class="rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]"
-        data-ranking="mostPlayed"
-      >
-        <app-section-header class="mb-3 min-h-7" [label]="'stats.games.mostPlayed' | translate">
-          <app-segmented
-            size="sm"
-            tone="neutral"
-            [options]="playModeOptions"
-            [(value)]="playMode"
-            data-play-mode
-          />
-        </app-section-header>
-        @if (mostPlayedRows().length) {
-          <app-stats-bar-list [bars]="mostPlayedRows()" [limit]="preview" tone="brand" ranked />
-        } @else {
-          <p class="py-6 text-center text-sm text-muted">{{ 'common.noData' | translate }}</p>
+  @if (ranking(); as r) {
+    <section class="rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]" [attr.data-ranking]="r.key">
+      <app-section-header class="mb-3 min-h-7" [label]="r.title">
+        @if (r.key === 'mostPlayed') {
+          <app-segmented size="sm" tone="neutral" [options]="playModeOptions" [(value)]="playMode" data-play-mode />
+        } @else if (r.hint) {
+          <span class="shrink-0 text-xs text-faint" data-ranking-hint>{{ r.hint }}</span>
         }
-      </section>
-
-      @for (ranking of rankings(); track ranking.key) {
-        <section
-          class="rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]"
-          [attr.data-ranking]="ranking.key"
-        >
-          <!-- The rule (short gems) sits beside the title, so every card keeps the same height. -->
-          <app-section-header class="mb-3 min-h-7" [label]="ranking.title">
-            @if (ranking.hint) {
-              <span class="shrink-0 text-xs text-faint" data-ranking-hint>{{ ranking.hint }}</span>
-            }
-          </app-section-header>
-          @if (ranking.rows.length) {
-            <app-stats-bar-list
-              [bars]="ranking.rows"
-              [limit]="preview"
-              [tone]="ranking.tone"
-              ranked
-            />
-          } @else {
-            <p class="py-6 text-center text-sm text-muted" data-ranking-empty>
-              {{ ranking.empty }}
-            </p>
-          }
-        </section>
+      </app-section-header>
+      @if (r.rows.length) {
+        <app-stats-bar-list [bars]="r.rows" [limit]="preview" [tone]="r.tone" ranked />
+      } @else {
+        <p class="py-6 text-center text-sm text-muted" data-ranking-empty>{{ r.empty }}</p>
       }
-    </div>
+    </section>
   } @else if (s.failed) {
     <app-stats-load-error (retry)="section.retry()" />
   } @else {
-    <div class="grid gap-4 md:gap-6 lg:grid-cols-2">
-      @for (i of [1, 2, 3, 4]; track i) {
-        <app-skeleton class="h-[360px] rounded-[14px]" />
-      }
-    </div>
+    <app-skeleton class="h-[480px] rounded-[14px]" />
   }
 </main>

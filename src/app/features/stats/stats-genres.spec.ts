@@ -72,7 +72,7 @@ describe('Stats genres page', () => {
     fixture.detectChanges();
     TestBed.tick();
     fixture.detectChanges();
-    return fixture.nativeElement as HTMLElement;
+    return Object.assign(fixture.nativeElement as HTMLElement, { fixture });
   }
 
   afterEach(() => TestBed.resetTestingModule());
@@ -85,12 +85,29 @@ describe('Stats genres page', () => {
     expect(hero.querySelector('[data-top-genre-share]')!.textContent).toContain('75');
   });
 
-  it('calls out the best rated, most abandoned and biggest genres, and ranks every genre', () => {
+  it('calls out the best rated and biggest genres (abandonment is in the style tab), and ranks every genre', () => {
     const el = setup();
     expect(el.querySelector('[data-genre-callout="bestRated"] a')!.getAttribute('href')).toBe('/games?genre=1&sort=rating');
-    expect(el.querySelector('[data-genre-callout="mostAbandoned"] a')!.getAttribute('href')).toBe('/games?genre=2');
+    expect([...el.querySelectorAll('[data-genre-callout]')].map((c) => c.getAttribute('data-genre-callout'))).toEqual(['bestRated', 'mostGames']);
     expect(el.querySelectorAll('[data-genre-list] [data-bar-row]')).toHaveLength(2);
     expect(el.querySelector('[data-genre-list] [data-rank-first]')).not.toBeNull();
+  });
+
+  it('ranks the genres with enough ratings by rating, opening the library sorted by it', () => {
+    const el = setup({
+      getRatings: () =>
+        of({
+          byGenre: [
+            { genreId: 1, genreName: 'RPG', ratedCount: 5, averageRating: 9 },
+            { genreId: 2, genreName: 'SHOOTER', ratedCount: 1, averageRating: 10 },
+          ],
+        }),
+    });
+    el.querySelectorAll<HTMLButtonElement>('[data-ranking] button')[1].click();
+    el.fixture.detectChanges();
+    const links = [...el.querySelectorAll('[data-genre-list] a[data-bar-link]')].map((a) => a.getAttribute('href'));
+    expect(links).toEqual(['/games?genre=1&sort=rating']);
+    expect(el.querySelector('[data-hidden-genres]')).not.toBeNull();
   });
 
   it('names the main genre of each year with its share, linking to its games of that year', () => {
@@ -118,7 +135,6 @@ describe('Stats genres page', () => {
     const el = setup({ getRatings: down, getCompletion: down, getByYear: down });
     expect(el.querySelectorAll('[data-genre-list] [data-bar-row]')).toHaveLength(2);
     expect(el.querySelector('[data-genre-callout="bestRated"]')).toBeNull();
-    expect(el.querySelector('[data-genre-callout="mostAbandoned"]')).toBeNull();
     expect(el.querySelector('[data-genre-callout="mostGames"]')).not.toBeNull();
   });
 

@@ -1,18 +1,13 @@
-import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
-import { BehaviorSubject, Subject, of } from 'rxjs';
+import { Subject, of } from 'rxjs';
 import { CompletionStats } from '../../core/models/stats.model';
 import { GameService } from '../../core/services/game.service';
 import { RunFormLauncher } from '../../core/services/run-form-launcher.service';
 import { StatsService } from '../../core/services/stats.service';
-import { Navbar } from '../../shared/navbar/navbar';
 import { StatsHabits } from './stats-habits';
 import { formatHours } from '../../shared/pipes/hours.pipe';
-
-@Component({ selector: 'app-navbar', template: '' })
-class NavbarStub {}
 
 const data: CompletionStats = {
   year: 2025,
@@ -48,22 +43,20 @@ const data: CompletionStats = {
   })),
 };
 
-describe('Stats habits page', () => {
+describe('Stats habits block', () => {
   function setup(stats: CompletionStats = data) {
-    const queryParamMap = new BehaviorSubject(convertToParamMap({ year: '2025' }));
     TestBed.configureTestingModule({
       imports: [StatsHabits],
       providers: [
         provideRouter([]),
         provideTranslateService(),
-        { provide: ActivatedRoute, useValue: { queryParamMap, snapshot: { queryParamMap: queryParamMap.value } } },
         { provide: RunFormLauncher, useValue: { saved$: new Subject() } },
         { provide: GameService, useValue: { findAll: () => of([{ id: 3, name: 'Celeste', coverImageUrl: 'celeste.jpg', totalHours: 9 }]) } },
-        { provide: StatsService, useValue: { getCompletion: () => of(stats), getYears: () => of([2025]) } },
+        { provide: StatsService, useValue: { getCompletion: () => of(stats) } },
       ],
     });
-    TestBed.overrideComponent(StatsHabits, { remove: { imports: [Navbar] }, add: { imports: [NavbarStub] } });
     const fixture = TestBed.createComponent(StatsHabits);
+    fixture.componentRef.setInput('year', 2025);
     fixture.detectChanges();
     TestBed.tick();
     fixture.detectChanges();
@@ -72,7 +65,7 @@ describe('Stats habits page', () => {
 
   afterEach(() => TestBed.resetTestingModule());
 
-  it('links the fastest and slowest runs to their run page', () => {
+  it('links the fastest and slowest runs to their run block', () => {
     const el = setup();
     expect(el.querySelector('[data-run-extreme="fastest"]')!.getAttribute('href')).toBe('/games/3/experiences/7');
     expect(el.querySelector('[data-run-extreme="slowest"]')!.getAttribute('href')).toBe('/games/4/experiences/8');

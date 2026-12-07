@@ -1,5 +1,5 @@
 import { inject } from '@angular/core';
-import { Router, Routes, UrlMatchResult, UrlSegment } from '@angular/router';
+import { RedirectFunction, Router, Routes, UrlMatchResult, UrlSegment, UrlTree } from '@angular/router';
 import { authGuard, guestGuard } from './core/guards/auth.guard';
 
 export function sagasMatcher(segments: UrlSegment[]): UrlMatchResult | null {
@@ -25,6 +25,18 @@ export function yearsMatcher(segments: UrlSegment[]): UrlMatchResult | null {
 export function steamLegacyMatcher(segments: UrlSegment[]): UrlMatchResult | null {
   return segments[0]?.path === 'steam' ? { consumed: segments } : null;
 }
+
+/**
+ * Old per-year stats links (`?year=`): that year's page on `view`; without a year, `fallback`.
+ */
+function statsRedirect(view: 'activity' | 'detail', fallback: () => UrlTree): RedirectFunction {
+  return ({ queryParams }) => {
+    const year = String(queryParams['year'] ?? '');
+    return /^\d{4}$/.test(year) ? inject(Router).createUrlTree(['/years', year], { queryParams: { view } }) : fallback();
+  };
+}
+
+const stylePage = (): UrlTree => inject(Router).createUrlTree(['/stats/style']);
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
@@ -95,16 +107,29 @@ export const routes: Routes = [
     loadComponent: () => import('./features/years/years').then((m) => m.Years),
   },
   {
-    // Stats hub. Years and sagas stay at `/years` and `/sagas` (deep links, dashboard bars) and are
-    // linked from it; the bottom-nav Stats tab stays lit on them.
+    // Stats summary. Its other tabs are the years (`/years`), the rankings (`/stats/games` and the
+    // other `/stats/<ranking>` pages) and `/stats/style`.
     path: 'stats',
     canActivate: [authGuard],
     loadComponent: () => import('./features/stats/stats-hub').then((m) => m.StatsHub),
   },
   {
-    path: 'stats/activity',
+    path: 'stats/style',
     canActivate: [authGuard],
-    loadComponent: () => import('./features/stats/stats-activity').then((m) => m.StatsActivity),
+    loadComponent: () => import('./features/stats/stats-style').then((m) => m.StatsStyle),
+  },
+  {
+    path: 'stats/sagas',
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/stats/stats-sagas').then((m) => m.StatsSagas),
+  },
+  { path: 'stats/rankings', redirectTo: 'stats/games' },
+  // Pages that became part of the years or the style tab.
+  {
+    path: 'stats/activity',
+    redirectTo: statsRedirect('activity', () =>
+      inject(Router).createUrlTree(['/years', new Date().getFullYear()], { queryParams: { view: 'activity' } }),
+    ),
   },
   {
     path: 'stats/platforms',
@@ -134,13 +159,11 @@ export const routes: Routes = [
   },
   {
     path: 'stats/habits',
-    canActivate: [authGuard],
-    loadComponent: () => import('./features/stats/stats-habits').then((m) => m.StatsHabits),
+    redirectTo: statsRedirect('detail', stylePage),
   },
   {
     path: 'stats/ratings',
-    canActivate: [authGuard],
-    loadComponent: () => import('./features/stats/stats-ratings').then((m) => m.StatsRatings),
+    redirectTo: statsRedirect('detail', stylePage),
   },
   {
     path: 'stats/games',

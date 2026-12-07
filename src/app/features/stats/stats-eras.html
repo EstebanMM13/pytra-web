@@ -1,12 +1,14 @@
 <app-navbar />
 
 <main class="mx-auto flex max-w-7xl flex-col gap-4 px-5 pt-3 pb-8 md:gap-6 md:px-6 md:pt-8 md:pb-12 lg:px-10">
+  <app-stats-tabs active="rankings" />
   <app-stats-page-header
     [title]="'stats.eras.heading.lead' | translate"
     [highlight]="'stats.eras.heading.key' | translate"
     [eyebrow]="'stats.allTime' | translate"
     [subtitle]="'stats.eras.subtitle' | translate"
   />
+  <app-stats-ranking-nav active="eras" />
 
   @let s = state();
   @if (s.data; as eras) {
@@ -37,27 +39,15 @@
           <app-section-header class="mb-3" [label]="'stats.eras.decades' | translate" />
           @if (decadeColumns().length) {
             <app-stats-column-chart [columns]="decadeColumns()" data-decades />
-            <!-- Each decade's figures under the chart, newest first. -->
-            <table class="mt-4 w-full text-sm" data-decade-table>
-              <thead class="text-left text-xs text-faint">
-                <tr>
-                  <th class="pb-1.5 font-normal">{{ 'stats.eras.columns.decade' | translate }}</th>
-                  <th class="pb-1.5 text-right font-normal">{{ 'stats.eras.columns.games' | translate }}</th>
-                  <th class="pb-1.5 text-right font-normal">{{ 'stats.eras.columns.hours' | translate }}</th>
-                  <th class="pb-1.5 text-right font-normal">{{ 'stats.eras.columns.rating' | translate }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (d of decadeRows(); track d.decade) {
-                  <tr class="border-t border-divider">
-                    <td class="py-2 text-text-2">{{ d.label }}</td>
-                    <td class="py-2 text-right font-mono">{{ d.gameCount }}</td>
-                    <td class="py-2 text-right font-mono">{{ d.hours | hours }}</td>
-                    <td class="py-2 text-right font-mono" [class]="d.ratingClass">{{ d.rating }}</td>
-                  </tr>
-                }
-              </tbody>
-            </table>
+            <app-segmented class="mt-4 mb-3" stretch [options]="rankingOptions" [(value)]="ranking" data-ranking />
+            @if (decadeRows().length) {
+              <app-stats-bar-list [bars]="decadeRows()" [tone]="ranking() === 'rating' ? 'gold' : 'brand'" ranked data-decade-list />
+            } @else {
+              <p class="py-6 text-center text-sm text-muted">{{ 'common.noData' | translate }}</p>
+            }
+            @if (ranking() === 'rating') {
+              <p class="mt-3 text-xs text-faint" data-threshold>{{ 'stats.eras.threshold' | translate: { count: minRated } }}</p>
+            }
           } @else {
             <p class="py-6 text-center text-sm text-muted">{{ 'stats.eras.noDecades' | translate }}</p>
           }

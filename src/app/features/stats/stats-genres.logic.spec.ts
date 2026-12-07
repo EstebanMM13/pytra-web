@@ -63,7 +63,7 @@ describe('genreShareBase', () => {
 });
 
 describe('genreHighlights', () => {
-  it('picks the best rated, most abandoned and biggest genres among those that qualify', () => {
+  it('picks the best rated and biggest genres among those that qualify', () => {
     const profiles = genreProfiles(
       [stat(1, 'RPG', 4, 300), stat(2, 'Shooter', 6, 200), stat(3, 'Puzzle', 1, 10)],
       [rated(1, 4, 8.5), rated(3, 1, 9.9)],
@@ -72,14 +72,8 @@ describe('genreHighlights', () => {
     );
     const highlights = genreHighlights(profiles);
     expect(highlights.bestRated?.name).toBe('RPG');
-    expect(highlights.mostAbandoned?.name).toBe('Shooter');
     expect(highlights.mostGames?.name).toBe('Shooter');
-    expect(genreHighlights([])).toEqual({ bestRated: null, mostAbandoned: null, mostGames: null });
-  });
-
-  it('has no most abandoned genre when every rate is 0', () => {
-    const profiles = genreProfiles([stat(1, 'RPG', 1, 10), stat(2, 'Puzzle', 1, 5)], [], [runs(1, 5, 0), runs(2, 4, 0)], 15);
-    expect(genreHighlights(profiles).mostAbandoned).toBeNull();
+    expect(genreHighlights([])).toEqual({ bestRated: null, mostGames: null });
   });
 
   it('breaks ties by hours, then by name', () => {
