@@ -3,32 +3,40 @@
   @let t = c.timeToFinish;
   <!-- Hero: how many finished runs were completed rather than dropped, with the counts beside. -->
   <app-stats-hero
-    class="flex items-center gap-5 p-[18px] md:gap-8 md:p-[22px]"
+    class="flex items-center gap-x-4 gap-y-4 p-[18px] max-sm:flex-wrap sm:gap-x-5 md:gap-x-8 md:p-[22px]"
     role="region"
     [watermark]="icons.habits"
     [attr.aria-label]="'stats.habits.statsLabel' | translate"
     data-habits-hero
   >
-    <app-stats-donut class="size-32 md:size-36" [slices]="finishSlices()">
+    <app-stats-donut class="size-30 sm:size-32 md:size-36" [slices]="finishSlices()">
       <span class="font-mono text-stat leading-none font-bold tracking-[-0.03em] md:text-3xl" data-finish-rate>{{ finishPercent() ?? '—' }}</span>
       <span class="mt-1 text-caption leading-tight text-text-3 md:text-xs">{{ 'stats.habits.finishRate' | translate }}</span>
     </app-stats-donut>
-    <!-- Labels and counts stay together: the list keeps a reading width instead of spanning the card. -->
-    <dl class="flex w-full max-w-64 min-w-0 flex-col gap-2.5">
-      @for (row of countRows(); track row.key) {
-        <div class="flex items-center justify-between gap-x-3 max-sm:flex-wrap" [attr.data-habit-count]="row.key">
-          <dt class="flex min-w-0 items-center gap-2 text-label text-text-2 md:text-sm">
-            @if (row.color) {
-              <span class="size-2.5 shrink-0 rounded-full" [style.background-color]="row.color" aria-hidden="true"></span>
-            } @else {
-              <svg [lucideIcon]="row.icon!" [size]="12" class="shrink-0" [class]="row.iconClass" aria-hidden="true"></svg>
-            }
-            <span class="min-w-0 wrap-break-word">{{ row.label | translate }}</span>
-          </dt>
-          <dd class="ml-auto shrink-0 font-mono text-lg leading-none font-bold md:text-xl">{{ row.value }}</dd>
-        </div>
+    <!-- Labels and counts stay together at a reading width. On phones the rows without a ring colour (one has
+         a long label and figure) go below, across the card. -->
+    <div class="contents sm:flex sm:w-full sm:max-w-80 sm:min-w-0 sm:flex-col sm:gap-2.5">
+      @for (rows of countGroups(); track $index) {
+        <dl
+          class="flex min-w-0 flex-col gap-2.5"
+          [class]="$first ? 'max-sm:flex-1' : 'max-sm:basis-full max-sm:border-t max-sm:border-divider max-sm:pt-4'"
+        >
+          @for (row of rows; track row.key) {
+            <div class="flex items-center justify-between gap-2 sm:gap-3" [attr.data-habit-count]="row.key">
+              <dt class="flex min-w-0 items-center gap-2 text-label text-text-2 md:text-sm">
+                @if (row.color) {
+                  <span class="mx-px size-2.5 shrink-0 rounded-full" [style.background-color]="row.color" aria-hidden="true"></span>
+                } @else {
+                  <svg [lucideIcon]="row.icon!" [size]="12" class="shrink-0" [class]="row.iconClass" aria-hidden="true"></svg>
+                }
+                <span class="min-w-0 wrap-break-word">{{ row.label | translate }}</span>
+              </dt>
+              <dd class="shrink-0 font-mono text-lg leading-none font-bold md:text-xl">{{ row.value }}</dd>
+            </div>
+          }
+        </dl>
       }
-    </dl>
+    </div>
   </app-stats-hero>
 
   @if (t.fastest || t.slowest) {
@@ -61,8 +69,8 @@
               <span class="text-body font-semibold wrap-break-word text-text" [attr.title]="run.gameName">{{ run.gameName }}</span>
               <span class="text-xs text-muted wrap-break-word">{{ run.runLabel }}</span>
             </span>
-            <!-- The dashboard's days pill. -->
-            <app-stats-pill data-run-days>{{ 'stats.days' | translatePlural: run.days }}</app-stats-pill>
+            <!-- The dashboard's days pill (hours for a run of a single day). -->
+            <app-stats-pill data-run-days>{{ runDuration(run) }}</app-stats-pill>
           </a>
         }
       }

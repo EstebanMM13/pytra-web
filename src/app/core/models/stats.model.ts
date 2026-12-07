@@ -364,7 +364,10 @@ export interface FinishedRun {
   gameId: number;
   gameName: string;
   runLabel: string;
+  /** 0: started and finished the same day. */
   days: number;
+  /** The run's hours, 0 when unknown (absent from older APIs). */
+  hours?: number;
 }
 
 /** `maxDays` null: open-ended (366+). */

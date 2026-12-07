@@ -1744,6 +1744,7 @@
       "replays": "Rejugadas",
       "median": "Mediana hasta terminar",
       "averageHint": "media: {{days}}",
+      "underOneDay": "< 1 día",
       "fastest": "La más rápida",
       "slowest": "La más lenta",
       "timeToFinish": "Días hasta terminar",

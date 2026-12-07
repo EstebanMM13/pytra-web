@@ -75,6 +75,19 @@ describe('Stats habits block', () => {
     expect(el.querySelectorAll('[data-run-days]')).toHaveLength(2);
   });
 
+  it('gives the hours of a run finished the day it started, or under a day when they are unknown', () => {
+    const { fastest, slowest } = data.timeToFinish;
+    const pill = (hours?: number) => {
+      const el = setup({ ...data, timeToFinish: { ...data.timeToFinish, fastest: { ...fastest!, days: 0, hours }, slowest } });
+      const text = [...el.querySelectorAll('[data-run-days]')].map((p) => p.textContent!.trim());
+      TestBed.resetTestingModule();
+      return text;
+    };
+    expect(pill(0.75)).toEqual(['45 min', 'stats.days']);
+    expect(pill(3.5)[0]).toBe('3 h 30 min');
+    for (const hours of [undefined, 0, 40]) expect(pill(hours)[0]).toBe('stats.habits.underOneDay');
+  });
+
   it('hides genres with too few runs and says so', () => {
     const el = setup();
     expect(el.querySelectorAll('[data-abandonment] [data-bar-row]')).toHaveLength(1);

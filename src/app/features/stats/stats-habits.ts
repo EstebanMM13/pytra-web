@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 import { RouterLink } from '@angular/router';
 import { LucideDynamicIcon, LucideIconInput } from '@lucide/angular';
 import { TranslatePipe } from '@ngx-translate/core';
+import { FinishedRun } from '../../core/models/stats.model';
 import { StatsService } from '../../core/services/stats.service';
 import { formatGenreName } from '../../shared/pipes/genre-name.pipe';
 import { TranslatePluralPipe } from '../../shared/pipes/translate-plural.pipe';
@@ -132,6 +133,20 @@ export class StatsHabits {
       { key: 'replays', label: 'stats.habits.replays', value: c.replayCount, color: null, icon: ICONS.repeat, iconClass: 'text-muted' },
     ];
   });
+
+  /** The rows with a ring colour, then the others. */
+  protected readonly countGroups = computed(() => {
+    const rows = this.countRows();
+    return [rows.filter((row) => row.color), rows.filter((row) => !row.color)];
+  });
+
+  /** How long a run took: its days or, started and finished the same day, its hours when known. */
+  protected runDuration(run: FinishedRun): string {
+    if (run.days > 0) return this.format.plural('stats.days', run.days);
+    const hours = run.hours ?? 0;
+    // More hours than a day has: the dates or the hours are wrong.
+    return hours > 0 && hours <= 24 ? this.format.hours(hours) : this.format.text('stats.habits.underOneDay');
+  }
 
   /** The finish rate as a percentage, null before any completed or abandoned run. */
   protected readonly finishPercent = computed(() => {
