@@ -787,6 +787,11 @@
       "saveError": "No se pudieron guardar las notas.",
       "savedAgo": "Guardado {{ago}}",
       "tooLong": "Cada texto admite como máximo {{max}} caracteres."
+    },
+    "view": {
+      "best": "Lo mejor",
+      "activity": "Actividad",
+      "detail": "Detalle"
     }
   },
   "theme": {

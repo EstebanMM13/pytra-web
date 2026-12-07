@@ -1,8 +1,7 @@
 <app-navbar />
 
 <main class="mx-auto flex max-w-7xl flex-col gap-4 px-5 pt-3 pb-10 md:gap-[26px] md:px-6 md:pt-8 md:pb-12 lg:px-10">
-  <!-- Years hang off the stats hub: the way back to it (deep links keep working, it is only a link). -->
-  <app-stats-back-link class="-mb-2 md:-mb-4" />
+  <app-stats-tabs active="years" />
   @if (noYears()) {
     <h1 class="font-display text-stat font-bold tracking-[-0.03em] md:text-hero">{{ 'years.title' | translate }}</h1>
     <div
@@ -43,6 +42,7 @@
       @for (y of tabs(); track y) {
         <a
           [routerLink]="['/years', y]"
+          queryParamsHandling="preserve"
           [attr.aria-current]="y === year() ? 'page' : null"
           class="shrink-0 px-3.5 py-2.5"
           [class]="
@@ -94,8 +94,9 @@
     }
 
     @if (summary(); as s) {
-      <!-- A year with only hours (a postgame, a run across years) is not empty -->
-      @if (s.experienceCount === 0 && !s.totalHours && !s.onlineHours && !noteSummary() && !noteHighlights()) {
+      <app-segmented stretch class="md:max-w-xl" [options]="viewOptions" [value]="view()" (valueChange)="setView($event)" data-year-view />
+
+      @if (emptyYear() && view() !== 'activity' && !(view() === 'best' && (noteSummary() || noteHighlights()))) {
         <div
           class="flex flex-col items-center gap-3 rounded-[14px] border border-card-border card-glass px-6 py-12 text-center"
           data-empty-year
@@ -111,372 +112,386 @@
             {{ 'dashboard.startRun' | translate }}
           </button>
         </div>
-      } @else {
-        <!-- Stats (8 cards): 4 rows of 2 on phones, 2 rows of 4 on tablet and laptop, one row on wide screens -->
-        <section class="grid grid-cols-2 gap-2 sm:grid-cols-4 md:gap-3 xl:grid-cols-8" [attr.aria-label]="'years.statsLabel' | translate">
-          <app-stat-card [icon]="icons.clock" [label]="'years.stats.hours' | translate" [value]="s.totalHours | hours" [trend]="hoursTrend()" />
-          <app-stat-card [icon]="icons.play" [label]="'years.stats.runs' | translate" [value]="s.experienceCount" />
-          <app-stat-card [icon]="icons.circleCheck" tone="completion" [label]="'years.stats.completed' | translate" [value]="s.completedCount" />
-          <app-stat-card [icon]="icons.x" tone="abandoned" [label]="'years.stats.abandoned' | translate" [value]="s.abandonedCount" />
-          <app-stat-card [icon]="icons.circleEye" tone="tried" [label]="'years.stats.tried' | translate" [value]="s.triedCount ?? 0" />
-          <app-stat-card
-            [icon]="icons.star"
-            tone="gold"
-            [label]="'years.stats.avgRating' | translate"
-            [shortLabel]="'years.stats.avgRatingShort' | translate"
-            [value]="s.averageRating | rating"
-            [valueClass]="'font-mono ' + (s.averageRating | ratingTone)"
-          />
-          <app-stat-card [icon]="icons.platinum" tone="platinum" [label]="'years.stats.platinums' | translate" [value]="s.platinumCount" />
-          <app-stat-card [icon]="icons.badgeCheck" tone="completion" [label]="'years.stats.fullCompletions' | translate" [value]="s.fullCompletionCount" />
-        </section>
-
-        <!-- GOTY · surprises · disappointments -->
-        <div
-          class="grid grid-cols-1 gap-2 sm:grid-cols-2 md:gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)]"
-        >
-          <section
-            class="gold-border relative isolate flex min-w-0 sm:col-span-2 flex-col gap-2 rounded-[14px] p-[18px] md:gap-2.5 md:p-6 lg:col-span-1"
-          >
-            <span class="goty-aura" aria-hidden="true"></span>
-            <h2 class="text-xs font-semibold tracking-[0.08em] text-gold md:text-label">
-              🏆 {{ 'years.goty' | translate: { year: s.year } }}
-            </h2>
-            @if (s.goty; as g) {
-              <div class="flex flex-1 items-center gap-4 md:gap-5">
-                <a [routerLink]="['/games', g.gameId]" class="mt-1 shrink-0 rounded-md md:mt-1.5" tabindex="-1" aria-hidden="true" appCoverTilt>
-                  <app-game-cover
-                    decorative
-                    size="md"
-                    class="shadow-lg ring-1 shadow-black/30 ring-gold-line md:h-[120px]! md:w-[90px]!"
-                    [url]="gotyCover()"
-                    [name]="g.gameName"
-                  />
-                </a>
-                <div class="flex min-w-0 flex-1 flex-col gap-2 md:gap-2.5">
-                  <a
-                    [routerLink]="['/games', g.gameId]"
-                    class="mt-1 text-title leading-tight font-semibold tracking-[-0.02em] wrap-break-word hover:underline md:mt-1.5 md:text-stat"
-                    [title]="g.gameName"
-                  >
-                    {{ g.gameName }}
-                  </a>
-                  <p class="text-label leading-relaxed text-text-3 md:text-sm">
-                    {{ g.totalHours | hours }} · <span class="font-mono" [class]="g.avgRating | ratingTone">{{ g.avgRating | rating }}</span> ·
-                    {{ 'years.runsCount' | translatePlural: g.experienceCount }}
-                  </p>
-                </div>
-              </div>
-            } @else {
-              <p class="text-sm text-muted">{{ 'years.noGoty' | translate }}</p>
-            }
-          </section>
-
-          <section
-            class="tone-edge tone-edge-success flex min-w-0 flex-col gap-2 rounded-xl border border-card-border card-glass p-3.5 md:gap-2.5 md:rounded-[14px] md:p-6"
-          >
-            <h2
-              class="flex items-center gap-2 text-caption font-semibold tracking-[0.08em] text-success uppercase md:text-label"
-            >
-              <svg [lucideIcon]="icons.sparkles" [size]="15" class="hidden md:block"></svg>
-              {{ 'years.surprises' | translate }}
-            </h2>
-            <div class="flex flex-1 flex-col justify-evenly gap-2 md:gap-2.5">
-            @for (g of s.surprises.slice(0, highlightLimit); track g.gameId) {
-              <a
-                [routerLink]="['/games', g.gameId]"
-                class="hover-lift -mx-2 flex items-center gap-2.5 rounded-lg border border-transparent px-2 py-1 hover:bg-hover"
-              >
-                <app-game-cover decorative size="xs" [url]="coverOf(g.gameId)" [name]="g.gameName" />
-                <span class="min-w-0 flex-1 text-body font-semibold wrap-break-word md:text-lg" [title]="g.gameName">{{ g.gameName }}</span>
-                <span class="shrink-0 font-mono text-xs md:text-sm" [class]="g.avgRating | ratingTone">{{ g.avgRating | rating }}</span>
-              </a>
-            } @empty {
-              <p class="text-xs text-muted md:text-label">{{ 'years.noSurprises' | translate }}</p>
-            }
-            </div>
-          </section>
-
-          <section
-            class="tone-edge tone-edge-danger flex min-w-0 flex-col gap-2 rounded-xl border border-card-border card-glass p-3.5 md:gap-2.5 md:rounded-[14px] md:p-6"
-          >
-            <h2
-              class="flex items-center gap-2 text-caption font-semibold tracking-[0.08em] text-danger uppercase md:text-label"
-            >
-              <svg [lucideIcon]="icons.trendingDown" [size]="15" class="hidden md:block"></svg>
-              {{ 'years.disappointments' | translate }}
-            </h2>
-            <div class="flex flex-1 flex-col justify-evenly gap-2 md:gap-2.5">
-            @for (g of s.disappointments.slice(0, highlightLimit); track g.gameId) {
-              <a
-                [routerLink]="['/games', g.gameId]"
-                class="hover-lift -mx-2 flex items-center gap-2.5 rounded-lg border border-transparent px-2 py-1 hover:bg-hover"
-              >
-                <app-game-cover decorative size="xs" [url]="coverOf(g.gameId)" [name]="g.gameName" />
-                <span class="min-w-0 flex-1 text-body font-semibold wrap-break-word md:text-lg" [title]="g.gameName">{{ g.gameName }}</span>
-                <span class="shrink-0 font-mono text-xs md:text-sm" [class]="g.avgRating | ratingTone">{{ g.avgRating | rating }}</span>
-              </a>
-            } @empty {
-              <p class="text-xs text-muted md:text-label">{{ 'years.noDisappointments' | translate }}</p>
-            }
-            </div>
-          </section>
-        </div>
-
-        <!-- Hours per month · runs of the year: both cards share the row height and the chart grows
-             to the list's height; with only a few runs the rows keep their natural height instead of
-             stretching too far. -->
-        <div class="grid grid-cols-1 gap-4 md:gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
-          <section class="flex flex-col md:rounded-[14px] md:border md:border-card-border md:card-glass md:p-[22px]">
-            <app-section-header collapseKey="years.hoursByMonth" collapseGroup="years.activity" collapseGroupFrom="lg" class="mb-3 md:mb-[18px]" [label]="'years.hoursByMonth' | translate" />
-            @if (hasMonthHours()) {
-              <!-- Grows with the runs card; with few runs the chart's own 180px floor sets the row height. -->
-              <div class="hidden min-h-[180px] flex-1 flex-col md:flex">
-                <app-mini-bar-chart class="flex-1" [bars]="monthBars()" [height]="null" [minHeight]="180" topTone="muted" dense expressive />
-              </div>
-              <div class="md:hidden">
-                <app-mini-bar-chart [bars]="monthBarsMobile()" [height]="90" dense expressive />
-              </div>
-            } @else {
-              <p class="py-8 text-center text-sm text-muted">{{ 'years.noMonthHours' | translate }}</p>
-            }
-            @if (s.hoursWithoutMonth > 0) {
-              <p class="mt-3 text-xs text-faint">
-                {{ 'years.hoursWithoutMonth' | translate: { hours: (s.hoursWithoutMonth | hours) } }}
-              </p>
-            }
-            @if (s.onlineHours; as onlineHours) {
-              <p class="mt-3 text-xs text-faint">
-                {{ 'years.onlineHours' | translate: { hours: (onlineHours | hours) } }}
-              </p>
-            }
-          </section>
-
-          <section class="flex flex-col rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
-            <app-section-header collapseKey="years.runsOfYear" collapseGroup="years.activity" collapseGroupFrom="lg" class="mb-2" [label]="'years.playedIn' | translate: { year: s.year }">
-              <!-- In the order they were played; one tap flips it -->
-              <button
-                type="button"
-                class="tap-area flex items-center gap-1 text-xs text-muted hover:text-text"
-                [attr.aria-pressed]="runsNewestFirst()"
-                (click)="runsNewestFirst.set(!runsNewestFirst())"
-                data-run-order
-              >
-                <svg [lucideIcon]="icons.arrowUpDown" [size]="13" aria-hidden="true"></svg>
-                {{ (runsNewestFirst() ? 'years.order.newest' : 'years.order.oldest') | translate }}
-              </button>
-            </app-section-header>
-            <!-- Web: about six rows, then internal scroll (the list holds the 10-run preview, or all of them). -->
-            <div class="flex flex-1 flex-col gap-2 md:scroll-list md:max-h-[496px]">
-              @for (run of visibleRuns(); track run.experienceId) {
-                <a [routerLink]="['/games', run.gameId, 'experiences', run.experienceId]" class="block rounded-[10px]" data-year-run>
-                  <app-run-row
-                    class="year-run hover-lift"
-                    [title]="run.gameName"
-                    [meta]="runMeta(run)"
-                    [hours]="runYearHours(run)"
-                    [rating]="run.rating"
-                    [platinum]="run.platinum"
-                    [fullCompletion]="run.fullCompletion"
-                    [coverUrl]="run.coverImageUrl"
-                    [coverName]="run.gameName"
-                    [backdropUrl]="run.coverImageUrl"
-                  >
-                    <!-- What the run was this year: credits, abandonment, postgame or still playing -->
-                    @let role = runRole(run);
-                    <span runRowBelow class="mt-1 block text-xs sm:hidden" [class]="roleText[role]">{{ 'years.role.' + role | translate }}</span>
-                    <span class="hidden shrink-0 text-xs whitespace-nowrap sm:block" [class]="roleText[role]" data-year-role>
-                      {{ 'years.role.' + role | translate }}
-                    </span>
-                  </app-run-row>
-                </a>
-              } @empty {
-                <p class="border-t border-divider pt-3 text-sm text-muted">{{ 'common.noData' | translate }}</p>
-              }
-            </div>
-            @if (hiddenRuns() > 0) {
-              <button
-                type="button"
-                (click)="showAllRuns.set(!showAllRuns())"
-                class="tap-area mt-2 text-label text-brand-light hover:underline"
-              >
-                {{ (showAllRuns() ? 'years.showLess' : 'years.showAll') | translate: { count: s.experiences.length } }}
-              </button>
-            }
-          </section>
-        </div>
-
-        <!-- Rankings (Obsidian sections): cards that share a row always share its height. Same-length
-             lists spread their rows to end flush; lists of different lengths keep natural rows. -->
-        @let spreadRankings = s.topRated.length === mostPlayed().length;
-        <div class="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-5">
-          <section class="flex flex-col rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
-            <app-section-header collapseKey="years.topRated" collapseGroup="years.rankings" class="mb-3.5" [label]="'years.topRated' | translate" />
-            @for (g of s.topRated; track g.gameId; let i = $index) {
-              <a
-                [routerLink]="['/games', g.gameId]"
-                class="hover-lift flex items-center gap-3 border-t border-divider py-[7px] text-sm hover:bg-hover"
-                [class.flex-1]="spreadRankings"
-              >
-                @if (i === 0) {
-                  <span class="rank-chip shrink-0 font-mono text-caption font-semibold" data-rank-first>{{ i + 1 }}</span>
-                } @else {
-                  <span class="w-5 shrink-0 text-center font-mono text-xs text-faint">{{ i + 1 }}</span>
-                }
-                <app-game-cover decorative size="xs" [url]="g.coverImageUrl || coverOf(g.gameId)" [name]="g.gameName" />
-                <span class="min-w-0 flex-1 wrap-break-word text-text-2" [title]="g.gameName">{{ g.gameName }}</span>
-                <span class="hidden shrink-0 text-xs text-faint sm:inline">
-                  {{ 'years.runsCount' | translatePlural: g.experienceCount }} · {{ g.totalHours | hours }}
-                </span>
-                <span class="min-w-10 shrink-0 text-right font-mono font-medium" [class]="g.avgRating | ratingTone">{{ g.avgRating | rating }}</span>
-              </a>
-            } @empty {
-              <p class="text-sm text-muted">{{ 'years.noCompleted' | translate }}</p>
-            }
-          </section>
-
-          <section class="flex flex-col rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
-            <app-section-header collapseKey="years.mostPlayed" collapseGroup="years.rankings" class="mb-3.5" [label]="'years.mostPlayed' | translate" />
-            @for (g of mostPlayed(); track g.gameId) {
-              <a
-                [routerLink]="['/games', g.gameId]"
-                [class.flex-1]="spreadRankings"
-                class="hover-lift flex items-center gap-3 border-t border-divider py-[7px] text-sm hover:bg-hover"
-              >
-                <app-game-cover decorative size="xs" [url]="coverOf(g.gameId)" [name]="g.gameName" />
-                <span class="flex min-w-0 flex-1 flex-col justify-center">
-                  <span class="flex justify-between gap-3">
-                    <span class="flex min-w-0 items-baseline gap-2">
-                      <span class="min-w-0 wrap-break-word text-text-2" [title]="g.gameName">{{ g.gameName }}</span>
-                      @if (g.online) {
-                        <span class="shrink-0 text-caption text-faint">{{ 'years.onlineTag' | translate }}</span>
-                      }
-                    </span>
-                    <span class="shrink-0 font-mono">{{ g.totalHours | hours }}</span>
-                  </span>
-                  <span class="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-hover">
-                    <span class="played-bar bar-fill block h-full rounded-full" [style.width.%]="barWidth(g.totalHours)"></span>
-                  </span>
-                </span>
-              </a>
-            } @empty {
-              <p class="text-sm text-muted">{{ 'common.noData' | translate }}</p>
-            }
-          </section>
-        </div>
-
-        <!-- Breakdown: sagas, genres and replays as three cards of the same rows (name, counts, hours on one line) -->
-        <div class="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-5 lg:grid-cols-3">
-          <section class="rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
-            <app-section-header collapseKey="years.topSagas" collapseGroup="years.breakdown" class="mb-3.5" [label]="'years.topSagas' | translate" />
-            @for (saga of s.topSagas; track saga.sagaId) {
-              <a [routerLink]="['/sagas', saga.sagaId]" class="year-breakdown-row hover:bg-hover">
-                <span class="flex min-w-0 flex-1 flex-col">
-                  <span class="wrap-break-word text-text-2" [title]="saga.sagaName">{{ saga.sagaName }}</span>
-                  <span class="text-xs text-faint">
-                    {{ 'common.games' | translatePlural: saga.gameCount }} · {{ 'years.runsCount' | translatePlural: saga.experienceCount }}
-                  </span>
-                </span>
-                <span class="shrink-0 font-mono whitespace-nowrap" data-breakdown-hours>{{ saga.totalHours | hours }}</span>
-              </a>
-            } @empty {
-              <p class="text-sm text-muted">{{ 'years.noCompleted' | translate }}</p>
-            }
-          </section>
-
-          <section class="rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
-            <app-section-header collapseKey="years.topGenres" collapseGroup="years.breakdown" class="mb-3.5" [label]="'years.topGenres' | translate" />
-            @for (genre of s.topGenres; track genre.genreId) {
-              <div class="year-breakdown-row">
-                <span class="flex min-w-0 flex-1 flex-col">
-                  <span class="wrap-break-word text-text-2" [title]="genre.genreName | genreName">{{ genre.genreName | genreName }}</span>
-                  <span class="text-xs text-faint">
-                    {{ 'common.games' | translatePlural: genre.gameCount }} · {{ 'years.runsCount' | translatePlural: genre.experienceCount }}
-                  </span>
-                </span>
-                <span class="shrink-0 font-mono whitespace-nowrap" data-breakdown-hours>{{ genre.totalHours | hours }}</span>
-              </div>
-            } @empty {
-              <p class="text-sm text-muted">{{ 'years.noCompleted' | translate }}</p>
-            }
-          </section>
-
-          <section class="rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px] md:col-span-2 lg:col-span-1">
-            <app-section-header collapseKey="years.replays" collapseGroup="years.breakdown" class="mb-3.5" [label]="'years.replays' | translate" />
-            @for (run of replays(); track run.experienceId) {
-              <a [routerLink]="['/games', run.gameId, 'experiences', run.experienceId]" class="year-breakdown-row hover:bg-hover" data-year-replay>
-                <span class="flex min-w-0 flex-1 flex-col">
-                  <span class="wrap-break-word text-text-2" [title]="run.gameName">{{ run.gameName }}</span>
-                  <span class="text-xs text-faint">{{ run.runLabel }}</span>
-                </span>
-                <span class="shrink-0 font-mono whitespace-nowrap">{{ runYearHours(run) | hours }}</span>
-                @if (run.rating !== null) {
-                  <span class="w-10 shrink-0 text-right font-mono" [class]="run.rating | ratingTone">{{ run.rating | rating }}</span>
-                }
-              </a>
-            } @empty {
-              <p class="text-sm text-muted">{{ 'years.noReplays' | translate }}</p>
-            }
-          </section>
-        </div>
       }
 
-      <!-- Yearly note -->
-      <section class="rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
-        <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
-          <div class="flex flex-col gap-3">
-            <app-section-header collapseKey="years.noteSummary" collapseGroup="years.notes" collapseGroupFrom="lg" [label]="'years.note.summary' | translate" />
-            <textarea
-              id="year-note-summary"
-              rows="7"
-              [value]="noteSummary()"
-              (input)="noteSummary.set($any($event.target).value)"
-              [placeholder]="'years.note.summaryPlaceholder' | translate"
-              [attr.aria-label]="'years.note.summary' | translate"
-              class="min-h-[160px] w-full resize-y rounded-[10px] border border-border bg-bg px-3.5 py-3 text-lead leading-relaxed text-text-2 md:text-body"
-            ></textarea>
-            <p
-              class="text-right font-mono text-caption"
-              [class]="noteSummary().length > noteMax ? 'text-danger' : 'text-faint'"
+      @switch (view()) {
+        @case ('best') {
+          @if (!emptyYear() || noteSummary() || noteHighlights()) {
+            <!-- Stats (8 cards): 4 rows of 2 on phones, 2 rows of 4 on tablet and laptop, one row on wide screens -->
+            <section class="grid grid-cols-2 gap-2 sm:grid-cols-4 md:gap-3 xl:grid-cols-8" [attr.aria-label]="'years.statsLabel' | translate">
+              <app-stat-card [icon]="icons.clock" [label]="'years.stats.hours' | translate" [value]="s.totalHours | hours" [trend]="hoursTrend()" />
+              <app-stat-card [icon]="icons.play" [label]="'years.stats.runs' | translate" [value]="s.experienceCount" />
+              <app-stat-card [icon]="icons.circleCheck" tone="completion" [label]="'years.stats.completed' | translate" [value]="s.completedCount" />
+              <app-stat-card [icon]="icons.x" tone="abandoned" [label]="'years.stats.abandoned' | translate" [value]="s.abandonedCount" />
+              <app-stat-card [icon]="icons.circleEye" tone="tried" [label]="'years.stats.tried' | translate" [value]="s.triedCount ?? 0" />
+              <app-stat-card
+                [icon]="icons.star"
+                tone="gold"
+                [label]="'years.stats.avgRating' | translate"
+                [shortLabel]="'years.stats.avgRatingShort' | translate"
+                [value]="s.averageRating | rating"
+                [valueClass]="'font-mono ' + (s.averageRating | ratingTone)"
+              />
+              <app-stat-card [icon]="icons.platinum" tone="platinum" [label]="'years.stats.platinums' | translate" [value]="s.platinumCount" />
+              <app-stat-card [icon]="icons.badgeCheck" tone="completion" [label]="'years.stats.fullCompletions' | translate" [value]="s.fullCompletionCount" />
+            </section>
+
+            <!-- GOTY · surprises · disappointments -->
+            <div
+              class="grid grid-cols-1 gap-2 sm:grid-cols-2 md:gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)]"
             >
-              {{ formatCount(noteSummary().length) }} / {{ formatCount(noteMax) }}
-            </p>
-          </div>
-          <div class="flex flex-col gap-3">
-            <app-section-header collapseKey="years.noteHighlights" collapseGroup="years.notes" collapseGroupFrom="lg" [label]="'years.note.highlights' | translate" />
-            <textarea
-              id="year-note-highlights"
-              rows="7"
-              [value]="noteHighlights()"
-              (input)="noteHighlights.set($any($event.target).value)"
-              [placeholder]="'years.note.highlightsPlaceholder' | translate"
-              [attr.aria-label]="'years.note.highlights' | translate"
-              class="min-h-[160px] w-full resize-y rounded-[10px] border border-border bg-bg px-3.5 py-3 text-lead leading-relaxed text-text-2 md:text-body"
-            ></textarea>
-            <p
-              class="text-right font-mono text-caption"
-              [class]="noteHighlights().length > noteMax ? 'text-danger' : 'text-faint'"
-            >
-              {{ formatCount(noteHighlights().length) }} / {{ formatCount(noteMax) }}
-            </p>
-          </div>
-        </div>
-        <div class="mt-3 flex flex-wrap items-center justify-end gap-3">
-          @if (noteTooLong()) {
-            <p class="mr-auto text-xs text-danger">{{ 'years.note.tooLong' | translate: { max: formatCount(noteMax) } }}</p>
-          } @else if (noteSavedAgo(); as ago) {
-            <p class="mr-auto text-xs text-faint">{{ 'years.note.savedAgo' | translate: { ago } }}</p>
+              <section
+                class="gold-border relative isolate flex min-w-0 sm:col-span-2 flex-col gap-2 rounded-[14px] p-[18px] md:gap-2.5 md:p-6 lg:col-span-1"
+              >
+                <span class="goty-aura" aria-hidden="true"></span>
+                <h2 class="text-xs font-semibold tracking-[0.08em] text-gold md:text-label">
+                  🏆 {{ 'years.goty' | translate: { year: s.year } }}
+                </h2>
+                @if (s.goty; as g) {
+                  <div class="flex flex-1 items-center gap-4 md:gap-5">
+                    <a [routerLink]="['/games', g.gameId]" class="mt-1 shrink-0 rounded-md md:mt-1.5" tabindex="-1" aria-hidden="true" appCoverTilt>
+                      <app-game-cover
+                        decorative
+                        size="md"
+                        class="shadow-lg ring-1 shadow-black/30 ring-gold-line md:h-[120px]! md:w-[90px]!"
+                        [url]="gotyCover()"
+                        [name]="g.gameName"
+                      />
+                    </a>
+                    <div class="flex min-w-0 flex-1 flex-col gap-2 md:gap-2.5">
+                      <a
+                        [routerLink]="['/games', g.gameId]"
+                        class="mt-1 text-title leading-tight font-semibold tracking-[-0.02em] wrap-break-word hover:underline md:mt-1.5 md:text-stat"
+                        [title]="g.gameName"
+                      >
+                        {{ g.gameName }}
+                      </a>
+                      <p class="text-label leading-relaxed text-text-3 md:text-sm">
+                        {{ g.totalHours | hours }} · <span class="font-mono" [class]="g.avgRating | ratingTone">{{ g.avgRating | rating }}</span> ·
+                        {{ 'years.runsCount' | translatePlural: g.experienceCount }}
+                      </p>
+                    </div>
+                  </div>
+                } @else {
+                  <p class="text-sm text-muted">{{ 'years.noGoty' | translate }}</p>
+                }
+              </section>
+
+              <section
+                class="tone-edge tone-edge-success flex min-w-0 flex-col gap-2 rounded-xl border border-card-border card-glass p-3.5 md:gap-2.5 md:rounded-[14px] md:p-6"
+              >
+                <h2
+                  class="flex items-center gap-2 text-caption font-semibold tracking-[0.08em] text-success uppercase md:text-label"
+                >
+                  <svg [lucideIcon]="icons.sparkles" [size]="15" class="hidden md:block"></svg>
+                  {{ 'years.surprises' | translate }}
+                </h2>
+                <div class="flex flex-1 flex-col justify-evenly gap-2 md:gap-2.5">
+                @for (g of s.surprises.slice(0, highlightLimit); track g.gameId) {
+                  <a
+                    [routerLink]="['/games', g.gameId]"
+                    class="hover-lift -mx-2 flex items-center gap-2.5 rounded-lg border border-transparent px-2 py-1 hover:bg-hover"
+                  >
+                    <app-game-cover decorative size="xs" [url]="coverOf(g.gameId)" [name]="g.gameName" />
+                    <span class="min-w-0 flex-1 text-body font-semibold wrap-break-word md:text-lg" [title]="g.gameName">{{ g.gameName }}</span>
+                    <span class="shrink-0 font-mono text-xs md:text-sm" [class]="g.avgRating | ratingTone">{{ g.avgRating | rating }}</span>
+                  </a>
+                } @empty {
+                  <p class="text-xs text-muted md:text-label">{{ 'years.noSurprises' | translate }}</p>
+                }
+                </div>
+              </section>
+
+              <section
+                class="tone-edge tone-edge-danger flex min-w-0 flex-col gap-2 rounded-xl border border-card-border card-glass p-3.5 md:gap-2.5 md:rounded-[14px] md:p-6"
+              >
+                <h2
+                  class="flex items-center gap-2 text-caption font-semibold tracking-[0.08em] text-danger uppercase md:text-label"
+                >
+                  <svg [lucideIcon]="icons.trendingDown" [size]="15" class="hidden md:block"></svg>
+                  {{ 'years.disappointments' | translate }}
+                </h2>
+                <div class="flex flex-1 flex-col justify-evenly gap-2 md:gap-2.5">
+                @for (g of s.disappointments.slice(0, highlightLimit); track g.gameId) {
+                  <a
+                    [routerLink]="['/games', g.gameId]"
+                    class="hover-lift -mx-2 flex items-center gap-2.5 rounded-lg border border-transparent px-2 py-1 hover:bg-hover"
+                  >
+                    <app-game-cover decorative size="xs" [url]="coverOf(g.gameId)" [name]="g.gameName" />
+                    <span class="min-w-0 flex-1 text-body font-semibold wrap-break-word md:text-lg" [title]="g.gameName">{{ g.gameName }}</span>
+                    <span class="shrink-0 font-mono text-xs md:text-sm" [class]="g.avgRating | ratingTone">{{ g.avgRating | rating }}</span>
+                  </a>
+                } @empty {
+                  <p class="text-xs text-muted md:text-label">{{ 'years.noDisappointments' | translate }}</p>
+                }
+                </div>
+              </section>
+            </div>
+
+            <!-- Rankings (Obsidian sections): cards that share a row always share its height. Same-length
+                 lists spread their rows to end flush; lists of different lengths keep natural rows. -->
+            @let spreadRankings = s.topRated.length === mostPlayed().length;
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-5">
+              <section class="flex flex-col rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
+                <app-section-header collapseKey="years.topRated" collapseGroup="years.rankings" class="mb-3.5" [label]="'years.topRated' | translate" />
+                @for (g of s.topRated; track g.gameId; let i = $index) {
+                  <a
+                    [routerLink]="['/games', g.gameId]"
+                    class="hover-lift flex items-center gap-3 border-t border-divider py-[7px] text-sm hover:bg-hover"
+                    [class.flex-1]="spreadRankings"
+                  >
+                    @if (i === 0) {
+                      <span class="rank-chip shrink-0 font-mono text-caption font-semibold" data-rank-first>{{ i + 1 }}</span>
+                    } @else {
+                      <span class="w-5 shrink-0 text-center font-mono text-xs text-faint">{{ i + 1 }}</span>
+                    }
+                    <app-game-cover decorative size="xs" [url]="g.coverImageUrl || coverOf(g.gameId)" [name]="g.gameName" />
+                    <span class="min-w-0 flex-1 wrap-break-word text-text-2" [title]="g.gameName">{{ g.gameName }}</span>
+                    <span class="hidden shrink-0 text-xs text-faint sm:inline">
+                      {{ 'years.runsCount' | translatePlural: g.experienceCount }} · {{ g.totalHours | hours }}
+                    </span>
+                    <span class="min-w-10 shrink-0 text-right font-mono font-medium" [class]="g.avgRating | ratingTone">{{ g.avgRating | rating }}</span>
+                  </a>
+                } @empty {
+                  <p class="text-sm text-muted">{{ 'years.noCompleted' | translate }}</p>
+                }
+              </section>
+
+              <section class="flex flex-col rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
+                <app-section-header collapseKey="years.mostPlayed" collapseGroup="years.rankings" class="mb-3.5" [label]="'years.mostPlayed' | translate" />
+                @for (g of mostPlayed(); track g.gameId) {
+                  <a
+                    [routerLink]="['/games', g.gameId]"
+                    [class.flex-1]="spreadRankings"
+                    class="hover-lift flex items-center gap-3 border-t border-divider py-[7px] text-sm hover:bg-hover"
+                  >
+                    <app-game-cover decorative size="xs" [url]="coverOf(g.gameId)" [name]="g.gameName" />
+                    <span class="flex min-w-0 flex-1 flex-col justify-center">
+                      <span class="flex justify-between gap-3">
+                        <span class="flex min-w-0 items-baseline gap-2">
+                          <span class="min-w-0 wrap-break-word text-text-2" [title]="g.gameName">{{ g.gameName }}</span>
+                          @if (g.online) {
+                            <span class="shrink-0 text-caption text-faint">{{ 'years.onlineTag' | translate }}</span>
+                          }
+                        </span>
+                        <span class="shrink-0 font-mono">{{ g.totalHours | hours }}</span>
+                      </span>
+                      <span class="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-hover">
+                        <span class="played-bar bar-fill block h-full rounded-full" [style.width.%]="barWidth(g.totalHours)"></span>
+                      </span>
+                    </span>
+                  </a>
+                } @empty {
+                  <p class="text-sm text-muted">{{ 'common.noData' | translate }}</p>
+                }
+              </section>
+            </div>
           }
-          <button
-            type="button"
-            (click)="saveNote()"
-            [disabled]="!noteDirty() || savingNote() || noteTooLong()"
-            class="press rounded-lg bg-brand px-[18px] py-2.5 text-sm font-semibold text-white hover:bg-brand-dark disabled:opacity-50"
-          >
-            {{ (savingNote() ? 'years.note.saving' : 'years.note.save') | translate }}
-          </button>
-        </div>
-      </section>
+
+          <!-- Yearly note -->
+          <section class="rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
+            <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
+              <div class="flex flex-col gap-3">
+                <app-section-header collapseKey="years.noteSummary" collapseGroup="years.notes" collapseGroupFrom="lg" [label]="'years.note.summary' | translate" />
+                <textarea
+                  id="year-note-summary"
+                  rows="7"
+                  [value]="noteSummary()"
+                  (input)="noteSummary.set($any($event.target).value)"
+                  [placeholder]="'years.note.summaryPlaceholder' | translate"
+                  [attr.aria-label]="'years.note.summary' | translate"
+                  class="min-h-[160px] w-full resize-y rounded-[10px] border border-border bg-bg px-3.5 py-3 text-lead leading-relaxed text-text-2 md:text-body"
+                ></textarea>
+                <p
+                  class="text-right font-mono text-caption"
+                  [class]="noteSummary().length > noteMax ? 'text-danger' : 'text-faint'"
+                >
+                  {{ formatCount(noteSummary().length) }} / {{ formatCount(noteMax) }}
+                </p>
+              </div>
+              <div class="flex flex-col gap-3">
+                <app-section-header collapseKey="years.noteHighlights" collapseGroup="years.notes" collapseGroupFrom="lg" [label]="'years.note.highlights' | translate" />
+                <textarea
+                  id="year-note-highlights"
+                  rows="7"
+                  [value]="noteHighlights()"
+                  (input)="noteHighlights.set($any($event.target).value)"
+                  [placeholder]="'years.note.highlightsPlaceholder' | translate"
+                  [attr.aria-label]="'years.note.highlights' | translate"
+                  class="min-h-[160px] w-full resize-y rounded-[10px] border border-border bg-bg px-3.5 py-3 text-lead leading-relaxed text-text-2 md:text-body"
+                ></textarea>
+                <p
+                  class="text-right font-mono text-caption"
+                  [class]="noteHighlights().length > noteMax ? 'text-danger' : 'text-faint'"
+                >
+                  {{ formatCount(noteHighlights().length) }} / {{ formatCount(noteMax) }}
+                </p>
+              </div>
+            </div>
+            <div class="mt-3 flex flex-wrap items-center justify-end gap-3">
+              @if (noteTooLong()) {
+                <p class="mr-auto text-xs text-danger">{{ 'years.note.tooLong' | translate: { max: formatCount(noteMax) } }}</p>
+              } @else if (noteSavedAgo(); as ago) {
+                <p class="mr-auto text-xs text-faint">{{ 'years.note.savedAgo' | translate: { ago } }}</p>
+              }
+              <button
+                type="button"
+                (click)="saveNote()"
+                [disabled]="!noteDirty() || savingNote() || noteTooLong()"
+                class="press rounded-lg bg-brand px-[18px] py-2.5 text-sm font-semibold text-white hover:bg-brand-dark disabled:opacity-50"
+              >
+                {{ (savingNote() ? 'years.note.saving' : 'years.note.save') | translate }}
+              </button>
+            </div>
+          </section>
+        }
+        @case ('activity') {
+          @if (!emptyYear()) {
+            <section class="flex flex-col md:rounded-[14px] md:border md:border-card-border md:card-glass md:p-[22px]">
+              <app-section-header collapseKey="years.hoursByMonth" class="mb-3 md:mb-[18px]" [label]="'years.hoursByMonth' | translate" />
+              @if (hasMonthHours()) {
+                <div class="hidden md:block">
+                  <app-mini-bar-chart [bars]="monthBars()" [height]="200" topTone="muted" dense expressive />
+                </div>
+                <div class="md:hidden">
+                  <app-mini-bar-chart [bars]="monthBarsMobile()" [height]="90" dense expressive />
+                </div>
+              } @else {
+                <p class="py-8 text-center text-sm text-muted">{{ 'years.noMonthHours' | translate }}</p>
+              }
+              @if (s.hoursWithoutMonth > 0) {
+                <p class="mt-3 text-xs text-faint">
+                  {{ 'years.hoursWithoutMonth' | translate: { hours: (s.hoursWithoutMonth | hours) } }}
+                </p>
+              }
+              @if (s.onlineHours; as onlineHours) {
+                <p class="mt-3 text-xs text-faint">
+                  {{ 'years.onlineHours' | translate: { hours: (onlineHours | hours) } }}
+                </p>
+              }
+            </section>
+          }
+          <app-stats-activity [year]="s.year" />
+        }
+        @case ('detail') {
+          @if (!emptyYear()) {
+            <section class="flex flex-col rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
+              <app-section-header collapseKey="years.runsOfYear" class="mb-2" [label]="'years.playedIn' | translate: { year: s.year }">
+                <!-- In the order they were played; one tap flips it -->
+                <button
+                  type="button"
+                  class="tap-area flex items-center gap-1 text-xs text-muted hover:text-text"
+                  [attr.aria-pressed]="runsNewestFirst()"
+                  (click)="runsNewestFirst.set(!runsNewestFirst())"
+                  data-run-order
+                >
+                  <svg [lucideIcon]="icons.arrowUpDown" [size]="13" aria-hidden="true"></svg>
+                  {{ (runsNewestFirst() ? 'years.order.newest' : 'years.order.oldest') | translate }}
+                </button>
+              </app-section-header>
+              <!-- Web: about six rows, then internal scroll (the list holds the 10-run preview, or all of them). -->
+              <div class="flex flex-1 flex-col gap-2 md:scroll-list md:max-h-[496px]">
+                @for (run of visibleRuns(); track run.experienceId) {
+                  <a [routerLink]="['/games', run.gameId, 'experiences', run.experienceId]" class="block rounded-[10px]" data-year-run>
+                    <app-run-row
+                      class="year-run hover-lift"
+                      [title]="run.gameName"
+                      [meta]="runMeta(run)"
+                      [hours]="runYearHours(run)"
+                      [rating]="run.rating"
+                      [platinum]="run.platinum"
+                      [fullCompletion]="run.fullCompletion"
+                      [coverUrl]="run.coverImageUrl"
+                      [coverName]="run.gameName"
+                      [backdropUrl]="run.coverImageUrl"
+                    >
+                      <!-- What the run was this year: credits, abandonment, postgame or still playing -->
+                      @let role = runRole(run);
+                      <span runRowBelow class="mt-1 block text-xs sm:hidden" [class]="roleText[role]">{{ 'years.role.' + role | translate }}</span>
+                      <span class="hidden shrink-0 text-xs whitespace-nowrap sm:block" [class]="roleText[role]" data-year-role>
+                        {{ 'years.role.' + role | translate }}
+                      </span>
+                    </app-run-row>
+                  </a>
+                } @empty {
+                  <p class="border-t border-divider pt-3 text-sm text-muted">{{ 'common.noData' | translate }}</p>
+                }
+              </div>
+              @if (hiddenRuns() > 0) {
+                <button
+                  type="button"
+                  (click)="showAllRuns.set(!showAllRuns())"
+                  class="tap-area mt-2 text-label text-brand-light hover:underline"
+                >
+                  {{ (showAllRuns() ? 'years.showLess' : 'years.showAll') | translate: { count: s.experiences.length } }}
+                </button>
+              }
+            </section>
+
+            <!-- Breakdown: sagas, genres and replays as three cards of the same rows (name, counts, hours on one line) -->
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-5 lg:grid-cols-3">
+              <section class="rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
+                <app-section-header collapseKey="years.topSagas" collapseGroup="years.breakdown" class="mb-3.5" [label]="'years.topSagas' | translate" />
+                @for (saga of s.topSagas; track saga.sagaId) {
+                  <a [routerLink]="['/sagas', saga.sagaId]" class="year-breakdown-row hover:bg-hover">
+                    <span class="flex min-w-0 flex-1 flex-col">
+                      <span class="wrap-break-word text-text-2" [title]="saga.sagaName">{{ saga.sagaName }}</span>
+                      <span class="text-xs text-faint">
+                        {{ 'common.games' | translatePlural: saga.gameCount }} · {{ 'years.runsCount' | translatePlural: saga.experienceCount }}
+                      </span>
+                    </span>
+                    <span class="shrink-0 font-mono whitespace-nowrap" data-breakdown-hours>{{ saga.totalHours | hours }}</span>
+                  </a>
+                } @empty {
+                  <p class="text-sm text-muted">{{ 'years.noCompleted' | translate }}</p>
+                }
+              </section>
+
+              <section class="rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
+                <app-section-header collapseKey="years.topGenres" collapseGroup="years.breakdown" class="mb-3.5" [label]="'years.topGenres' | translate" />
+                @for (genre of s.topGenres; track genre.genreId) {
+                  <div class="year-breakdown-row">
+                    <span class="flex min-w-0 flex-1 flex-col">
+                      <span class="wrap-break-word text-text-2" [title]="genre.genreName | genreName">{{ genre.genreName | genreName }}</span>
+                      <span class="text-xs text-faint">
+                        {{ 'common.games' | translatePlural: genre.gameCount }} · {{ 'years.runsCount' | translatePlural: genre.experienceCount }}
+                      </span>
+                    </span>
+                    <span class="shrink-0 font-mono whitespace-nowrap" data-breakdown-hours>{{ genre.totalHours | hours }}</span>
+                  </div>
+                } @empty {
+                  <p class="text-sm text-muted">{{ 'years.noCompleted' | translate }}</p>
+                }
+              </section>
+
+              <section class="rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px] md:col-span-2 lg:col-span-1">
+                <app-section-header collapseKey="years.replays" collapseGroup="years.breakdown" class="mb-3.5" [label]="'years.replays' | translate" />
+                @for (run of replays(); track run.experienceId) {
+                  <a [routerLink]="['/games', run.gameId, 'experiences', run.experienceId]" class="year-breakdown-row hover:bg-hover" data-year-replay>
+                    <span class="flex min-w-0 flex-1 flex-col">
+                      <span class="wrap-break-word text-text-2" [title]="run.gameName">{{ run.gameName }}</span>
+                      <span class="text-xs text-faint">{{ run.runLabel }}</span>
+                    </span>
+                    <span class="shrink-0 font-mono whitespace-nowrap">{{ runYearHours(run) | hours }}</span>
+                    @if (run.rating !== null) {
+                      <span class="w-10 shrink-0 text-right font-mono" [class]="run.rating | ratingTone">{{ run.rating | rating }}</span>
+                    }
+                  </a>
+                } @empty {
+                  <p class="text-sm text-muted">{{ 'years.noReplays' | translate }}</p>
+                }
+              </section>
+            </div>
+
+            <app-stats-year-platforms [year]="s.year" />
+
+            <h2 class="mt-2 font-display text-title font-bold tracking-[-0.02em]">{{ 'stats.style.habits' | translate }}</h2>
+            <app-stats-habits [year]="s.year" />
+            <h2 class="mt-2 font-display text-title font-bold tracking-[-0.02em]">{{ 'stats.style.ratings' | translate }}</h2>
+            <app-stats-ratings [year]="s.year" />
+          }
+        }
+      }
     } @else if (failed()) {
       <div class="flex flex-col items-center gap-3 rounded-[14px] border border-card-border card-glass px-6 py-12 text-center">
         <p class="text-sm text-muted">{{ 'years.loadError' | translate }}</p>

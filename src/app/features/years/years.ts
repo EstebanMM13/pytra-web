@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { ICONS } from '../../shared/ui/icons';
@@ -26,7 +26,12 @@ import { SectionHeader } from '../../shared/ui/section-header';
 import { Skeleton } from '../../shared/ui/skeleton';
 import { StatCard } from '../../shared/ui/stat-card';
 import { formatRelativeTime } from '../../shared/utils/relative-time';
-import { StatsBackLink } from '../stats/stats-back-link';
+import { Segmented, SegmentedOption } from '../../shared/ui/segmented';
+import { StatsActivity } from '../stats/stats-activity';
+import { StatsHabits } from '../stats/stats-habits';
+import { StatsRatings } from '../stats/stats-ratings';
+import { StatsTabs } from '../stats/stats-tabs';
+import { StatsYearPlatforms } from '../stats/stats-year-platforms';
 import { YearSelector } from './year-selector';
 import { toastApiError } from '../../shared/utils/api-error';
 import {
@@ -51,10 +56,21 @@ export const NOTE_MAX_LENGTH = 10_000;
 const HIGHLIGHT_LIMIT = 3;
 const RUNS_PREVIEW = 10;
 
+/** The parts of a year's page, in `?view=` (the first one without it). */
+type YearView = 'best' | 'activity' | 'detail';
+const VIEW_OPTIONS: readonly SegmentedOption<YearView>[] = [
+  { value: 'best', label: 'years.view.best' },
+  { value: 'activity', label: 'years.view.activity' },
+  { value: 'detail', label: 'years.view.detail' },
+];
+
 type SummaryState = { year: number; data: YearSummary | null; failed: boolean };
 
 /**
- * Yearly summary (`/years/:year`). `/years` redirects to the most recent year with data,
+ * Yearly summary (`/years/:year?view=`), the stats area's years tab and the only place with figures
+ * of a single year: its best (figures, GOTY, rankings, note), its activity (hours per month, diary
+ * calendar) and its detail (every run, sagas, genres, platforms, habits, ratings). The picked part
+ * stays when changing years. `/years` redirects to the most recent year with data,
  * or shows an empty state when there is none.
  */
 @Component({
@@ -79,7 +95,12 @@ type SummaryState = { year: number; data: YearSummary | null; failed: boolean };
     Skeleton,
     LucideDynamicIcon,
     YearSelector,
-    StatsBackLink,
+    Segmented,
+    StatsActivity,
+    StatsHabits,
+    StatsRatings,
+    StatsTabs,
+    StatsYearPlatforms,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './years.html',
@@ -136,6 +157,30 @@ export class Years {
   /** Monthly hours for the hours card's sparkline. */
   protected readonly hoursTrend = computed(() => monthHoursTrend(this.summary()?.months ?? []));
   protected readonly noYears = computed(() => this.year() === null && this.years()?.length === 0);
+
+  protected readonly viewOptions = VIEW_OPTIONS;
+  protected readonly view = toSignal(
+    this.route.queryParamMap.pipe(
+      map((params) => VIEW_OPTIONS.find((option) => option.value === params.get('view'))?.value ?? VIEW_OPTIONS[0].value),
+    ),
+    { initialValue: VIEW_OPTIONS[0].value },
+  );
+
+  /** Changes the part on screen, replacing the history entry (the back button leaves the page). */
+  protected setView(view: YearView): void {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { view: view === VIEW_OPTIONS[0].value ? null : view },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
+
+  /** Nothing to show for the year. One with only hours (a postgame, a run across years) is not empty. */
+  protected readonly emptyYear = computed(() => {
+    const s = this.summary();
+    return !!s && s.experienceCount === 0 && !s.totalHours && !s.onlineHours;
+  });
 
   protected readonly tabs = computed(() => yearTabs(this.years() ?? [], this.year()));
 
@@ -246,7 +291,7 @@ export class Years {
 
   /** Phone year selector: same navigation as the desktop tabs. */
   protected goToYear(year: number): void {
-    void this.router.navigate(['/years', year]);
+    void this.router.navigate(['/years', year], { queryParamsHandling: 'preserve' });
   }
 
   /** `/years` lands on the most recent year with data. */
@@ -255,7 +300,7 @@ export class Years {
     // The URL, not `year()`: a cached years list answers synchronously, before the paramMap
     // subscription below has set `year()`, and would send `/years/2024` to the latest year.
     if (this.route.snapshot.paramMap.get('year') === null && latest !== null) {
-      this.router.navigate(['/years', latest], { replaceUrl: true });
+      this.router.navigate(['/years', latest], { replaceUrl: true, queryParamsHandling: 'preserve' });
     }
   }
 

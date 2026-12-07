@@ -787,6 +787,11 @@
       "saveError": "Couldn't save the notes.",
       "savedAgo": "Saved {{ago}}",
       "tooLong": "Each text allows at most {{max}} characters."
+    },
+    "view": {
+      "best": "The best",
+      "activity": "Activity",
+      "detail": "Detail"
     }
   },
   "theme": {

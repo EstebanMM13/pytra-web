@@ -1,16 +1,38 @@
-import { Component } from '@angular/core';
+import { Component, input } from '@angular/core';
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
 import { YearExperience, YearSummary } from '../../core/models/stats.model';
 import { StatsService } from '../../core/services/stats.service';
 import { Navbar } from '../../shared/navbar/navbar';
+import { StatsActivity } from '../stats/stats-activity';
+import { StatsHabits } from '../stats/stats-habits';
+import { StatsRatings } from '../stats/stats-ratings';
+import { StatsYearPlatforms } from '../stats/stats-year-platforms';
 import { Years } from './years';
 
 @Component({ selector: 'app-navbar', template: '' })
 class NavbarStub {}
+
+// The stats blocks load their own data (see their specs): here, only that the view shows them.
+@Component({ selector: 'app-stats-activity', template: '{{ year() }}' })
+class ActivityStub {
+  readonly year = input<number>();
+}
+@Component({ selector: 'app-stats-habits', template: '{{ year() }}' })
+class HabitsStub {
+  readonly year = input<number>();
+}
+@Component({ selector: 'app-stats-ratings', template: '{{ year() }}' })
+class RatingsStub {
+  readonly year = input<number>();
+}
+@Component({ selector: 'app-stats-year-platforms', template: '{{ year() }}' })
+class PlatformsStub {
+  readonly year = input<number>();
+}
 
 function summary(partial: Partial<YearSummary>): YearSummary {
   return {
@@ -53,7 +75,7 @@ function run(gameId: number, gameName: string, coverImageUrl: string | null): Ye
 }
 
 describe('Years page', () => {
-  function setup(data: YearSummary) {
+  function setup(data: YearSummary, view: string | null = null) {
     TestBed.configureTestingModule({
       imports: [Years],
       providers: [
@@ -63,20 +85,24 @@ describe('Years page', () => {
           provide: ActivatedRoute,
           useValue: {
             paramMap: of(convertToParamMap({ year: '2025' })),
+            queryParamMap: of(convertToParamMap(view ? { view } : {})),
             snapshot: { paramMap: convertToParamMap({ year: '2025' }) },
           },
         },
         {
           provide: StatsService,
           useValue: {
-            getYears: () => of([2025]),
+            getYears: () => of([2025, 2024]),
             getByYear: () => of([]),
             getYearSummary: () => of(data),
           },
         },
       ],
     });
-    TestBed.overrideComponent(Years, { remove: { imports: [Navbar] }, add: { imports: [NavbarStub] } });
+    TestBed.overrideComponent(Years, {
+      remove: { imports: [Navbar, StatsActivity, StatsHabits, StatsRatings, StatsYearPlatforms] },
+      add: { imports: [NavbarStub, ActivityStub, HabitsStub, RatingsStub, PlatformsStub] },
+    });
     const fixture = TestBed.createComponent(Years);
     fixture.detectChanges();
     return fixture.nativeElement as HTMLElement;
@@ -114,7 +140,7 @@ describe('Years page', () => {
   });
 
   it('lists the runs as run rows with their cover behind them', () => {
-    const el = setup(summary({ experiences: [run(1, 'Hades', 'hades.jpg')] }));
+    const el = setup(summary({ experiences: [run(1, 'Hades', 'hades.jpg')] }), 'detail');
     const rows = el.querySelectorAll('[data-year-run] app-run-row');
     expect(rows).toHaveLength(1);
     expect(rows[0].querySelector('img[src="hades.jpg"]')).not.toBeNull();
@@ -147,7 +173,7 @@ describe('Years page', () => {
   it("tags each run with what it was in the year and shows that year's hours with the total", () => {
     const postgame = { ...run(1, 'Silksong', null), yearRole: 'POSTGAME', yearHours: 9.62, hours: 40, fullCompletion: true } as YearExperience;
     const credits = { ...run(2, 'Hades', null), yearRole: 'COMPLETED', yearHours: 20, hours: 20 } as YearExperience;
-    const el = setup(summary({ experiences: [postgame, credits] }));
+    const el = setup(summary({ experiences: [postgame, credits] }), 'detail');
     const [first, second] = [...el.querySelectorAll('[data-year-run]')];
     expect(first.querySelector('[data-year-role]')!.textContent).toContain('years.role.POSTGAME');
     expect(first.textContent).toContain('years.ofTotal');
@@ -166,8 +192,7 @@ describe('Years page', () => {
           dated(2, 'Silksong', '2024-12-20', '2025-02-01'),
           dated(3, 'Hades', '2025-03-10', null),
         ],
-      }),
-    );
+      }), 'detail');
     const names = () => [...el.querySelectorAll('[data-year-run]')].map((r) => r.textContent!.match(/Saros|Silksong|Hades/)![0]);
     expect(names()).toEqual(['Silksong', 'Hades', 'Saros']);
     expect(el.textContent).not.toContain('years.byRating');
@@ -182,7 +207,7 @@ describe('Years page', () => {
 
   it("lists the year's replays in their own card", () => {
     const replay = { ...run(1, 'Silksong', null), runLabel: 'Run 2', replay: true } as YearExperience;
-    const el = setup(summary({ experiences: [replay, run(2, 'Hades', null)] }));
+    const el = setup(summary({ experiences: [replay, run(2, 'Hades', null)] }), 'detail');
     const rows = [...el.querySelectorAll('[data-year-replay]')];
     expect(rows).toHaveLength(1);
     expect(rows[0].textContent).toContain('Silksong');
@@ -194,8 +219,7 @@ describe('Years page', () => {
       summary({
         topSagas: [{ sagaId: 1, sagaName: 'Spider-Man', gameCount: 1, experienceCount: 1, totalHours: 66.25 }],
         topGenres: [{ genreId: 1, genreName: 'Acción', gameCount: 3, experienceCount: 3, totalHours: 66.25 }],
-      } as Partial<YearSummary>),
-    );
+      } as Partial<YearSummary>), 'detail');
     const figures = [...el.querySelectorAll('[data-breakdown-hours]')];
     expect(figures).toHaveLength(2);
     for (const figure of figures) expect(figure.classList).toContain('whitespace-nowrap');
@@ -207,5 +231,59 @@ describe('Years page', () => {
     const platinum = labels.findIndex((t) => t.includes('years.stats.platinums'));
     expect(labels[platinum + 1]).toContain('years.stats.fullCompletions');
     expect(labels[platinum + 1]).toContain('3');
+  });
+
+  it('sits in the years tab of the stats area', () => {
+    const el = setup(summary({}));
+    expect(el.querySelector('[data-stats-tabs] [aria-current="page"]')!.getAttribute('data-stats-tab')).toBe('years');
+  });
+
+  it('opens on the best of the year, with its note, leaving the activity and the detail to their views', () => {
+    const el = setup(summary({ experiences: [run(1, 'Hades', null)] }), 'nope');
+    expect(el.querySelector('app-stat-card')).not.toBeNull();
+    expect(el.querySelector('#year-note-summary')).not.toBeNull();
+    expect(el.querySelector('[data-year-run], app-stats-activity, app-stats-habits')).toBeNull();
+  });
+
+  it('shows the hours per month and the calendar in the activity view', () => {
+    const el = setup(summary({}), 'activity');
+    expect(el.querySelector('app-mini-bar-chart')).not.toBeNull();
+    expect(el.querySelector('app-stats-activity')!.textContent).toBe('2025');
+    expect(el.querySelector('#year-note-summary, [data-year-run], app-stats-habits')).toBeNull();
+  });
+
+  it('shows the calendar of a year without runs (it may have diary days)', () => {
+    const el = setup(summary({ experienceCount: 0, totalHours: 0 }), 'activity');
+    expect(el.querySelector('app-stats-activity')).not.toBeNull();
+    expect(el.querySelector('[data-empty-year]')).toBeNull();
+  });
+
+  it("shows the runs and the year's platforms, habits and ratings in the detail view", () => {
+    const el = setup(summary({ experiences: [run(1, 'Hades', null)] }), 'detail');
+    expect(el.querySelectorAll('[data-year-run]')).toHaveLength(1);
+    for (const block of ['app-stats-year-platforms', 'app-stats-habits', 'app-stats-ratings']) {
+      expect(el.querySelector(block)!.textContent).toBe('2025');
+    }
+  });
+
+  it('says an empty year is empty in the detail view too, even with a note', () => {
+    const note = { summary: 'x', highlights: null, updatedAt: null };
+    const el = setup(summary({ experienceCount: 0, totalHours: 0, note }), 'detail');
+    expect(el.querySelectorAll('[data-empty-year]')).toHaveLength(1);
+    expect(el.querySelector('app-stats-habits')).toBeNull();
+  });
+
+  it('keeps the picked view when changing years', () => {
+    const el = setup(summary({}), 'detail');
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    el.querySelector<HTMLButtonElement>('[data-year-older]')!.click();
+    expect(navigate).toHaveBeenCalledWith(['/years', 2024], { queryParamsHandling: 'preserve' });
+  });
+
+  it('puts the picked view in the URL', () => {
+    const el = setup(summary({}));
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    el.querySelectorAll<HTMLButtonElement>('[data-year-view] button')[1].click();
+    expect(navigate).toHaveBeenCalledWith([], expect.objectContaining({ queryParams: { view: 'activity' }, replaceUrl: true }));
   });
 });
