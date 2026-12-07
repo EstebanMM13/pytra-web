@@ -24,7 +24,7 @@ const figure = (el: HTMLElement, link: string) =>
   el.querySelector(`[data-hub-card][href="${link}"] [data-hub-figure]`)!.textContent!.trim();
 
 /** The ratings card is the last one (it shares its link with the habits card). */
-const ratingFigure = (el: HTMLElement) => [...el.querySelectorAll('[data-hub-figure]')].at(-1)!.textContent!.trim();
+const ratingFigure = (el: HTMLElement) => [...el.querySelectorAll('[data-hub-style] [data-hub-figure]')].at(-1)!.textContent!.trim();
 
 describe('Stats summary', () => {
   function setup(
@@ -108,7 +108,7 @@ describe('Stats summary', () => {
   it('shows a teaser figure per card', () => {
     const el = setup();
     const figures = [...el.querySelectorAll('[data-hub-figure]')].map((f) => f.textContent!.trim());
-    expect(figures).toEqual(['Elden Ring', 'Witcher 3', 'Zelda', 'RPG', 'PlayStation 5', 'FromSoftware', 'stats.days', 'stats.days', '7,94']);
+    expect(figures).toEqual(['stats.days', 'stats.days', '7,94', 'Elden Ring', 'Witcher 3', 'Zelda', 'RPG', 'PlayStation 5', 'FromSoftware']);
   });
 
   it('charts the hours of every year, each opening its page', () => {

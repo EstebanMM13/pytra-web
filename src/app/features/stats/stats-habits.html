@@ -32,7 +32,7 @@
   </app-stats-hero>
 
   @if (t.fastest || t.slowest) {
-    <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 md:gap-3">
+    <div class="grid grid-cols-1 gap-2 sm:auto-cols-[minmax(0,1fr)] sm:grid-flow-col sm:grid-cols-none md:gap-6">
       @for (entry of [{ key: 'fastest', label: 'stats.habits.fastest', run: t.fastest }, { key: 'slowest', label: 'stats.habits.slowest', run: t.slowest }]; track entry.key) {
         @if (entry.run; as run) {
           <a
@@ -69,42 +69,37 @@
     </div>
   }
 
-  <!--
-    Two columns from lg: days to finish and length vs rating stacked beside the (longer)
-    abandonment list, so no card is stretched to its neighbour's height.
-  -->
-  <div class="grid grid-cols-1 items-start gap-4 md:gap-5 lg:grid-cols-2">
-    <div class="flex flex-col gap-4 md:gap-5">
-      <section class="rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
-        <app-section-header class="mb-3" [label]="'stats.habits.timeToFinish' | translate" />
-        @if (t.sampleSize > 0) {
-          @if (t.medianDays !== null) {
-            <p class="mb-3 flex flex-wrap items-baseline gap-x-2 gap-y-0.5" data-median>
-              <span class="font-mono text-2xl font-bold tracking-[-0.03em] text-brand-light">{{
-                'stats.days' | translatePlural: roundDays(t.medianDays)
-              }}</span>
-              <span class="text-xs text-muted">
-                {{ 'stats.habits.median' | translate }}
-                @if (t.averageDays !== null) {
-                  · {{ 'stats.habits.averageHint' | translate: { days: ('stats.days' | translatePlural: roundDays(t.averageDays)) } }}
-                }
-              </span>
-            </p>
-          }
-          <app-stats-column-chart [columns]="dayColumns()" data-day-buckets />
-          <p class="mt-2 text-xs text-faint">{{ 'stats.habits.sample' | translatePlural: t.sampleSize }}</p>
-        } @else {
-          <p class="py-6 text-center text-sm text-muted">{{ 'stats.habits.noTimes' | translate }}</p>
+  <!-- Cards of a row share its height: three from xl, two over a full-width one from lg. -->
+  <div class="grid grid-cols-1 gap-4 md:gap-6 lg:grid-cols-2 xl:grid-cols-3">
+    <section class="flex flex-col rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
+      <app-section-header class="mb-3" [label]="'stats.habits.timeToFinish' | translate" />
+      @if (t.sampleSize > 0) {
+        @if (t.medianDays !== null) {
+          <p class="mb-3 flex flex-wrap items-baseline gap-x-2 gap-y-0.5" data-median>
+            <span class="font-mono text-2xl font-bold tracking-[-0.03em] text-brand-light">{{
+              'stats.days' | translatePlural: roundDays(t.medianDays)
+            }}</span>
+            <span class="text-xs text-muted">
+              {{ 'stats.habits.median' | translate }}
+              @if (t.averageDays !== null) {
+                · {{ 'stats.habits.averageHint' | translate: { days: ('stats.days' | translatePlural: roundDays(t.averageDays)) } }}
+              }
+            </span>
+          </p>
         }
-      </section>
-
-      <section class="rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
-        <app-section-header class="mb-3" [label]="'stats.habits.hoursVsRating' | translate" />
-        <app-stats-bar-list [bars]="hoursRows()" tone="gold" data-hours-buckets />
-      </section>
-    </div>
+        <app-stats-column-chart class="my-auto" [columns]="dayColumns()" data-day-buckets />
+        <p class="mt-2 text-xs text-faint">{{ 'stats.habits.sample' | translatePlural: t.sampleSize }}</p>
+      } @else {
+        <p class="py-6 text-center text-sm text-muted">{{ 'stats.habits.noTimes' | translate }}</p>
+      }
+    </section>
 
     <section class="rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
+      <app-section-header class="mb-3" [label]="'stats.habits.hoursVsRating' | translate" />
+      <app-stats-bar-list [bars]="hoursRows()" tone="gold" data-hours-buckets />
+    </section>
+
+    <section class="rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px] lg:col-span-2 xl:col-span-1">
       <app-section-header class="mb-3" [label]="'stats.habits.abandonment' | translate" />
       @if (abandonmentRows().length) {
         <app-stats-bar-list [bars]="abandonmentRows()" [limit]="preview" tone="danger" data-abandonment />
@@ -122,7 +117,7 @@
   <app-stats-load-error (retry)="section.retry()" />
 } @else {
   <app-skeleton class="h-[166px] rounded-[14px] md:h-[188px]" />
-  <div class="grid grid-cols-1 items-start gap-4 md:gap-5 lg:grid-cols-2">
+  <div class="grid grid-cols-1 gap-4 md:gap-6 lg:grid-cols-2">
     <app-skeleton class="h-[300px] rounded-[14px]" />
     <app-skeleton class="h-[300px] rounded-[14px]" />
   </div>

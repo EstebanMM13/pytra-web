@@ -62,7 +62,7 @@
 
     <!-- All time, these lists are the rankings tab's "by rating" order. -->
     @if (s.year !== null) {
-      <div class="grid grid-cols-1 items-start gap-4 md:gap-5 lg:grid-cols-2">
+      <div class="grid grid-cols-1 gap-4 md:gap-6 lg:grid-cols-2">
         <section class="rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
           <app-section-header class="mb-3" [label]="'stats.ratings.byGenre' | translate" />
           @if (genreRows().length) {

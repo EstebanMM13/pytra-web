@@ -1,6 +1,6 @@
 <app-navbar />
 
-<main class="mx-auto flex max-w-7xl flex-col gap-4 px-5 pt-3 pb-8 md:gap-6 md:px-6 md:pt-8 md:pb-12 lg:px-10">
+<main class="mx-auto flex max-w-7xl flex-col gap-4 px-5 pt-3 pb-8 md:gap-6 md:px-6 md:pt-10 md:pb-12 lg:px-10">
   <app-stats-tabs active="rankings" />
   <app-stats-page-header
     [title]="'stats.eras.heading.lead' | translate"
@@ -29,50 +29,45 @@
       </app-stats-spotlight>
     }
 
-    <!--
-      Two columns from lg: the decades and the callouts under them beside the (longer) release-year
-      list, so neither column leaves a stretched empty card.
-    -->
-    <div class="grid grid-cols-1 items-start gap-4 md:gap-5 lg:grid-cols-2">
-      <div class="flex flex-col gap-4 md:gap-5">
-        <section class="rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
-          <app-section-header class="mb-3" [label]="'stats.eras.decades' | translate" />
-          @if (decadeColumns().length) {
-            <app-stats-column-chart [columns]="decadeColumns()" data-decades />
-            <app-segmented class="mt-4 mb-3" stretch [options]="rankingOptions" [(value)]="ranking" data-ranking />
-            @if (decadeRows().length) {
-              <app-stats-bar-list [bars]="decadeRows()" [tone]="ranking() === 'rating' ? 'gold' : 'brand'" ranked data-decade-list />
-            } @else {
-              <p class="py-6 text-center text-sm text-muted">{{ 'common.noData' | translate }}</p>
-            }
-            @if (ranking() === 'rating') {
-              <p class="mt-3 text-xs text-faint" data-threshold>{{ 'stats.eras.threshold' | translate: { count: minRated } }}</p>
-            }
-          } @else {
-            <p class="py-6 text-center text-sm text-muted">{{ 'stats.eras.noDecades' | translate }}</p>
-          }
-          @if (eras.undatedGameCount > 0) {
-            <p class="mt-3 text-xs text-faint">{{ 'stats.eras.undated' | translatePlural: eras.undatedGameCount }}</p>
-          }
-        </section>
-
-        @if (callouts().length) {
-          <div class="grid grid-cols-1 gap-2 sm:grid-cols-3 md:gap-3 lg:grid-cols-1" data-era-callouts>
-            @for (c of callouts(); track c.key) {
-              <app-stats-callout
-                [link]="c.link"
-                [queryParams]="c.queryParams"
-                [label]="c.label | translate"
-                [name]="c.name"
-                [covers]="c.covers"
-                [figureClass]="c.figureClass"
-                [attr.data-era-callout]="c.key"
-                >{{ c.figure }}</app-stats-callout
-              >
-            }
-          </div>
+    @if (callouts().length) {
+      <div class="grid grid-cols-1 gap-2 sm:auto-cols-[minmax(0,1fr)] sm:grid-flow-col sm:grid-cols-none md:gap-6" data-era-callouts>
+        @for (c of callouts(); track c.key) {
+          <app-stats-callout
+            [link]="c.link"
+            [queryParams]="c.queryParams"
+            [label]="c.label | translate"
+            [name]="c.name"
+            [covers]="c.covers"
+            [figureClass]="c.figureClass"
+            [attr.data-era-callout]="c.key"
+            >{{ c.figure }}</app-stats-callout
+          >
         }
       </div>
+    }
+
+    <!-- Side by side from lg, both cards take the row's height. -->
+    <div class="grid grid-cols-1 gap-4 md:gap-6 lg:grid-cols-2">
+      <section class="rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
+        <app-section-header class="mb-3" [label]="'stats.eras.decades' | translate" />
+        @if (decadeColumns().length) {
+          <app-stats-column-chart [columns]="decadeColumns()" data-decades />
+          <app-segmented class="mt-4 mb-3" stretch [options]="rankingOptions" [(value)]="ranking" data-ranking />
+          @if (decadeRows().length) {
+            <app-stats-bar-list [bars]="decadeRows()" [tone]="ranking() === 'rating' ? 'gold' : 'brand'" ranked data-decade-list />
+          } @else {
+            <p class="py-6 text-center text-sm text-muted">{{ 'common.noData' | translate }}</p>
+          }
+          @if (ranking() === 'rating') {
+            <p class="mt-3 text-xs text-faint" data-threshold>{{ 'stats.eras.threshold' | translate: { count: minRated } }}</p>
+          }
+        } @else {
+          <p class="py-6 text-center text-sm text-muted">{{ 'stats.eras.noDecades' | translate }}</p>
+        }
+        @if (eras.undatedGameCount > 0) {
+          <p class="mt-3 text-xs text-faint">{{ 'stats.eras.undated' | translatePlural: eras.undatedGameCount }}</p>
+        }
+      </section>
 
       <section class="rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
         <app-section-header class="mb-3" [label]="'stats.eras.years' | translate" />
@@ -87,7 +82,7 @@
     <app-stats-load-error (retry)="section.retry()" />
   } @else {
     <app-skeleton class="h-[132px] md:h-[150px]" [class]="heroRadius" />
-    <div class="grid grid-cols-1 items-start gap-4 md:gap-5 lg:grid-cols-2">
+    <div class="grid grid-cols-1 gap-4 md:gap-6 lg:grid-cols-2">
       <app-skeleton class="h-[320px] rounded-[14px]" />
       <app-skeleton class="h-[320px] rounded-[14px]" />
     </div>

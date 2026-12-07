@@ -1,9 +1,9 @@
 <app-navbar />
 
-<main class="mx-auto flex max-w-7xl flex-col gap-4 px-5 pt-3 pb-10 md:gap-[26px] md:px-6 md:pt-8 md:pb-12 lg:px-10">
+<main class="mx-auto flex max-w-7xl flex-col gap-4 px-5 pt-3 pb-10 md:gap-6 md:px-6 md:pt-10 md:pb-12 lg:px-10">
   <app-stats-tabs active="years" />
   @if (noYears()) {
-    <h1 class="font-display text-stat font-bold tracking-[-0.03em] md:text-hero">{{ 'years.title' | translate }}</h1>
+    <h1 class="font-display text-stat font-bold tracking-[-0.03em] md:text-display md:tracking-[-0.035em]">{{ 'years.title' | translate }}</h1>
     <div
       class="flex flex-col items-center gap-3 rounded-[14px] border border-card-border card-glass px-6 py-14 text-center"
     >
@@ -138,7 +138,7 @@
 
             <!-- GOTY · surprises · disappointments -->
             <div
-              class="grid grid-cols-1 gap-2 sm:grid-cols-2 md:gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)]"
+              class="grid grid-cols-1 gap-2 sm:grid-cols-2 md:gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)]"
             >
               <section
                 class="gold-border relative isolate flex min-w-0 sm:col-span-2 flex-col gap-2 rounded-[14px] p-[18px] md:gap-2.5 md:p-6 lg:col-span-1"
@@ -231,7 +231,7 @@
             <!-- Rankings (Obsidian sections): cards that share a row always share its height. Same-length
                  lists spread their rows to end flush; lists of different lengths keep natural rows. -->
             @let spreadRankings = s.topRated.length === mostPlayed().length;
-            <div class="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-5">
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-6">
               <section class="flex flex-col rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
                 <app-section-header collapseKey="years.topRated" collapseGroup="years.rankings" class="mb-3.5" [label]="'years.topRated' | translate" />
                 @for (g of s.topRated; track g.gameId; let i = $index) {
@@ -290,7 +290,7 @@
 
           <!-- Yearly note -->
           <section class="rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
-            <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
+            <div class="grid grid-cols-1 gap-5 md:gap-6 lg:grid-cols-2">
               <div class="flex flex-col gap-3">
                 <app-section-header collapseKey="years.noteSummary" collapseGroup="years.notes" collapseGroupFrom="lg" [label]="'years.note.summary' | translate" />
                 <textarea
@@ -429,7 +429,7 @@
             </section>
 
             <!-- Breakdown: sagas, genres and replays as three cards of the same rows (name, counts, hours on one line) -->
-            <div class="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-5 lg:grid-cols-3">
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-6 lg:grid-cols-3">
               <section class="rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
                 <app-section-header collapseKey="years.topSagas" collapseGroup="years.breakdown" class="mb-3.5" [label]="'years.topSagas' | translate" />
                 @for (saga of s.topSagas; track saga.sagaId) {
@@ -509,12 +509,12 @@
           <app-skeleton class="h-[72px] rounded-xl md:h-[90px]" />
         }
       </div>
-      <div class="grid grid-cols-1 gap-4 md:gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)]">
+      <div class="grid grid-cols-1 gap-4 md:gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)]">
         <app-skeleton class="h-[150px] rounded-[14px]" />
         <app-skeleton class="hidden h-[150px] rounded-[14px] lg:block" />
         <app-skeleton class="hidden h-[150px] rounded-[14px] lg:block" />
       </div>
-      <div class="grid grid-cols-1 gap-4 md:gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+      <div class="grid grid-cols-1 gap-4 md:gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
         <app-skeleton class="h-[240px] rounded-[14px]" />
         <app-skeleton class="h-[240px] rounded-[14px]" />
       </div>

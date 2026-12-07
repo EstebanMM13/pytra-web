@@ -1,12 +1,12 @@
 <app-navbar />
 
-<main class="mx-auto flex max-w-7xl flex-col gap-3.5 px-5 pt-3 pb-8 md:gap-[22px] md:px-6 md:pt-10 md:pb-12 lg:px-10">
+<main class="mx-auto flex max-w-7xl flex-col gap-3.5 px-5 pt-3 pb-8 md:gap-6 md:px-6 md:pt-10 md:pb-12 lg:px-10">
   <app-library-tabs active="games" />
 
   <!-- Title -->
   <div class="flex items-end justify-between gap-4">
     <div class="min-w-0">
-      <h1 class="font-display text-stat font-bold tracking-[-0.03em] md:text-hero">{{ 'library.title' | translate }}</h1>
+      <h1 class="font-display text-stat font-bold tracking-[-0.03em] md:text-display md:tracking-[-0.035em]">{{ 'library.title' | translate }}</h1>
       @if (!loading()) {
         <p class="mt-1.5 hidden text-sm text-muted md:block">
           {{ 'common.games' | translatePlural: cardGames().length }} · {{ 'library.runsCount' | translatePlural: runCount() }}

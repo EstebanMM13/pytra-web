@@ -1,6 +1,6 @@
 <app-navbar />
 
-<main class="mx-auto flex max-w-7xl flex-col gap-5 px-5 pt-3 pb-8 md:gap-7 md:px-6 md:pt-8 md:pb-12 lg:px-10">
+<main class="mx-auto flex max-w-7xl flex-col gap-5 px-5 pt-3 pb-8 md:gap-6 md:px-6 md:pt-10 md:pb-12 lg:px-10">
   <app-stats-tabs active="summary" />
   <header class="min-w-0">
     <!-- Title with its key word in the brand gradient, as the dashboard greeting and the year page. -->
@@ -51,10 +51,70 @@
     }
   </section>
 
+  <section data-hub-style>
+    <app-section-header class="mb-3" [label]="'stats.hub.style' | translate" />
+    <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 md:gap-6">
+      @let a = activity();
+      <app-stats-hub-card
+        class="col-span-2 sm:col-span-1"
+        [link]="'/years/' + currentYear"
+        [queryParams]="{ view: 'activity' }"
+        [icon]="icons.flame"
+        [title]="'stats.hub.activity' | translate"
+        [loading]="a === undefined"
+        [figure]="a ? ('stats.days' | translatePlural: a.currentStreak.length) : null"
+        [hint]="
+          a
+            ? a.longestStreak.length > 0
+              ? ('stats.hub.activityHint' | translate: { best: ('stats.days' | translatePlural: a.longestStreak.length) })
+              : ('stats.hub.activityEmpty' | translate)
+            : null
+        "
+      >
+        <!-- Fixed cells, newest on the right: a wider card shows more days, the oldest are clipped. -->
+        <span class="flex h-full items-end justify-end gap-[3px] overflow-hidden">
+          @for (day of activityStrip(); track day.date) {
+            <span class="h-4 w-2.5 shrink-0 rounded-[3px] md:h-5 md:w-3" [class]="levelClass[day.level]" data-hub-day></span>
+          }
+        </span>
+      </app-stats-hub-card>
+
+      @let median = medianDays();
+      <app-stats-hub-card
+        link="/stats/style"
+        [icon]="icons.habits"
+        [title]="'stats.hub.habits' | translate"
+        [loading]="completion() === undefined"
+        [figure]="median !== null ? ('stats.days' | translatePlural: median) : null"
+        [hint]="median !== null ? ('stats.hub.habitsHint' | translate) : ('common.noData' | translate)"
+      >
+        <ng-container *ngTemplateOutlet="shareBar; context: { $implicit: habitSlices() }" />
+      </app-stats-hub-card>
+
+      @let r = ratingsTeaser();
+      <app-stats-hub-card
+        link="/stats/style"
+        [accent]="gold"
+        [icon]="icons.star"
+        [title]="'stats.hub.ratings' | translate"
+        [loading]="r === undefined"
+        [figure]="r ? (r.mean | rating) : null"
+        [figureClass]="r ? 'font-mono ' + (r.mean | ratingTone) : ''"
+        [hint]="r ? ('stats.hub.ratingsHint' | translatePlural: r.count) : ('common.noData' | translate)"
+      >
+        <span class="flex h-full items-end gap-0.5">
+          @for (height of ratingBars(); track $index) {
+            <span class="bar-grow min-w-0 flex-1 rounded-t-[2px] bg-gold" [style.height.%]="height" data-hub-rating-bar></span>
+          }
+        </span>
+      </app-stats-hub-card>
+    </div>
+  </section>
+
   <!-- The first of each ranking, opening it: six cards, two columns (three full rows) up to lg. -->
   <section data-hub-leaders>
     <app-section-header class="mb-3" [label]="'stats.hub.leaders' | translate" />
-    <div class="grid grid-cols-2 gap-2 md:gap-3 lg:grid-cols-3">
+    <div class="grid grid-cols-2 gap-2 md:gap-6 lg:grid-cols-3">
       @let played = topPlayed();
       <app-stats-hub-card
         link="/stats/games"
@@ -152,66 +212,6 @@
             }
           </span>
         }
-      </app-stats-hub-card>
-    </div>
-  </section>
-
-  <section data-hub-style>
-    <app-section-header class="mb-3" [label]="'stats.hub.style' | translate" />
-    <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 md:gap-3">
-      @let a = activity();
-      <app-stats-hub-card
-        class="col-span-2 sm:col-span-1"
-        [link]="'/years/' + currentYear"
-        [queryParams]="{ view: 'activity' }"
-        [icon]="icons.flame"
-        [title]="'stats.hub.activity' | translate"
-        [loading]="a === undefined"
-        [figure]="a ? ('stats.days' | translatePlural: a.currentStreak.length) : null"
-        [hint]="
-          a
-            ? a.longestStreak.length > 0
-              ? ('stats.hub.activityHint' | translate: { best: ('stats.days' | translatePlural: a.longestStreak.length) })
-              : ('stats.hub.activityEmpty' | translate)
-            : null
-        "
-      >
-        <!-- Fixed cells, newest on the right: a wider card shows more days, the oldest are clipped. -->
-        <span class="flex h-full items-end justify-end gap-[3px] overflow-hidden">
-          @for (day of activityStrip(); track day.date) {
-            <span class="h-4 w-2.5 shrink-0 rounded-[3px] md:h-5 md:w-3" [class]="levelClass[day.level]" data-hub-day></span>
-          }
-        </span>
-      </app-stats-hub-card>
-
-      @let median = medianDays();
-      <app-stats-hub-card
-        link="/stats/style"
-        [icon]="icons.habits"
-        [title]="'stats.hub.habits' | translate"
-        [loading]="completion() === undefined"
-        [figure]="median !== null ? ('stats.days' | translatePlural: median) : null"
-        [hint]="median !== null ? ('stats.hub.habitsHint' | translate) : ('common.noData' | translate)"
-      >
-        <ng-container *ngTemplateOutlet="shareBar; context: { $implicit: habitSlices() }" />
-      </app-stats-hub-card>
-
-      @let r = ratingsTeaser();
-      <app-stats-hub-card
-        link="/stats/style"
-        [accent]="gold"
-        [icon]="icons.star"
-        [title]="'stats.hub.ratings' | translate"
-        [loading]="r === undefined"
-        [figure]="r ? (r.mean | rating) : null"
-        [figureClass]="r ? 'font-mono ' + (r.mean | ratingTone) : ''"
-        [hint]="r ? ('stats.hub.ratingsHint' | translatePlural: r.count) : ('common.noData' | translate)"
-      >
-        <span class="flex h-full items-end gap-0.5">
-          @for (height of ratingBars(); track $index) {
-            <span class="bar-grow min-w-0 flex-1 rounded-t-[2px] bg-gold" [style.height.%]="height" data-hub-rating-bar></span>
-          }
-        </span>
       </app-stats-hub-card>
     </div>
   </section>

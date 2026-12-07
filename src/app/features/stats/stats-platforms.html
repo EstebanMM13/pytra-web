@@ -1,6 +1,6 @@
 <app-navbar />
 
-<main class="mx-auto flex max-w-7xl flex-col gap-4 px-5 pt-3 pb-8 md:gap-6 md:px-6 md:pt-8 md:pb-12 lg:px-10">
+<main class="mx-auto flex max-w-7xl flex-col gap-4 px-5 pt-3 pb-8 md:gap-6 md:px-6 md:pt-10 md:pb-12 lg:px-10">
   <app-stats-tabs active="rankings" />
   <app-stats-page-header
     [title]="'stats.platforms.heading.lead' | translate"
@@ -40,7 +40,7 @@
     }
 
     <!-- Side by side from lg, both cards take the row's height. -->
-    <div class="grid grid-cols-1 items-start gap-4 md:gap-5 lg:grid-cols-2 lg:items-stretch">
+    <div class="grid grid-cols-1 gap-4 md:gap-6 lg:grid-cols-2">
       <section class="rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
         <app-section-header class="mb-3" [label]="'stats.rankings.platforms' | translate" />
         <app-segmented class="mb-3" stretch [options]="rankingOptions" [(value)]="ranking" data-ranking />
@@ -102,7 +102,7 @@
     <app-stats-load-error (retry)="section.retry()" />
   } @else {
     <app-skeleton class="h-[200px] rounded-[14px] md:h-[240px]" />
-    <div class="grid grid-cols-1 items-start gap-4 md:gap-5 lg:grid-cols-2">
+    <div class="grid grid-cols-1 gap-4 md:gap-6 lg:grid-cols-2">
       <app-skeleton class="h-[320px] rounded-[14px]" />
       <app-skeleton class="h-[320px] rounded-[14px]" />
     </div>

@@ -514,6 +514,8 @@
   html {
     background-color: var(--pt-bg);
     color: var(--pt-text);
+    /* Room for the scrollbar on every page, so short and long ones (and open dialogs) line up. */
+    scrollbar-gutter: stable;
   }
 
   body {

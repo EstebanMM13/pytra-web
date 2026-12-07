@@ -90,6 +90,10 @@ export const STATS_LIST_PREVIEW = 6;
               <span class="block min-w-0 flex-1">
                 <ng-container *ngTemplateOutlet="row; context: { $implicit: bar }" />
               </span>
+              @if (hasLinks()) {
+                <!-- The chevron's room, so the figures line up with the linked rows'. -->
+                <span class="-mr-1 w-4 shrink-0" aria-hidden="true" data-bar-chevron-room></span>
+              }
             </div>
           }
         </li>
@@ -160,6 +164,7 @@ export class StatsBarList {
   /** Rows shown before the "show all" toggle; null shows every row. */
   readonly limit = input<number | null>(null);
   protected readonly toneColor = computed(() => TONE_COLOR[this.tone()]);
+  protected readonly hasLinks = computed(() => this.bars().some((bar) => bar.link));
   /** Which rows are listed (keys and labels): a new list, e.g. another ranking, starts collapsed again. */
   private readonly identity = computed(() => this.bars().map((bar) => `${bar.key}|${bar.label}`).join('\n'));
   /** Collapsed again whenever the listed rows change; a refresh of the same rows keeps it open. */
