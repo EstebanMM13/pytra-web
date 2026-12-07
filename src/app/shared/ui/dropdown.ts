@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  booleanAttribute,
   computed,
   inject,
   input,
@@ -35,7 +36,9 @@ export interface DropdownOption<T extends string = string> {
     <button
       type="button"
       class="flex items-center gap-2 rounded-lg border px-3 py-[9px] text-label transition-colors hover:border-border-strong"
-      [class]="highlighted() ? 'border-brand text-brand-lighter' : 'border-border text-text-3'"
+      [class]="
+        (highlighted() ? 'border-brand text-brand-lighter' : 'border-border text-text-3') + (stretch() ? ' min-h-11 w-full' : '')
+      "
       aria-haspopup="listbox"
       [attr.aria-expanded]="open()"
       [attr.aria-label]="ariaLabel()"
@@ -45,7 +48,11 @@ export interface DropdownOption<T extends string = string> {
       @if (prefix()) {
         <span class="text-muted">{{ prefix() }}</span>
       }
-      <span class="font-medium" [class]="highlighted() ? 'text-brand-lighter' : 'text-text-2'">{{ selectedLabel() | translate }}</span>
+      <span
+        class="font-medium"
+        [class]="(highlighted() ? 'text-brand-lighter' : 'text-text-2') + (stretch() ? ' min-w-0 flex-1 truncate text-left' : '')"
+        >{{ selectedLabel() | translate }}</span
+      >
       <svg [lucideIcon]="icons.chevronDown" [size]="14" class="shrink-0 transition-transform" [class.rotate-180]="open()"></svg>
     </button>
 
@@ -93,6 +100,8 @@ export class Dropdown<T extends string = string> {
   readonly ariaLabel = input<string>('');
   /** Brand-coloured trigger, e.g. while a filter is active. */
   readonly highlighted = input(false);
+  /** The trigger fills the host's width (a touch-sized field), cutting a long label. */
+  readonly stretch = input(false, { transform: booleanAttribute });
   /** Which edge the popup aligns to. */
   readonly align = input<'start' | 'end'>('start');
 

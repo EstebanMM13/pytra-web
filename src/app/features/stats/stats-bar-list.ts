@@ -50,7 +50,8 @@ const MIN_SPREAD_ROWS = 3;
  * longer lists show their first rows and a "show all (N)" toggle that expands them in place (as
  * the profile achievements do); those long lists also get a button that reverses the order (bottom
  * rows first), each row keeping its rank. `fill` is for a list in a card as tall as its neighbours: the
- * rows share the card's height and, from lg, the expanded list scrolls inside it.
+ * rows share the card's height and, from lg, the expanded list scrolls inside it. Content marked
+ * `barListStart` goes before the rows, on the order button's line.
  */
 @Component({
   selector: 'app-stats-bar-list',
@@ -58,20 +59,21 @@ const MIN_SPREAD_ROWS = 3;
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[class]': "fill() ? 'flex flex-1 flex-col' : 'block'" },
   template: `
-    @if (cut() !== null) {
-      <div class="-mt-1 mb-1 flex justify-end">
+    <div class="flex flex-wrap items-center gap-2" [class]="cut() !== null ? '-mt-1 mb-1' : ''">
+      <ng-content select="[barListStart]" />
+      @if (cut() !== null) {
         <button
           type="button"
           (click)="reversed.set(!reversed())"
           [attr.aria-pressed]="reversed()"
-          class="flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-text-2 hover:bg-hover"
+          class="ml-auto flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-text-2 hover:bg-hover"
           data-bar-order
         >
           <svg [lucideIcon]="icons.arrowUpDown" [size]="14" aria-hidden="true"></svg>
           {{ (reversed() ? 'stats.order.ascending' : 'stats.order.descending') | translate }}
         </button>
-      </div>
-    }
+      }
+    </div>
     <ul
       class="flex flex-col"
       [class]="scrolls() ? 'lg:scroll-list lg:-mx-2 lg:max-h-[calc(var(--rows)*4.7rem)] lg:pr-2! lg:pl-2' : spreads() ? 'flex-1' : ''"

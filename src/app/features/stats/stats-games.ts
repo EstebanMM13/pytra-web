@@ -1,10 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { combineLatest, map } from 'rxjs';
 import { STATS_RANKING_LIMIT, StatsService } from '../../core/services/stats.service';
 import { Navbar } from '../../shared/navbar/navbar';
+import { Dropdown, DropdownOption } from '../../shared/ui/dropdown';
 import { SectionHeader } from '../../shared/ui/section-header';
 import { Segmented, SegmentedOption } from '../../shared/ui/segmented';
 import { Skeleton } from '../../shared/ui/skeleton';
@@ -42,6 +43,11 @@ const RANKING_PREVIEW = 10;
 const GAME_RANKINGS = ['mostPlayed', 'topRated', 'mostReplayed', 'longestRuns', 'shortGems', 'mostDaysPlayed'] as const;
 type GameRanking = (typeof GAME_RANKINGS)[number];
 
+const BY_OPTIONS: readonly DropdownOption<GameRanking>[] = GAME_RANKINGS.map((key) => ({
+  value: key,
+  label: `stats.games.${key}`,
+}));
+
 /** The ranking on screen. */
 interface Ranking {
   key: GameRanking;
@@ -62,6 +68,7 @@ interface Ranking {
 @Component({
   selector: 'app-stats-games',
   imports: [
+    Dropdown,
     Navbar,
     RouterLink,
     TranslatePipe,
@@ -78,10 +85,12 @@ interface Ranking {
   templateUrl: './stats-games.html',
 })
 export class StatsGames {
+  private readonly router = inject(Router);
   private readonly stats = inject(StatsService);
   private readonly format = statsFormat();
   protected readonly preview = RANKING_PREVIEW;
   protected readonly options = GAME_RANKINGS;
+  protected readonly byOptions = BY_OPTIONS;
   protected readonly by = toSignal(
     inject(ActivatedRoute).queryParamMap.pipe(
       map((params) => GAME_RANKINGS.find((key) => key === params.get('by')) ?? GAME_RANKINGS[0]),
@@ -107,6 +116,10 @@ export class StatsGames {
   private readonly games = computed(
     () => new Map((this.library() ?? []).map((game) => [game.id, game])),
   );
+
+  protected setBy(by: GameRanking): void {
+    void this.router.navigate(['/stats/games'], { queryParams: by === GAME_RANKINGS[0] ? {} : { by }, replaceUrl: true });
+  }
 
   private cover(gameId: number, name: string): StatsBar['cover'] {
     return { url: this.covers().get(gameId) ?? null, name };

@@ -1,6 +1,6 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { BehaviorSubject, Observable, Subject, of, throwError } from 'rxjs';
 import { GameRankings } from '../../core/models/stats.model';
@@ -143,6 +143,36 @@ describe('Stats games page', () => {
       ['games', 'sagas', 'genres', 'platforms', 'studios', 'eras'].map((kind) => `/stats/${kind}`),
     );
     expect(el.querySelector('[data-ranking-nav] [aria-current="page"]')!.getAttribute('href')).toBe('/stats/games');
+  });
+
+  it('picks the ranking page and the order from two dropdowns on phones, replacing the history entry', () => {
+    const { fixture, el } = setup('topRated');
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const pick = (dropdown: string, index: number) => {
+      el.querySelector<HTMLButtonElement>(`${dropdown} button`)!.click();
+      fixture.detectChanges();
+      el.querySelectorAll<HTMLElement>(`${dropdown} [role="option"]`)[index].click();
+      fixture.detectChanges();
+    };
+    expect(el.querySelector('[data-ranking-kind] button')!.textContent).toContain('stats.rankings.games');
+    expect(el.querySelector('[data-ranking-by] button')!.textContent).toContain('stats.games.topRated');
+
+    pick('[data-ranking-kind]', 1);
+    expect(navigate).toHaveBeenLastCalledWith(['/stats', 'sagas'], { replaceUrl: true });
+    pick('[data-ranking-by]', 2);
+    expect(navigate).toHaveBeenLastCalledWith(['/stats/games'], { queryParams: { by: 'mostReplayed' }, replaceUrl: true });
+    pick('[data-ranking-by]', 0);
+    expect(navigate).toHaveBeenLastCalledWith(['/stats/games'], { queryParams: {}, replaceUrl: true });
+  });
+
+  it('keeps the play mode switch when the picked mode has no games', () => {
+    const { fixture, el } = setup(null, { getMostPlayedOnline: () => of([]) });
+    el.querySelectorAll<HTMLButtonElement>('[data-play-mode-phone] button')[1].click();
+    fixture.detectChanges();
+    expect(el.querySelector('[data-ranking-empty]')).not.toBeNull();
+    el.querySelectorAll<HTMLButtonElement>('[data-play-mode-phone] button')[0].click();
+    fixture.detectChanges();
+    expect(rows(el, 'mostPlayed')).toHaveLength(2);
   });
 
   it('falls back to the most played on an unknown ranking (pending games are in the library)', () => {
