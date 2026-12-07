@@ -30,9 +30,9 @@ interface NavTab {
 
 const WEB_TABS: NavTab[] = [
   { path: '/dashboard', labelKey: 'nav.home', icon: ICONS.house },
-  { path: '/games', labelKey: 'nav.games', icon: ICONS.library },
-  // Years and sagas are sections of the stats hub: the tab stays lit on them.
-  { path: '/stats', labelKey: 'nav.stats', icon: ICONS.chartColumn, also: ['/years', '/sagas'] },
+  // Sagas are the library's other page, and the years a tab of the stats: their tabs stay lit on them.
+  { path: '/games', labelKey: 'nav.games', icon: ICONS.library, also: ['/sagas'] },
+  { path: '/stats', labelKey: 'nav.stats', icon: ICONS.chartColumn, also: ['/years'] },
   { path: '/diary', labelKey: 'nav.diary', icon: ICONS.calendarDays },
   { path: '/sync', labelKey: 'nav.sync', icon: ICONS.refreshCw, iconBelowLg: true },
 ];

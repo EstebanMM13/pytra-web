@@ -72,7 +72,9 @@ import {
   gameRating,
 } from './library.logic';
 import { LibraryFilters } from './library-filters';
+import { LibraryLongestPending } from './library-longest-pending';
 import { LibraryStatusPicker } from './library-status-picker';
+import { LibraryTabs } from './library-tabs';
 import { formatGenreName } from '../../shared/pipes/genre-name.pipe';
 import { decadeParams } from '../stats/stats.logic';
 import {
@@ -147,7 +149,9 @@ const STATS_FILTER_PARAMS: Params = { year: null, decade: null, released: null, 
     DlcBadge,
     GameEditDialog,
     LibraryFilters,
+    LibraryLongestPending,
     LibraryStatusPicker,
+    LibraryTabs,
     LucideDynamicIcon,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,

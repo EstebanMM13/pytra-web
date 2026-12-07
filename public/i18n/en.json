@@ -1192,7 +1192,15 @@
       "hoursChipBelow": "Runs under {{max}} h"
     },
     "statusShort": "Status",
-    "playFactsError": "Couldn't load your runs to apply this filter."
+    "playFactsError": "Couldn't load your runs to apply this filter.",
+    "tabs": {
+      "games": "Games",
+      "sagas": "Sagas"
+    },
+    "longestPending": {
+      "title": "Longest in the backlog",
+      "since": "since {{date}}"
+    }
   },
   "sagas": {
     "title": "Sagas",
@@ -1625,8 +1633,6 @@
   },
   "stats": {
     "subtitle": "Your gaming history, from every angle.",
-    "back": "Stats",
-    "backAria": "Back to Stats",
     "loadError": "Could not load the data.",
     "retry": "Retry",
     "days": "{{count}} days",
@@ -1634,19 +1640,12 @@
     "runs": "{{count}} runs",
     "runs_one": "{{count}} run",
     "hub": {
-      "sectionsLabel": "Sections",
       "activity": "Activity",
       "activityHint": "Current streak · record: {{best}}",
       "activityEmpty": "Log days in the diary to see your streaks",
-      "years": "Years",
-      "yearsHint": "played in {{year}}",
-      "sagas": "Sagas",
       "sagasFigure": "{{count}} sagas",
       "sagasFigure_one": "{{count}} saga",
-      "sagasHint": "Most played: {{name}}",
-      "platforms": "Platforms",
       "platformsHint": "{{hours}} · your main platform",
-      "studios": "Studios",
       "studiosHint": "{{hours}} · your most played studio",
       "habits": "Habits",
       "habitsHint": "median time to finish a run",
@@ -1657,14 +1656,18 @@
         "since": "played since {{year}}",
         "label": "Summary of your whole history"
       },
-      "eras": "Eras",
-      "erasHint": "{{hours}} · your most played decade",
-      "genres": "Genres",
-      "genresShort": "Genres",
       "genresHint": "{{percent}} of your hours · your main genre",
-      "games": "Games",
-      "gamesHint": "{{runs}} · your most replayed game",
-      "gamesEmpty": "Full rankings of your library"
+      "leaders": "Your number ones",
+      "style": "How you play",
+      "mostPlayed": "Most played",
+      "mostPlayedHint": "{{hours}} · single player",
+      "bestRated": "Best rated",
+      "bestRatedHint": "Rated {{rating}} · your best game",
+      "saga": "Saga",
+      "sagaHint": "{{hours}} · your most played saga",
+      "genre": "Genre",
+      "platform": "Platform",
+      "studio": "Studio"
     },
     "activity": {
       "statsLabel": "Activity summary",

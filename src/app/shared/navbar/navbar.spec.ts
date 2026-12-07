@@ -70,22 +70,24 @@ describe('Navbar', () => {
     expect(entries).toEqual(['/dashboard', '/games', '+', '/stats', '/diary']);
   });
 
-  it('lights the Stats tab on the years and sagas pages it groups', async () => {
+  it('lights the Stats tab on the years, and the Library one on the sagas', async () => {
     const { fixture, el } = setup();
     const router = TestBed.inject(Router);
-    for (const url of ['/stats', '/stats/activity?year=2025', '/years', '/years/2024', '/sagas/3']) {
+    for (const url of ['/stats', '/stats/activity?year=2025', '/years', '/years/2024']) {
       await router.navigateByUrl(url);
       fixture.detectChanges();
       const current = [...el.querySelectorAll('a[aria-current="page"]')].map((a) => a.getAttribute('href'));
       // Web tab and mobile tab.
       expect(current).toEqual(['/stats', '/stats']);
     }
-    await router.navigateByUrl('/games/7');
-    fixture.detectChanges();
-    expect([...el.querySelectorAll('a[aria-current="page"]')].map((a) => a.getAttribute('href'))).toEqual([
-      '/games',
-      '/games',
-    ]);
+    for (const url of ['/games/7', '/sagas', '/sagas/3']) {
+      await router.navigateByUrl(url);
+      fixture.detectChanges();
+      expect([...el.querySelectorAll('a[aria-current="page"]')].map((a) => a.getAttribute('href'))).toEqual([
+        '/games',
+        '/games',
+      ]);
+    }
   });
 
   it('keeps Sync reachable on tablets: its web tab shows its icon below lg, named for screen readers', () => {

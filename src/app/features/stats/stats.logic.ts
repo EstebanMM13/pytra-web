@@ -556,24 +556,6 @@ export function recentDays(
   });
 }
 
-/**
- * The last `count` years up to the most recent one with hours, oldest first, each scaled to the
- * busiest (non-empty years at least `minPercent`).
- */
-export function recentYearBars(
-  years: readonly { year: number; totalHours: number }[],
-  count: number,
-  minPercent = MIN_COLUMN_PERCENT,
-): { year: number; height: number }[] {
-  const played = [...years].filter((y) => y.totalHours > 0).sort((a, b) => a.year - b.year);
-  if (!played.length) return [];
-  const last = played[played.length - 1].year;
-  const hours = new Map(played.map((y) => [y.year, y.totalHours]));
-  const span = Array.from({ length: count }, (_, i) => last - count + 1 + i).filter((y) => y >= played[0].year);
-  const heights = columnHeights(span.map((y) => hours.get(y) ?? 0), minPercent);
-  return span.map((year, i) => ({ year, height: heights[i] }));
-}
-
 // ---------------------------------------------------------------------------------------------
 // Covers (from the cached library list: the stats endpoints send none)
 // ---------------------------------------------------------------------------------------------

@@ -1,6 +1,8 @@
 <app-navbar />
 
 <main class="mx-auto flex max-w-7xl flex-col gap-3.5 px-5 pt-3 pb-8 md:gap-[22px] md:px-6 md:pt-10 md:pb-12 lg:px-10">
+  <app-library-tabs active="games" />
+
   <!-- Title -->
   <div class="flex items-end justify-between gap-4">
     <div class="min-w-0">
@@ -214,6 +216,10 @@
           {{ 'library.filters.clear' | translate }}
         </button>
       </div>
+    }
+
+    @if (query().status === 'PENDIENTE') {
+      <app-library-longest-pending />
     }
 
     @if (loading() || playLoading()) {

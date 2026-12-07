@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Params, RouterLink } from '@angular/router';
 import { LucideDynamicIcon, LucideIconInput } from '@lucide/angular';
 import { ICONS } from '../../shared/ui/icons';
 import { Skeleton } from '../../shared/ui/skeleton';
@@ -10,7 +10,7 @@ import { STATS_BRAND } from './stats-palette';
 const MIN_FIGURE_PX = 14;
 
 /**
- * A stats hub entry, the whole card linking to the section: the section's icon in a badge of its
+ * A stats summary entry, the whole card linking to its page: the section's icon in a badge of its
  * accent colour and its name (a short name when the card is narrow), a teaser figure, a hint and a small visual
  * (projected content) pinned to the bottom. Every part keeps a fixed number of lines (one for the
  * name and the figure, which shrinks with the card width rather than wrapping; two reserved for
@@ -24,6 +24,7 @@ const MIN_FIGURE_PX = 14;
   template: `
     <a
       [routerLink]="link()"
+      [queryParams]="queryParams()"
       class="hover-lift @container flex h-full min-w-0 flex-col rounded-[14px] border border-card-border card-glass p-3.5 [--fig-max:22px] md:p-5 md:[--fig-max:26px]"
       [style.--hub-accent]="accent()"
       data-hub-card
@@ -69,6 +70,7 @@ const MIN_FIGURE_PX = 14;
 export class StatsHubCard {
   protected readonly icons = ICONS;
   readonly link = input.required<string>();
+  readonly queryParams = input<Params | null>(null);
   readonly icon = input.required<LucideIconInput>();
   readonly title = input.required<string>();
   /** Shown instead of `title` when the card is narrow (half a phone row, a quarter of a desktop one). */

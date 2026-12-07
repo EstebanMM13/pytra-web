@@ -27,7 +27,6 @@ import {
   ratingSpread,
   ratingTemperament,
   recentDays,
-  recentYearBars,
   sagaTeaser,
   shareSlices,
   shares,
@@ -405,31 +404,6 @@ describe('recentDays', () => {
       { date: '2024-02-29', level: 0 },
       { date: '2024-03-01', level: 4 },
     ]);
-  });
-});
-
-describe('recentYearBars', () => {
-  it('spans the last years up to the latest played one, gaps at 0, scaled to the busiest', () => {
-    const bars = recentYearBars(
-      [
-        { year: 2019, totalHours: 10 },
-        { year: 2021, totalHours: 40 },
-        { year: 2022, totalHours: 20 },
-        { year: 2023, totalHours: 0 },
-      ],
-      3,
-      8,
-    );
-    expect(bars).toEqual([
-      { year: 2020, height: 0 },
-      { year: 2021, height: 100 },
-      { year: 2022, height: 50 },
-    ]);
-  });
-
-  it('does not reach back before the first played year', () => {
-    expect(recentYearBars([{ year: 2024, totalHours: 5 }], 6)).toEqual([{ year: 2024, height: 100 }]);
-    expect(recentYearBars([], 6)).toEqual([]);
   });
 });
 

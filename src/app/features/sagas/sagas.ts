@@ -19,7 +19,7 @@ import { SectionHeader } from '../../shared/ui/section-header';
 import { Skeleton } from '../../shared/ui/skeleton';
 import { StatCard } from '../../shared/ui/stat-card';
 import { StatStrip } from '../../shared/ui/stat-strip';
-import { StatsBackLink } from '../stats/stats-back-link';
+import { LibraryTabs } from '../games/library-tabs';
 import { StatsCallout } from '../stats/stats-callout';
 import { statsFormat } from '../stats/stats-format';
 import { sagaInsights } from '../stats/stats-sagas.logic';
@@ -72,7 +72,7 @@ const SEARCH_URL_DELAY_MS = 300;
     GameCover,
     Dropdown,
     GameTimeline,
-    StatsBackLink,
+    LibraryTabs,
     StatsCallout,
     ScrollParallax,
     LucideDynamicIcon,

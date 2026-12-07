@@ -5,8 +5,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { ICONS } from '../../shared/ui/icons';
 
 /**
- * "‹ Estadísticas" link above a stats page title: the hub by default, or a section (`link`) from
- * its detail pages. Shared by the stats sections and the pages the hub links to (years, sagas).
+ * Link back above a stats detail page's title (a studio, to the studios ranking).
  */
 @Component({
   selector: 'app-stats-back-link',
@@ -28,10 +27,10 @@ import { ICONS } from '../../shared/ui/icons';
 })
 export class StatsBackLink {
   protected readonly icons = ICONS;
-  readonly link = input<string>('/stats');
+  readonly link = input.required<string>();
   /** Query params of `link` (e.g. the studios page's kind). */
   readonly queryParams = input<Params | null>(null);
   /** Translation keys of the text and the accessible name. */
-  readonly label = input('stats.back');
-  readonly aria = input('stats.backAria');
+  readonly label = input.required<string>();
+  readonly aria = input.required<string>();
 }

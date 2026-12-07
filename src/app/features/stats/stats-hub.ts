@@ -7,6 +7,7 @@ import { RunFormLauncher } from '../../core/services/run-form-launcher.service';
 import {
   DEVELOPER_MIN_RATED_GAMES,
   DEVELOPER_RANKING_LIMIT,
+  STATS_RANKING_LIMIT,
   StatsService,
 } from '../../core/services/stats.service';
 import { Navbar } from '../../shared/navbar/navbar';
@@ -16,11 +17,13 @@ import { RatingPipe } from '../../shared/pipes/rating.pipe';
 import { RatingTonePipe } from '../../shared/pipes/rating-tone.pipe';
 import { TranslatePluralPipe } from '../../shared/pipes/translate-plural.pipe';
 import { ICONS } from '../../shared/ui/icons';
+import { RecentBarChart } from '../../shared/ui/recent-bar-chart';
+import { SectionHeader } from '../../shared/ui/section-header';
 import { Skeleton } from '../../shared/ui/skeleton';
 import { todayIso } from '../../shared/utils/run-dates';
+import { yearHourBars } from '../../shared/utils/year-bars';
 import { DIARY_LEVEL_CLASS } from '../diary/diary.logic';
 import { MAX_STACK_COVERS, StatsCoverStack } from './stats-cover-stack';
-import { topDecade } from './stats-eras.logic';
 import { StatsEyebrow } from './stats-eyebrow';
 import { statsFormat } from './stats-format';
 import { genreProfiles, genreShareBase, inGenre } from './stats-genres.logic';
@@ -29,21 +32,20 @@ import { StatsHubCard } from './stats-hub-card';
 import { statsLibrary } from './stats-library';
 import { STATS_BRAND, STATS_BRAND_MUTED, STATS_GOLD, STATS_TRIED } from './stats-palette';
 import { StatsPill } from './stats-pill';
+import { StatsTabs } from './stats-tabs';
 import { sagaProgress } from './stats-sagas.logic';
 import {
+  CoverRef,
   byDeveloper,
   columnHeights,
   histogramColumns,
   recentDays,
-  recentYearBars,
   sagaTeaser,
   shareSlices,
   shares,
   leaderCovers,
   topCovers,
-  decadeParams,
   percentFormat,
-  trimEmptyEnds,
   withArt,
 } from './stats.logic';
 
@@ -54,10 +56,7 @@ import {
  * about four weeks.
  */
 const ACTIVITY_STRIP_DAYS = 70;
-/** Years of the years card's bars. */
-const YEAR_BARS = 8;
-/** Shortest drawn bar (percent) of the years and ratings teasers, so a small count still shows. */
-const YEAR_MIN_BAR_PERCENT = 8;
+/** Shortest drawn bar (percent) of the ratings teaser, so a small count still shows. */
 const RATING_MIN_BAR_PERCENT = 6;
 /** Slices of the share bars before the rest is grouped. */
 const SHARE_SLICES = 4;
@@ -99,11 +98,10 @@ function teaser<T>(request: () => Observable<T>) {
 }
 
 /**
- * Stats hub (`/stats`): one card per section, each in its accent colour, with a teaser figure and
- * a small visual of the same data (recent days, hours per year, share bars, a rating histogram).
- * Years and Sagas keep their own pages (`/years`, `/sagas`); the other sections live under
- * `/stats/*`. The teasers come from small cached endpoints fetched in parallel, the same calls
- * (and cache entries) the sections use.
+ * Stats summary (`/stats`), the stats area's first tab, all time: the total hours, the hours per
+ * year (each opens its year), the number one of each ranking and how you play (streak, time to
+ * finish, ratings). The teasers come from small cached endpoints fetched in parallel, the same
+ * calls (and cache entries) the other pages use.
  */
 @Component({
   selector: 'app-stats-hub',
@@ -116,6 +114,9 @@ function teaser<T>(request: () => Observable<T>) {
     StatsHero,
     StatsHubCard,
     StatsPill,
+    StatsTabs,
+    RecentBarChart,
+    SectionHeader,
     TranslatePipe,
     TranslatePluralPipe,
     HoursPipe,
@@ -146,25 +147,15 @@ export class StatsHub {
   protected readonly completion = teaser(() => this.stats.getCompletion());
   private readonly ratings = teaser(() => this.stats.getRatings());
   private readonly byGenre = teaser(() => this.stats.getByGenre());
-  private readonly eras = teaser(() => this.stats.getByReleaseEra());
-  private readonly gameRankings = teaser(() => this.stats.getGameRankings());
+  // The games ranking's lists: one shared cache entry each.
+  private readonly mostPlayed = teaser(() => this.stats.getMostPlayedSingleplayer(STATS_RANKING_LIMIT));
+  private readonly topRated = teaser(() => this.stats.getTopRatedGames(STATS_RANKING_LIMIT));
   private readonly today = todayIso();
+  protected readonly currentYear = this.today.slice(0, 4);
   private readonly library = statsLibrary();
 
   /** The library is still loading: the covers keep their room. */
   protected readonly coversPending = computed(() => this.library() === null);
-
-  /** The most replayed game (null when none has two runs or the request failed); `undefined` while loading. */
-  protected readonly replayTeaser = computed(() => {
-    const rankings = this.gameRankings();
-    return rankings === undefined ? undefined : (rankings?.mostReplayed[0] ?? null);
-  });
-
-  /** Covers of the most replayed games (from the cached library). */
-  protected readonly replayCovers = computed(() => {
-    const ids = new Set((this.gameRankings()?.mostReplayed ?? []).map((g) => g.gameId));
-    return withArt(topCovers(this.library() ?? [], (g) => ids.has(g.id), MAX_STACK_COVERS));
-  });
 
   /**
    * The hero's all-time summary: run plus online hours from the summary, so it matches the dashboard
@@ -196,19 +187,34 @@ export class StatsHub {
   });
 
   /**
-   * The hero's covers: the number one of the Games (most replayed), Genres, Sagas and Studios
-   * cards, then the most played games when some is missing or repeated.
+   * The hero's covers: the number one of the most played game, genre, saga and studio cards, then
+   * the most played games when some is missing or repeated.
    */
   private readonly heroCovers = computed(() => {
     const games = this.library() ?? [];
-    const replayed = this.replayTeaser();
-    const top = replayed ? topCovers(games, (g) => g.id === replayed.gameId, 1)[0] : null;
     return leaderCovers(
-      [top, this.topGenre()?.covers[0], this.sagaCovers()[0], this.studioCovers()[0]],
+      [this.coverOf(this.topPlayed()?.gameId)[0], this.topGenre()?.covers[0], this.sagaCovers()[0], this.studioCovers()[0]],
       topCovers(games, (g) => (g.totalHours ?? 0) > 0, MAX_STACK_COVERS),
       MAX_STACK_COVERS,
     );
   });
+
+  /** A game's cover (from the cached library), none when unknown. */
+  private coverOf(gameId: number | null | undefined): CoverRef[] {
+    return gameId ? withArt(topCovers(this.library() ?? [], (g) => g.id === gameId, 1)) : [];
+  }
+
+  /** The most played singleplayer game and the best rated one: the first of their rankings. */
+  protected readonly topPlayed = computed(() => {
+    const games = this.mostPlayed();
+    return games ? (games[0] ?? null) : games;
+  });
+  protected readonly bestRated = computed(() => {
+    const games = this.topRated();
+    return games ? (games[0] ?? null) : games;
+  });
+  protected readonly topPlayedCover = computed(() => this.coverOf(this.topPlayed()?.gameId));
+  protected readonly bestRatedCover = computed(() => this.coverOf(this.bestRated()?.gameId));
 
   /** The most played genre and its share of all the hours (genres overlap: a share, not a slice). */
   protected readonly topGenre = computed(() => {
@@ -230,19 +236,6 @@ export class StatsHub {
     accentSlices((this.byGenre() ?? []).map((g) => ({ key: g.genreId, value: g.totalHours }))),
   );
 
-  /** The release decade with the most hours, and every decade with games as small columns. */
-  protected readonly eraTeaser = computed(() => {
-    const eras = this.eras();
-    if (eras === undefined) return undefined;
-    const top = eras ? topDecade(eras.byDecade) : null;
-    return top ? { ...top, label: this.format.text('stats.decadeLabel', decadeParams(top.decade)) } : null;
-  });
-  protected readonly decadeBars = computed(() => {
-    const decades = trimEmptyEnds(this.eras()?.byDecade ?? [], (d) => d.gameCount);
-    const heights = columnHeights(decades.map((d) => d.hours), YEAR_MIN_BAR_PERCENT);
-    return decades.map((d, i) => ({ decade: d.decade, height: heights[i] }));
-  });
-
   /** The most played saga's progress (games played of its games), from the library. */
   protected readonly sagaPlayed = computed(() => {
     const top = this.sagas()?.top;
@@ -263,12 +256,6 @@ export class StatsHub {
     return top ? withArt(topCovers(this.library() ?? [], byDeveloper(top.developer), MAX_STACK_COVERS)) : [];
   });
 
-  /** The most recent year with any hours. */
-  protected readonly latestYear = computed(() => {
-    const years = this.byYear();
-    if (!years) return years;
-    return [...years].filter((y) => y.totalHours > 0).sort((a, b) => b.year - a.year)[0] ?? null;
-  });
   protected readonly sagas = computed(() => {
     const stats = this.bySaga();
     return stats ? sagaTeaser(stats) : stats;
@@ -302,7 +289,11 @@ export class StatsHub {
   /** Heat level of the last five weeks, oldest first. */
   protected readonly activityStrip = computed(() => recentDays(this.activity()?.days ?? [], this.today, ACTIVITY_STRIP_DAYS));
 
-  protected readonly yearBars = computed(() => recentYearBars(this.byYear() ?? [], YEAR_BARS, YEAR_MIN_BAR_PERCENT));
+  /** Hours per year, each bar opening its year; null while loading. */
+  protected readonly yearBars = computed(() => {
+    const years = this.byYear();
+    return years === undefined ? null : yearHourBars((years ?? []).filter((y) => y.totalHours > 0), this.format.locale());
+  });
 
   /** Hours of the biggest sagas, shaded from the accent down (when the library has no covers). */
   protected readonly sagaSlices = computed(() =>

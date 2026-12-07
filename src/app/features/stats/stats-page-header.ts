@@ -47,6 +47,6 @@ export class StatsPageHeader {
   readonly backLink = input<string | null>(null);
   readonly backQueryParams = input<Params | null>(null);
   /** Translation keys of the back link's text and accessible name. */
-  readonly backLabel = input('stats.back');
-  readonly backAria = input('stats.backAria');
+  readonly backLabel = input('');
+  readonly backAria = input('');
 }

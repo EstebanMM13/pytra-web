@@ -17,6 +17,7 @@ import { InstallPromptService } from '../../core/services/install-prompt.service
 import { Navbar } from '../../shared/navbar/navbar';
 import { HoursPipe, formatHours } from '../../shared/pipes/hours.pipe';
 import { RatingPipe } from '../../shared/pipes/rating.pipe';
+import { yearHourBars } from '../../shared/utils/year-bars';
 import { ratingLocale } from '../../shared/utils/rating-format';
 import { formatScaledRating } from '../../shared/utils/rating-scale';
 import { PreferencesService } from '../../core/services/preferences.service';
@@ -211,26 +212,7 @@ export class Dashboard {
   /** Every year, oldest first; the chart shows the last few and the rest behind "Ver todos". */
   protected readonly yearBars = computed<MiniBar[] | null>(() => {
     const years = this.byYear();
-    if (years === null) {
-      return null;
-    }
-    const locale = ratingLocale(this.translate.currentLang());
-    return [...years]
-      .sort((a, b) => a.year - b.year)
-      .map((y) => {
-        const hours = formatHours(y.totalHours, locale);
-        return {
-          key: y.year,
-          value: y.totalHours,
-          label: `'${String(y.year).slice(-2)}`,
-          fullLabel: String(y.year),
-          // Whole hours keep the per-year label on one line under narrow bars.
-          subLabel: `${Math.round(y.totalHours)} h`,
-          title: `${y.year}: ${hours}`,
-          hint: hours,
-          link: `/years/${y.year}`,
-        };
-      });
+    return years === null ? null : yearHourBars(years, ratingLocale(this.translate.currentLang()));
   });
 
   protected readonly mostPlayed = computed(() =>

@@ -86,6 +86,14 @@ describe('Sagas search', () => {
     expect(el.querySelector('h1')!.nextElementSibling!.textContent!.trim()).toBe('3');
   });
 
+  it('is the sagas side of the library', () => {
+    const { el } = setup();
+    const tabs = [...el.querySelectorAll('[data-library-tabs] a')];
+    expect(tabs.map((a) => a.getAttribute('href'))).toEqual(['/games', '/sagas']);
+    expect(tabs.map((a) => a.getAttribute('aria-current'))).toEqual([null, 'page']);
+    expect(el.querySelector('[data-stats-back]')).toBeNull();
+  });
+
   it('sums up the sagas above the list, set apart from it', () => {
     const { el } = setup();
     const overview = el.querySelector('[data-saga-insights]')!;

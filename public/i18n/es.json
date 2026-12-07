@@ -1192,7 +1192,15 @@
       "hoursChipBelow": "Partidas de menos de {{max}} h"
     },
     "statusShort": "Estado",
-    "playFactsError": "No se pudieron cargar tus partidas para aplicar este filtro."
+    "playFactsError": "No se pudieron cargar tus partidas para aplicar este filtro.",
+    "tabs": {
+      "games": "Juegos",
+      "sagas": "Sagas"
+    },
+    "longestPending": {
+      "title": "Más tiempo en pendientes",
+      "since": "desde {{date}}"
+    }
   },
   "sagas": {
     "title": "Sagas",
@@ -1625,8 +1633,6 @@
   },
   "stats": {
     "subtitle": "Tu historial de juego, desde todos los ángulos.",
-    "back": "Estadísticas",
-    "backAria": "Volver a Estadísticas",
     "loadError": "No se pudieron cargar los datos.",
     "retry": "Reintentar",
     "days": "{{count}} días",
@@ -1634,19 +1640,12 @@
     "runs": "{{count}} partidas",
     "runs_one": "{{count}} partida",
     "hub": {
-      "sectionsLabel": "Secciones",
       "activity": "Actividad",
       "activityHint": "Racha actual · récord: {{best}}",
       "activityEmpty": "Apunta días en el diario para ver tus rachas",
-      "years": "Años",
-      "yearsHint": "jugadas en {{year}}",
-      "sagas": "Sagas",
       "sagasFigure": "{{count}} sagas",
       "sagasFigure_one": "{{count}} saga",
-      "sagasHint": "Más jugada: {{name}}",
-      "platforms": "Plataformas",
       "platformsHint": "{{hours}} · tu plataforma principal",
-      "studios": "Estudios",
       "studiosHint": "{{hours}} · tu estudio más jugado",
       "habits": "Hábitos",
       "habitsHint": "mediana hasta terminar una partida",
@@ -1657,14 +1656,18 @@
         "since": "jugadas desde {{year}}",
         "label": "Resumen de todo tu historial"
       },
-      "eras": "Épocas",
-      "erasHint": "{{hours}} · tu década más jugada",
-      "genres": "Géneros",
-      "genresShort": "Géneros",
       "genresHint": "{{percent}} de tus horas · tu género principal",
-      "games": "Juegos",
-      "gamesHint": "{{runs}} · tu juego más rejugado",
-      "gamesEmpty": "Rankings completos de tu biblioteca"
+      "leaders": "Tus números uno",
+      "style": "Tu forma de jugar",
+      "mostPlayed": "Más jugado",
+      "mostPlayedHint": "{{hours}} · un jugador",
+      "bestRated": "Mejor valorado",
+      "bestRatedHint": "Nota {{rating}} · tu mejor juego",
+      "saga": "Saga",
+      "sagaHint": "{{hours}} · tu saga más jugada",
+      "genre": "Género",
+      "platform": "Plataforma",
+      "studio": "Estudio"
     },
     "activity": {
       "statsLabel": "Resumen de actividad",
