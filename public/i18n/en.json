@@ -1641,7 +1641,16 @@
     "runs": "{{count}} runs",
     "runs_one": "{{count}} run",
     "hub": {
-      "activity": "Activity",
+      "activity": {
+        "title": "Activity · last {{weeks}} weeks",
+        "activeDays": "{{count}} active days",
+        "activeDays_one": "{{count}} active day",
+        "aria": "{{count}} active days in the last {{weeks}} weeks",
+        "aria_one": "{{count}} active day in the last {{weeks}} weeks",
+        "today": "today",
+        "less": "Less",
+        "more": "More"
+      },
       "activityHint": "Current streak · record: {{best}}",
       "activityEmpty": "Log days in the diary to see your streaks",
       "sagasFigure": "{{count}} sagas",
@@ -1668,7 +1677,45 @@
       "sagaHint": "{{hours}} · your most played saga",
       "genre": "Genre",
       "platform": "Platform",
-      "studio": "Studio"
+      "studio": "Studio",
+      "hours": {
+        "label": "Hours played",
+        "since": "since {{year}} · {{mean}} a year on average",
+        "chart": "Hours per year",
+        "viewYear": "See {{year}}"
+      },
+      "facts": {
+        "games": "Games",
+        "completed": "Finished",
+        "platforms": "Platforms"
+      },
+      "kpi": {
+        "finish": "Finish rate",
+        "finishHint": "{{completed}} finished · {{abandoned}} abandoned",
+        "toFinish": "Time to finish",
+        "toFinishHint": "median · mean {{mean}}",
+        "rating": "Average rating",
+        "ratingHint": "from {{count}} ratings",
+        "ratingHint_one": "from {{count}} rating",
+        "streak": "Current streak",
+        "streakHint": "record: {{best}}"
+      },
+      "temperament": {
+        "generous": "generous",
+        "balanced": "balanced",
+        "strict": "strict"
+      },
+      "seeRankings": "See rankings →",
+      "seeStyle": "See My style →",
+      "topPlayed": "Most played",
+      "ratingShort": "rated {{rating}}",
+      "sagaPlayed": "{{played}} of {{total}} played",
+      "ofYourHours": "of your hours",
+      "era": "Era",
+      "ratingsCard": "How you rate",
+      "median": "median",
+      "ratingsAria": "Spread of {{count}} ratings, from 1 to 10",
+      "ratingsAria_one": "Spread of {{count}} rating, from 1 to 10"
     },
     "activity": {
       "statsLabel": "Activity summary",

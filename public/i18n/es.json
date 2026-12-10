@@ -1641,7 +1641,16 @@
     "runs": "{{count}} partidas",
     "runs_one": "{{count}} partida",
     "hub": {
-      "activity": "Actividad",
+      "activity": {
+        "title": "Actividad · últimas {{weeks}} semanas",
+        "activeDays": "{{count}} días activos",
+        "activeDays_one": "{{count}} día activo",
+        "aria": "{{count}} días activos en las últimas {{weeks}} semanas",
+        "aria_one": "{{count}} día activo en las últimas {{weeks}} semanas",
+        "today": "hoy",
+        "less": "Menos",
+        "more": "Más"
+      },
       "activityHint": "Racha actual · récord: {{best}}",
       "activityEmpty": "Apunta días en el diario para ver tus rachas",
       "sagasFigure": "{{count}} sagas",
@@ -1668,7 +1677,45 @@
       "sagaHint": "{{hours}} · tu saga más jugada",
       "genre": "Género",
       "platform": "Plataforma",
-      "studio": "Estudio"
+      "studio": "Estudio",
+      "hours": {
+        "label": "Horas jugadas",
+        "since": "desde {{year}} · media de {{mean}} al año",
+        "chart": "Horas por año",
+        "viewYear": "Ver {{year}}"
+      },
+      "facts": {
+        "games": "Juegos",
+        "completed": "Terminados",
+        "platforms": "Plataformas"
+      },
+      "kpi": {
+        "finish": "Tasa de finalización",
+        "finishHint": "{{completed}} terminadas · {{abandoned}} abandonadas",
+        "toFinish": "Hasta terminar",
+        "toFinishHint": "mediana · media {{mean}}",
+        "rating": "Nota media",
+        "ratingHint": "de {{count}} valoraciones",
+        "ratingHint_one": "de {{count}} valoración",
+        "streak": "Racha actual",
+        "streakHint": "récord: {{best}}"
+      },
+      "temperament": {
+        "generous": "generoso",
+        "balanced": "equilibrado",
+        "strict": "exigente"
+      },
+      "seeRankings": "Ver rankings →",
+      "seeStyle": "Ver Mi estilo →",
+      "topPlayed": "Lo más jugado",
+      "ratingShort": "nota {{rating}}",
+      "sagaPlayed": "{{played}} de {{total}} jugados",
+      "ofYourHours": "de tus horas",
+      "era": "Época",
+      "ratingsCard": "Cómo puntúas",
+      "median": "mediana",
+      "ratingsAria": "Reparto de {{count}} notas, de 1 a 10",
+      "ratingsAria_one": "Reparto de {{count}} nota, de 1 a 10"
     },
     "activity": {
       "statsLabel": "Resumen de actividad",
