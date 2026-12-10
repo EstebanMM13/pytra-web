@@ -744,6 +744,17 @@ describe('GameDetail DLCs', () => {
     expect(el.querySelector('[data-dlc-section]')).toBeNull();
   });
 
+  it('points the back link of a DLC to its base game, and of a base game to the library', () => {
+    const back = (el: HTMLElement) => el.querySelector<HTMLAnchorElement>('a[data-back-link]')!;
+    const dlc = back(render(echoes));
+    expect(dlc.getAttribute('href')).toBe('/games/1');
+    expect(dlc.textContent!.trim()).toBe('Outer Wilds');
+    TestBed.resetTestingModule();
+    const library = back(render(base));
+    expect(library.getAttribute('href')).toBe('/games');
+    expect(library.textContent!.trim()).toBe('game.breadcrumb');
+  });
+
   it('lists the DLCs of a base game with cover, hours and status, each opening its page', () => {
     const el = render(base);
     expect(el.querySelector('a[data-parent-link]')).toBeNull();

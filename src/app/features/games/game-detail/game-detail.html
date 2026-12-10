@@ -5,10 +5,22 @@
 >
   <!-- Breadcrumb + mobile actions -->
   <div class="flex items-center justify-between">
-    <a routerLink="/games" class="tap-area flex items-center gap-1.5 rounded-md text-label text-muted hover:text-text">
-      <svg [lucideIcon]="icons.chevronLeft" [size]="16"></svg>
-      {{ 'game.breadcrumb' | translate }}
-    </a>
+    <!-- A DLC goes back to its base game; any other game to the library. -->
+    @if (game()?.parentGameId != null && game()?.parentGameName) {
+      <a
+        [routerLink]="['/games', game()!.parentGameId]"
+        class="tap-area flex min-w-0 items-center gap-1.5 rounded-md text-label text-muted hover:text-text"
+        data-back-link
+      >
+        <svg [lucideIcon]="icons.chevronLeft" [size]="16" class="shrink-0"></svg>
+        <span class="truncate">{{ game()!.parentGameName }}</span>
+      </a>
+    } @else {
+      <a routerLink="/games" class="tap-area flex items-center gap-1.5 rounded-md text-label text-muted hover:text-text" data-back-link>
+        <svg [lucideIcon]="icons.chevronLeft" [size]="16"></svg>
+        {{ 'game.breadcrumb' | translate }}
+      </a>
+    }
     @if (game()) {
       <div class="flex items-center gap-1 text-text-3 md:hidden">
         <button
