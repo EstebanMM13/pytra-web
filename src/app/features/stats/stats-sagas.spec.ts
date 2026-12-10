@@ -23,7 +23,6 @@ const game = (id: number, sagaId: number, hours: number, rating: number) => ({
   averageRating: rating,
   reviewStatus: 'CONFIRMED',
   releaseDate: null,
-  lastPlayedYear: 2020 + id,
 });
 
 describe('Stats sagas ranking', () => {
@@ -47,37 +46,21 @@ describe('Stats sagas ranking', () => {
 
   afterEach(() => TestBed.resetTestingModule());
 
-  it('tables the sagas by hours, by rating or by the last year played, from one "sort by" dropdown', () => {
+  it('ranks the sagas by hours or by rating, the first one as the spotlight', () => {
     const { el, fixture } = setup();
-    const links = () => [...el.querySelectorAll('[data-saga-list] [data-ranking-table] a[data-row-link]')].map((a) => a.getAttribute('href'));
-    const sortCol = () => el.querySelector('[data-saga-list] th[data-sort-col]')!.getAttribute('data-col');
-    const pick = (index: number) => {
-      el.querySelector<HTMLButtonElement>('[data-ranking-sort] button')!.click();
-      fixture.detectChanges();
-      el.querySelectorAll<HTMLElement>('[data-ranking-sort] [role="option"]')[index].click();
-      fixture.detectChanges();
-    };
+    const links = () => [...el.querySelectorAll('[data-saga-list] a[data-bar-link]')].map((a) => a.getAttribute('href'));
+    const top = () => el.querySelector('[data-top-saga] [data-spotlight-name]')!.textContent!.trim();
     expect(links()).toEqual(['/sagas/1', '/sagas/2']);
-    expect(sortCol()).toBe('hours');
+    expect(top()).toBe('Saga 1');
 
-    pick(1);
+    el.querySelectorAll<HTMLButtonElement>('[data-ranking] button')[1].click();
+    fixture.detectChanges();
     expect(links()).toEqual(['/sagas/2', '/sagas/1']);
-    expect(sortCol()).toBe('rating');
-
-    pick(2);
-    expect(links()).toEqual(['/sagas/2', '/sagas/1']);
-    expect(sortCol()).toBe('last');
-    expect(el.querySelector('[data-saga-list] [data-ranking-row] [data-cell="last"]')!.textContent).toContain('2022');
-  });
-
-  it('drops the spotlight: the table is the whole page', () => {
-    const el = setup().el;
-    expect(el.querySelector('[data-top-saga]')).toBeNull();
-    expect(el.querySelector('[data-saga-list] [data-row-detail]')!.textContent).toContain('stats.sagas.played');
+    expect(top()).toBe('Saga 2');
   });
 
   it('links to the sagas in the library, where they are managed', () => {
-    expect(setup().el.querySelector('[data-manage-sagas] [data-section-link]')!.getAttribute('href')).toBe('/sagas');
+    expect(setup().el.querySelector('[data-manage-sagas]')!.getAttribute('href')).toBe('/sagas');
   });
 
   it('shows the load error when the library fails, and the empty state without sagas', () => {

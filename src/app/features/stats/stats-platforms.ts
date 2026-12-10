@@ -4,31 +4,37 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { StatsService } from '../../core/services/stats.service';
 import { Navbar } from '../../shared/navbar/navbar';
 import { HoursPipe } from '../../shared/pipes/hours.pipe';
+import { ICONS } from '../../shared/ui/icons';
+import { SectionHeader } from '../../shared/ui/section-header';
+import { Segmented } from '../../shared/ui/segmented';
 import { Skeleton } from '../../shared/ui/skeleton';
-import { STATS_LIST_PREVIEW } from './stats-bar-list';
-import { StatsFigure } from './stats-figure';
+import { STATS_LIST_PREVIEW, StatsBar, StatsBarList } from './stats-bar-list';
+import { StatsDonut } from './stats-donut';
 import { statsFormat } from './stats-format';
+import { StatsHero } from './stats-hero';
 import { StatsLoadError } from './stats-load-error';
 import { StatsPageHeader } from './stats-page-header';
-import { RankingSort, sortOptions } from './stats-ranking';
+import { RANKING_OPTIONS, RankingMode } from './stats-ranking';
 import { StatsRankingNav } from './stats-ranking-nav';
-import { RankingRow, StatsRankingTable, rankingColumns } from './stats-ranking-table';
-import { STATS_CARD, StatsSectionHead } from './stats-section-head';
 import { StatsTabs } from './stats-tabs';
-import { platformRows } from './stats-platform-bars';
+import { platformBars } from './stats-platform-bars';
 import { statsPlatformColors } from './stats-platform-colors';
-import { statsPeriod } from './stats-period';
 import { statsSection } from './stats-section';
-import { stackLegend, yearSegments } from './stats.logic';
+import {
+  REST_SLICE_COLOR,
+  percentFormat,
+  shareSlices,
+  stackLegend,
+  yearSegments,
+} from './stats.logic';
 
-/** The orders the platforms ranking offers. */
-const PLATFORM_SORTS = ['hours', 'rating', 'runs'] as const satisfies readonly RankingSort[];
-type PlatformSort = (typeof PLATFORM_SORTS)[number];
+/** Platforms of the share ring before the rest is grouped into one "others" slice. */
+const SHARE_SLICES = 5;
 
 /**
- * Platforms ranking (`/stats/platforms`, the period in `?year=`): the platforms in a table by
- * hours, by rating or by runs (each row opens the library on that platform), and every year's
- * hours stacked by platform (each year links to its summary). Platforms of one family get
+ * Platforms ranking (`/stats/platforms`, all time): a ring of the share of hours per platform (the
+ * top one in its hole), then the platforms ranked by hours or by rating (each row opens the library
+ * on that platform), and every year's hours stacked by platform (each year links to its summary). Platforms of one family get
  * distinct shades of its colour.
  */
 @Component({
@@ -38,36 +44,52 @@ type PlatformSort = (typeof PLATFORM_SORTS)[number];
     RouterLink,
     TranslatePipe,
     HoursPipe,
+    SectionHeader,
     Skeleton,
-    StatsFigure,
+    StatsBarList,
+    StatsDonut,
+    StatsHero,
     StatsLoadError,
     StatsPageHeader,
     StatsRankingNav,
-    StatsRankingTable,
-    StatsSectionHead,
     StatsTabs,
+    Segmented,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './stats-platforms.html',
 })
 export class StatsPlatforms {
-  protected readonly card = STATS_CARD;
+  protected readonly icons = ICONS;
   private readonly stats = inject(StatsService);
-  protected readonly format = statsFormat();
-  /** The period in the URL; null for all time. */
-  protected readonly period = statsPeriod();
-  protected readonly section = statsSection((year) => this.stats.getByPlatform(year), this.period);
+  private readonly format = statsFormat();
+  protected readonly section = statsSection(() => this.stats.getByPlatform(null));
   protected readonly state = this.section.state;
   private readonly colorOf = statsPlatformColors();
   protected readonly preview = STATS_LIST_PREVIEW;
 
-  protected readonly sortOptions = sortOptions(PLATFORM_SORTS);
-  protected readonly ranking = signal<PlatformSort>('hours');
-  protected readonly columns = rankingColumns(['hours', 'rating', 'runs', 'games']);
+  protected readonly rankingOptions = RANKING_OPTIONS;
+  protected readonly ranking = signal<RankingMode>('hours');
 
-  protected readonly rows = computed<RankingRow[]>(() =>
-    platformRows(this.state().data?.platforms ?? [], { format: this.format, colorOf: this.colorOf(), sort: this.ranking(), year: this.period() }),
+  protected readonly rows = computed<StatsBar[]>(() =>
+    platformBars(this.state().data?.platforms ?? [], { format: this.format, colorOf: this.colorOf(), mode: this.ranking(), year: null }),
   );
+
+  /** Share of hours per platform (the biggest ones, the rest grouped), null without hours. */
+  protected readonly share = computed(() => {
+    const platforms = this.state().data?.platforms ?? [];
+    const colorOf = this.colorOf();
+    const slices = shareSlices(
+      platforms.map((p) => ({ key: p.platformId, name: this.format.platform(p.name), value: p.hours, color: colorOf(p.platformId, p.color) })),
+      SHARE_SLICES,
+      { name: this.format.text('stats.platforms.others'), color: REST_SLICE_COLOR },
+    );
+    if (!slices.length) return null;
+    const percent = percentFormat(this.format.locale());
+    return {
+      total: slices.reduce((sum, slice) => sum + slice.value, 0),
+      slices: slices.map((slice) => ({ ...slice, percent: percent(slice.share) })),
+    };
+  });
 
   /** Years newest first, each a stacked bar scaled to the busiest year. */
   protected readonly years = computed(() => {

@@ -45,8 +45,8 @@ const MIN_SPREAD_ROWS = 3;
 /**
  * Ranked rows built to survive narrow screens and large system fonts: the label (up to two lines,
  * never cut to one) and its figure on the first line, a full-width bar under them and an optional
- * small line below. Plain divs, no chart library. `ranked` numbers the rows where the order is a
- * ranking; rows may lead with a cover. With `limit`,
+ * small line below. Plain divs, no chart library. `ranked` numbers the rows (the first in the year
+ * page's gold rank chip) where the order is a ranking; rows may lead with a cover. With `limit`,
  * longer lists show their first rows and a "show all (N)" toggle that expands them in place (as
  * the profile achievements do); those long lists also get a button that reverses the order (bottom
  * rows first), each row keeping its rank. `fill` is for a list in a card as tall as its neighbours: the
@@ -94,7 +94,7 @@ const MIN_SPREAD_ROWS = 3;
               <span class="block min-w-0 flex-1">
                 <ng-container *ngTemplateOutlet="row; context: { $implicit: bar }" />
               </span>
-              <svg [lucideIcon]="icons.chevronRight" [size]="16" class="-mr-1 shrink-0 text-muted" aria-hidden="true"></svg>
+              <svg [lucideIcon]="icons.chevronRight" [size]="16" class="-mr-1 shrink-0 text-faint" aria-hidden="true"></svg>
             </a>
           } @else {
             <div class="flex items-center gap-1.5 py-2.5">
@@ -116,7 +116,7 @@ const MIN_SPREAD_ROWS = 3;
         type="button"
         (click)="expanded.set(!expanded())"
         [attr.aria-expanded]="expanded()"
-        class="mt-2 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-border py-2.5 text-label text-text-2 hover:border-border-strong"
+        class="mt-2 flex w-full items-center justify-center gap-1.5 rounded-lg border border-border py-2.5 text-label text-text-2 hover:border-border-strong"
         data-bar-toggle
       >
         {{ (expanded() ? 'stats.showLess' : 'stats.showAll') | translate: { total: bars().length } }}
@@ -128,12 +128,15 @@ const MIN_SPREAD_ROWS = 3;
     <ng-template #lead let-bar let-index="index">
       @if (ranked()) {
         @let rank = reverses() ? bars().length - index : index + 1;
-        <span
-          class="mr-1 w-5 shrink-0 text-center font-mono text-xs text-muted tabular-nums"
-          [attr.data-rank]="rank === 1 ? null : ''"
-          [attr.data-rank-first]="rank === 1 ? '' : null"
-          >{{ rank }}</span
-        >
+        @if (rank === 1) {
+          <span
+            class="mr-1 inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-gold-tint font-mono text-caption font-semibold text-gold-tint-fg ring-1 ring-gold/45 ring-inset"
+            data-rank-first
+            >1</span
+          >
+        } @else {
+          <span class="mr-1 w-5 shrink-0 text-center font-mono text-xs text-faint" data-rank>{{ rank }}</span>
+        }
       }
       @if (bar.cover; as cover) {
         <span class="mr-1.5 block shrink-0"><app-game-cover decorative size="xs" [url]="cover.url" [name]="cover.name" /></span>
@@ -148,9 +151,9 @@ const MIN_SPREAD_ROWS = 3;
           }
           <span class="min-w-0 wrap-break-word" [attr.title]="bar.label">{{ bar.label }}</span>
         </span>
-        <span class="shrink-0 font-mono text-sm font-semibold tabular-nums" [class]="bar.figureClass ?? ''">{{ bar.figure }}</span>
+        <span class="shrink-0 font-mono text-sm" [class]="bar.figureClass ?? ''">{{ bar.figure }}</span>
       </span>
-      <span class="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-chart" aria-hidden="true">
+      <span class="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-hover" aria-hidden="true">
         <span
           class="bar-fill block h-full rounded-full"
           [style.width.%]="bar.share * 100"
@@ -158,7 +161,7 @@ const MIN_SPREAD_ROWS = 3;
         ></span>
       </span>
       @if (bar.sub) {
-        <span class="mt-1 block text-xs text-muted" data-bar-sub>{{ bar.sub }}</span>
+        <span class="mt-1.5 block text-xs text-faint" data-bar-sub>{{ bar.sub }}</span>
       }
     </ng-template>
   `,

@@ -64,27 +64,10 @@ describe('Stats platforms page', () => {
 
   afterEach(() => TestBed.resetTestingModule());
 
-  const platformRows = (el: HTMLElement) => el.querySelectorAll('[data-platform-list] [data-ranking-table] [data-ranking-row]');
-  const hrefs = (el: HTMLElement) =>
-    [...el.querySelectorAll('[data-platform-list] [data-ranking-table] a[data-row-link]')].map((a) => a.getAttribute('href'));
-  const pickSort = (el: HTMLElement, fixture: { detectChanges(): void }, index: number) => {
-    el.querySelector<HTMLButtonElement>('[data-ranking-sort] button')!.click();
-    fixture.detectChanges();
-    el.querySelectorAll<HTMLElement>('[data-ranking-sort] [role="option"]')[index].click();
-    fixture.detectChanges();
-  };
-
-  it('tables the platforms with hours, all time by default', () => {
+  it('lists the platforms with hours, all time by default', () => {
     const { el, getByPlatform } = setup();
     expect(getByPlatform).toHaveBeenLastCalledWith(null);
-    expect(platformRows(el)).toHaveLength(2);
-    expect(el.querySelector('[data-platform-list] th[data-sort-col]')!.getAttribute('data-col')).toBe('hours');
-    expect([...el.querySelectorAll('[data-platform-list] th[data-col]')].map((th) => th.getAttribute('data-col'))).toEqual([
-      'hours',
-      'rating',
-      'runs',
-      'games',
-    ]);
+    expect(el.querySelectorAll('[data-platform-list] [data-bar-row]')).toHaveLength(2);
   });
 
   it('stacks every year with hours, newest first, linking to its summary (all time only)', () => {
@@ -94,56 +77,67 @@ describe('Stats platforms page', () => {
     expect(el.querySelectorAll('[data-platform-legend] li')).toHaveLength(2);
   });
 
-  it('loads the period in the URL, all time without one', () => {
-    expect(setup({ year: '2026' }).getByPlatform).toHaveBeenLastCalledWith(2026);
-    TestBed.resetTestingModule();
-    expect(setup().getByPlatform).toHaveBeenLastCalledWith(null);
+  it('is always all time: an old link with a year shows every year too', () => {
+    const { el, getByPlatform } = setup({ year: '2026' });
+    expect(getByPlatform).toHaveBeenLastCalledWith(null);
+    expect(el.querySelector('[data-platform-years-card]')).not.toBeNull();
   });
 
-  it('shows the period selector and keeps it on the ranking links', () => {
-    const { el } = setup({ year: '2026' });
-    expect(el.querySelector('[data-stats-period]')).not.toBeNull();
-    expect(el.querySelector('[data-ranking-nav] a')!.getAttribute('href')).toBe('/stats/games?year=2026');
-  });
-
-  it('links each platform to the library filtered by it, by hours, by rating or by runs', () => {
+  it('links each platform to the library filtered by it, by hours or by rating', () => {
     const { el, fixture } = setup();
-    expect(hrefs(el)).toEqual(['/games?platform=1&sort=hours', '/games?platform=2&sort=hours']);
+    const hrefs = () => [...el.querySelectorAll('[data-platform-list] a[data-bar-link]')].map((a) => a.getAttribute('href'));
+    expect(hrefs()).toEqual(['/games?platform=1&sort=hours', '/games?platform=2&sort=hours']);
     // Only PS5 has rated runs.
-    pickSort(el, fixture, 1);
-    expect(hrefs(el)).toEqual(['/games?platform=1&sort=rating']);
-    // By runs, the Wii (no hours) gets its row too.
-    pickSort(el, fixture, 2);
-    expect(hrefs(el)).toEqual(['/games?platform=1&sort=hours', '/games?platform=2&sort=hours', '/games?platform=3&sort=hours']);
-    expect(el.querySelector('[data-platform-list] th[data-sort-col]')!.getAttribute('data-col')).toBe('runs');
+    el.querySelectorAll<HTMLButtonElement>('[data-ranking] button')[1].click();
+    fixture.detectChanges();
+    expect(hrefs()).toEqual(['/games?platform=1&sort=rating']);
   });
 
-  it('keeps finished and tried runs on the second line, the rating in its gold column', () => {
+  it('keeps each platform row to its games, finished runs and average rating', () => {
     const { el } = setup();
-    const first = platformRows(el)[0];
-    const detail = first.querySelector('[data-row-detail]')!.textContent!;
-    expect(detail).toContain('stats.platforms.completed');
-    expect(detail).toContain('stats.platforms.tried');
-    expect(first.querySelector('[data-cell="rating"] .text-gold')!.textContent).toContain('8');
-    expect(first.querySelector('[data-cell="games"]')!.textContent).toContain('4');
+    const sub = el.querySelector('[data-platform-list] [data-bar-row] [data-bar-sub]')!.textContent!;
+    expect(sub).toContain('stats.platforms.completed');
+    expect(sub).toContain('stats.platforms.tried');
+    expect(sub).toContain('stats.platforms.average');
+    expect(sub).not.toContain('stats.runs');
+    expect(sub).not.toContain('stats.platforms.online');
   });
 
   it('colours a platform sharing its family colour with a shade of it', () => {
     const { el } = setup();
-    const dot = el.querySelector<HTMLElement>('[data-platform-list] [data-ranking-row] [data-row-dot]')!;
+    const dot = el.querySelector<HTMLElement>('[data-platform-list] [data-bar-row] span[aria-hidden="true"].rounded-full')!;
     // PS5 is first of its family in the catalog: it keeps a shade close to the family colour, not the neutral one.
     expect(dot.style.backgroundColor).not.toBe('');
     expect(dot.style.backgroundColor).not.toContain('platform-neutral');
   });
 
-  it('drops the share ring hero', () => {
+  it('heads the page with a share ring of the platforms with hours, the top one in its hole', () => {
     const { el } = setup();
-    expect(el.querySelector('[data-platform-hero]')).toBeNull();
-    expect(el.querySelector('app-stats-donut')).toBeNull();
+    const hero = el.querySelector('[data-platform-hero]')!;
+    expect(hero.querySelectorAll('[data-donut-arc]')).toHaveLength(2);
+    expect(hero.querySelector('[data-platform-top-share]')!.textContent).toContain('67');
+    expect(el.querySelectorAll('[data-platform-share-legend] li')).toHaveLength(2);
   });
 
-  it('numbers the platform rows', () => {
+  it('leaves the ring out when no platform has hours', () => {
+    const { el } = setup({}, { ...data, platforms: data.platforms.map((p) => ({ ...p, hours: 0 })) });
+    expect(el.querySelector('[data-platform-hero]')).toBeNull();
+  });
+
+  it('groups the platforms past the fifth into one "others" slice', () => {
+    const many = Array.from({ length: 7 }, (_, i) => ({ ...data.platforms[0], platformId: i + 1, name: `P${i}`, hours: 70 - i * 5 }));
+    const { el } = setup({}, { ...data, platforms: many });
+    const legend = [...el.querySelectorAll('[data-platform-share-legend] li')].map((li) => li.textContent!);
+    expect(legend).toHaveLength(6);
+    expect(legend[5]).toContain('stats.platforms.others');
+    // Its own colour, never the grey of a colourless platform.
+    const dot = el.querySelectorAll<HTMLElement>('[data-platform-share-legend] li > span:first-child')[5];
+    expect(dot.style.backgroundColor).toContain('border-strong');
+  });
+
+  it('ranks the platform list, the first in the gold chip', () => {
     const { el } = setup();
-    expect([...platformRows(el)].map((row) => row.querySelector('[data-rank]')!.textContent!.trim())).toEqual(['1', '2']);
+    expect(el.querySelector('[data-platform-list] [data-rank-first]')).not.toBeNull();
+    expect(el.querySelector('[data-platform-list] [data-rank]')!.textContent!.trim()).toBe('2');
   });
 });

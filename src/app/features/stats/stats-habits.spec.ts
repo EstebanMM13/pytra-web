@@ -9,8 +9,6 @@ import { StatsService } from '../../core/services/stats.service';
 import { StatsHabits } from './stats-habits';
 import { formatHours } from '../../shared/pipes/hours.pipe';
 
-const ranges: [number, number | null][] = [[0, 7], [8, 30], [31, 90], [91, 180], [181, 365], [366, null]];
-
 const data: CompletionStats = {
   year: 2025,
   completedCount: 12,
@@ -24,10 +22,10 @@ const data: CompletionStats = {
     medianDays: 21.5,
     fastest: { experienceId: 7, gameId: 3, gameName: 'Celeste', runLabel: 'Run 1', days: 2 },
     slowest: { experienceId: 8, gameId: 4, gameName: 'Elden Ring', runLabel: 'NG+', days: 400 },
-    buckets: ranges.map(([minDays, maxDays], i) => ({
-      label: maxDays === null ? `${minDays}+` : `${minDays}-${maxDays}`,
-      minDays,
-      maxDays,
+    buckets: ['0-7', '8-30', '31-90', '91-180', '181-365', '366+'].map((label, i) => ({
+      label,
+      minDays: i,
+      maxDays: null,
       count: i,
     })),
   },
@@ -65,85 +63,29 @@ describe('Stats habits block', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
-  const text = (node: Element | null) => node!.textContent!.replace(/\s+/g, '');
-
   afterEach(() => TestBed.resetTestingModule());
 
-  it('stacks how runs end in one labelled bar, with the counts and shares below', () => {
+  it('links the fastest and slowest runs to their run block', () => {
     const el = setup();
-    const bar = el.querySelector('[data-outcome-bar]')!;
-    expect(bar.getAttribute('role')).toBe('img');
-    expect(bar.getAttribute('aria-label')).toContain('stats.habits.completed: 12');
-    // 12 completed, 3 abandoned and 5 tried of 20.
-    const widths = [...bar.querySelectorAll<HTMLElement>('[data-outcome-segment]')].map((s) => s.style.width);
-    expect(widths).toEqual(['60%', '15%', '25%']);
-    expect(text(el.querySelector('[data-outcome="completed"]'))).toContain('12');
-    expect(text(el.querySelector('[data-outcome="completed"]'))).toContain('60');
-    expect(text(el.querySelector('[data-outcome="abandoned"]'))).toContain('15');
-    expect(text(el.querySelector('[data-outcome="tried"]'))).toContain('25');
-    expect(el.querySelector('[data-closed-runs]')!.textContent).toContain('stats.habits.closedRuns');
-  });
-
-  it('puts the replays and the mean hours before leaving a game beside the bar', () => {
-    const el = setup();
-    expect(text(el.querySelector('[data-habit-count="replays"] dd'))).toBe('1');
-    expect(el.querySelector('[data-habit-count="triedHours"] dt')!.textContent).toContain('stats.habits.triedHours');
-    expect(text(el.querySelector('[data-habit-count="triedHours"] dd'))).toBe(formatHours(1.5, 'es').replace(/\s+/g, ''));
-  });
-
-  it('leaves the mean hours of tried runs out without any (or from an older API)', () => {
-    const el = setup({ ...data, triedCount: 0, triedAverageHours: null });
-    expect(el.querySelector('[data-habit-count="triedHours"]')).toBeNull();
-  });
-
-  it('draws an empty bar and dashes before any closed run', () => {
-    const el = setup({ ...data, completedCount: 0, abandonedCount: 0, triedCount: 0 });
-    expect(el.querySelectorAll('[data-outcome-segment]')).toHaveLength(0);
-    expect(el.querySelector('[data-outcome="completed"]')!.textContent).toContain('—');
-  });
-
-  it('links the fastest and slowest runs to their run block, as rows with a small cover', () => {
-    const el = setup();
-    expect(el.querySelector('[data-run-extreme="fastest"] a')!.getAttribute('href')).toBe('/games/3/experiences/7');
-    expect(el.querySelector('[data-run-extreme="slowest"] a')!.getAttribute('href')).toBe('/games/4/experiences/8');
+    expect(el.querySelector('[data-run-extreme="fastest"]')!.getAttribute('href')).toBe('/games/3/experiences/7');
+    expect(el.querySelector('[data-run-extreme="slowest"]')!.getAttribute('href')).toBe('/games/4/experiences/8');
+    // The library has Celeste's cover (blurred behind its card), not Elden Ring's; both show the days pill.
     expect(el.querySelector('[data-run-extreme="fastest"] img[src="celeste.jpg"]')).not.toBeNull();
-    expect(el.querySelector('[data-run-extreme="fastest"] [data-row-detail]')!.textContent).toContain('Run 1');
-    expect(el.querySelectorAll('[data-run-extreme] [data-row-figure]')).toHaveLength(2);
+    expect(el.querySelector('[data-run-extreme="slowest"] img[src="celeste.jpg"]')).toBeNull();
+    expect(el.querySelectorAll('[data-run-days]')).toHaveLength(2);
   });
 
   it('gives the hours of a run finished the day it started, or under a day when they are unknown', () => {
     const { fastest, slowest } = data.timeToFinish;
-    const figures = (hours?: number) => {
+    const pill = (hours?: number) => {
       const el = setup({ ...data, timeToFinish: { ...data.timeToFinish, fastest: { ...fastest!, days: 0, hours }, slowest } });
-      const all = [...el.querySelectorAll('[data-run-extreme] [data-row-figure]')].map((f) => text(f));
+      const text = [...el.querySelectorAll('[data-run-days]')].map((p) => p.textContent!.trim());
       TestBed.resetTestingModule();
-      return all;
+      return text;
     };
-    expect(figures(0.75)).toEqual(['45min', 'stats.days']);
-    expect(figures(3.5)[0]).toBe('3h30min');
-    for (const hours of [undefined, 0, 40]) expect(figures(hours)[0]).toBe('stats.habits.underOneDay');
-  });
-
-  it('draws the six day buckets with their count on top, the median one highlighted', () => {
-    const el = setup();
-    const columns = el.querySelectorAll('[data-day-buckets] [data-column]');
-    expect(columns).toHaveLength(6);
-    expect([...el.querySelectorAll('[data-day-buckets] [data-column-count]')].map((c) => c.textContent!.trim())).toEqual(
-      ['0', '1', '2', '3', '4', '5'],
-    );
-    // A median of 21.5 days falls in 8-30.
-    const median = el.querySelectorAll('[data-column-median]');
-    expect(median).toHaveLength(1);
-    expect(columns[1].hasAttribute('data-column-median')).toBe(true);
-    expect(el.querySelector('[data-median]')!.textContent).toContain('stats.habits.medianShort');
-    expect(el.querySelector('[data-median]')!.textContent).toContain('40');
-  });
-
-  it('leaves the median out without one, still drawing the buckets', () => {
-    const el = setup({ ...data, timeToFinish: { ...data.timeToFinish, medianDays: null, averageDays: null } });
-    expect(el.querySelector('[data-median]')).toBeNull();
-    expect(el.querySelector('[data-column-median]')).toBeNull();
-    expect(el.querySelectorAll('[data-day-buckets] [data-column]')).toHaveLength(6);
+    expect(pill(0.75)).toEqual(['45 min', 'stats.days']);
+    expect(pill(3.5)[0]).toBe('3 h 30 min');
+    for (const hours of [undefined, 0, 40]) expect(pill(hours)[0]).toBe('stats.habits.underOneDay');
   });
 
   it('hides genres with too few runs and says so', () => {
@@ -152,15 +94,23 @@ describe('Stats habits block', () => {
     expect(el.querySelector('[data-hidden-genres]')).not.toBeNull();
   });
 
-  it('rates the four length buckets and says when longer runs are rated higher', () => {
+  it('rings the finish rate with the counts beside it', () => {
     const el = setup();
-    expect(el.querySelectorAll('[data-hours-buckets] [data-bar-row]')).toHaveLength(4);
-    expect(el.querySelector('[data-hours-trend]')!.textContent).toContain('stats.habits.trend.longer');
+    // 12 completed of 20 (3 abandoned, 5 tried): 60%, the ring in three arcs.
+    expect(el.querySelector('[data-finish-rate]')!.textContent).toContain('60');
+    expect(el.querySelectorAll('[data-habits-hero] [data-donut-arc]')).toHaveLength(3);
+    expect(el.querySelector('[data-habit-count="abandoned"] dd')!.textContent!.trim()).toBe('3');
+    expect(el.querySelector('[data-habit-count="tried"] dd')!.textContent!.trim()).toBe('5');
+    // The hours a game gets before being left as tried.
+    expect(el.querySelector('[data-habit-count="triedHours"] dt')!.textContent).toContain('stats.habits.triedHours');
+    expect(el.querySelector('[data-habit-count="triedHours"] dd')!.textContent!.trim()).toBe(formatHours(1.5, 'es'));
   });
 
-  it('says no trend when the ratings do not move one way', () => {
-    const hoursBuckets = data.hoursBuckets.map((b, i) => ({ ...b, averageRating: [8, 7, 8, null][i] }));
-    expect(setup({ ...data, hoursBuckets }).querySelector('[data-hours-trend]')).toBeNull();
+  it('shows the six day buckets as columns and the four length buckets', () => {
+    const el = setup();
+    expect(el.querySelectorAll('[data-day-buckets] [data-column]')).toHaveLength(6);
+    expect(el.querySelector('[data-median]')).not.toBeNull();
+    expect(el.querySelectorAll('[data-hours-buckets] [data-bar-row]')).toHaveLength(4);
   });
 
   it('links buckets and genres to the library, within the picked year', () => {
@@ -168,8 +118,26 @@ describe('Stats habits block', () => {
     // The empty first day bucket (0 runs) has no link.
     const days = [...el.querySelectorAll('[data-day-buckets] a')].map((a) => a.getAttribute('href'));
     expect(days).toHaveLength(5);
-    expect(days[0]).toBe('/games?year=2025&days=8-30');
+    expect(days[0]).toBe('/games?year=2025&days=1-');
     expect(el.querySelector('[data-hours-buckets] a')!.getAttribute('href')).toBe('/games?year=2025&hours=0-');
     expect(el.querySelector('[data-abandonment] a')!.getAttribute('href')).toBe('/games?genre=1&year=2025');
+  });
+
+  it('leaves the median out without one, still drawing the buckets and the ring', () => {
+    const el = setup({ ...data, timeToFinish: { ...data.timeToFinish, medianDays: null, averageDays: null } });
+    expect(el.querySelector('[data-median]')).toBeNull();
+    expect(el.querySelectorAll('[data-day-buckets] [data-column]')).toHaveLength(6);
+    expect(el.querySelector('[data-finish-rate]')!.textContent).toContain('60');
+  });
+
+  it('leaves the mean hours of tried runs out without any (or from an older API)', () => {
+    const el = setup({ ...data, triedCount: 0, triedAverageHours: null });
+    expect(el.querySelector('[data-habit-count="triedHours"]')).toBeNull();
+  });
+
+  it('shows an empty ring and a dash before any completed or abandoned run', () => {
+    const el = setup({ ...data, completedCount: 0, abandonedCount: 0, triedCount: 0 });
+    expect(el.querySelector('[data-finish-rate]')!.textContent!.trim()).toBe('—');
+    expect(el.querySelectorAll('[data-habits-hero] [data-donut-arc]')).toHaveLength(0);
   });
 });

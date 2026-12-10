@@ -1,116 +1,100 @@
 @let s = state();
 @if (s.data; as r) {
   @if (r.ratedCount === 0) {
-    <div [class]="card" class="flex flex-col items-center gap-3 px-6 py-12 text-center" data-ratings-empty>
+    <div class="flex flex-col items-center gap-3 rounded-[14px] border border-card-border card-glass px-6 py-12 text-center" data-ratings-empty>
       <svg [lucideIcon]="icons.star" [size]="28" class="text-gold" aria-hidden="true"></svg>
       <p class="text-sm text-muted">{{ 'stats.ratings.empty' | translate }}</p>
     </div>
   } @else {
-    @let h = histogram();
-    @let sum = summary();
-    <!-- The histogram, and the figures that sum it up beside it (below it on phones). -->
-    <section [class]="card" class="flex flex-col gap-5 md:flex-row md:gap-6" data-ratings-card>
-      <div class="flex min-w-0 flex-1 flex-col gap-4">
-        <h3 [class]="cardTitle">{{ 'stats.ratings.histogram' | translate }}</h3>
-        <div>
-          <div class="flex h-40 items-end gap-0.5 border-b border-border" role="img" [attr.aria-label]="h.aria" data-histogram>
-            @for (bar of h.columns; track bar.key) {
-              <span class="flex h-full min-w-0 flex-1 items-end" [attr.title]="bar.title">
-                <span class="bar-grow block w-full rounded-t-[3px] bg-gold" [style.height.%]="bar.height" data-histogram-bar></span>
-              </span>
-            }
-          </div>
-          <!-- Labels only on whole points; a label wider than its column spills over the unlabelled ones beside it. -->
-          <div class="mt-1.5 flex gap-0.5 font-mono text-xs leading-tight text-muted tabular-nums" aria-hidden="true" data-histogram-axis>
-            @for (bar of h.columns; track bar.key) {
-              <span class="flex min-w-0 flex-1 justify-center whitespace-nowrap">{{ bar.label }}</span>
-            }
-          </div>
-        </div>
+    <app-stat-strip role="region" class="grid-cols-2 sm:grid-cols-4" [attr.aria-label]="'stats.ratings.statsLabel' | translate">
+      <app-stat-card
+        [icon]="icons.star"
+        tone="gold-tile"
+        [label]="'stats.ratings.mean' | translate"
+        [value]="r.mean | rating"
+        [valueClass]="'font-mono ' + (r.mean | ratingTone)"
+        [hint]="temperamentKey() | translate"
+        data-mean
+      />
+      <app-stat-card
+        [icon]="icons.target"
+        tone="gold"
+        [label]="'stats.ratings.median' | translate"
+        [value]="r.median | rating"
+        [valueClass]="'font-mono ' + (r.median | ratingTone)"
+      />
+      <app-stat-card
+        [icon]="icons.spread"
+        [label]="'stats.ratings.deviation' | translate"
+        [value]="r.standardDeviation | rating"
+        valueClass="font-mono"
+        [hint]="spreadKey() | translate"
+      />
+      <app-stat-card [icon]="icons.rated" [label]="'stats.ratings.rated' | translate" [value]="r.ratedCount" />
+    </app-stat-strip>
+
+    <!-- Hero: the histogram on the GOTY card's gold fill and border, a star watermark behind. -->
+    <app-stats-hero class="p-[18px] md:p-[22px]" tone="gold" [watermark]="icons.star" data-ratings-hero>
+      <app-section-header class="mb-3.5" tone="gold" [label]="'stats.ratings.histogram' | translate" />
+      <!-- Plain divs, every column labelled on the user's scale: whole points on phones (11 columns fit
+           360px with large text), the 21 half-point buckets from md (the last one is a perfect 10). -->
+      <div class="md:hidden">
+        <ng-container *ngTemplateOutlet="histogram; context: { $implicit: histograms().narrow }" />
       </div>
-      <dl
-        class="grid shrink-0 grid-cols-2 gap-x-6 gap-y-5 border-t border-divider pt-5 md:w-60 md:grid-cols-1 md:content-center md:border-t-0 md:border-l md:pt-0 md:pl-6"
-        [attr.aria-label]="'stats.ratings.statsLabel' | translate"
-      >
-        <div class="col-span-2 flex flex-col gap-1.5 md:col-span-1" data-mean>
-          <dt class="text-xs text-muted">{{ 'stats.ratings.mean' | translate }}</dt>
-          <dd class="flex flex-col gap-1.5">
-            <app-stats-figure [text]="sum.mean" size="lg" tone="gold" />
-            @if (temperamentKey(); as key) {
-              <span class="text-sm text-text-2">{{ key | translate }}</span>
-            }
-          </dd>
+      <div class="hidden md:block">
+        <ng-container *ngTemplateOutlet="histogram; context: { $implicit: histograms().wide }" />
+      </div>
+      <ng-template #histogram let-columns>
+        <div class="flex h-32 items-end gap-0.5 border-b border-divider" role="list" data-histogram>
+          @for (bar of columns; track bar.key) {
+            <div class="flex h-full min-w-0 flex-1 items-end" role="listitem" [attr.aria-label]="bar.title" [attr.title]="bar.title">
+              <div class="bar-grow w-full rounded-t bg-gold" [style.height.%]="bar.height"></div>
+            </div>
+          }
         </div>
-        <div class="flex flex-col gap-1.5" data-median>
-          <dt class="text-xs text-muted">{{ 'stats.ratings.median' | translate }}</dt>
-          <dd><app-stats-figure [text]="sum.median" size="md" /></dd>
+        <div class="mt-1.5 flex gap-0.5 font-mono text-micro leading-tight text-faint" aria-hidden="true" data-histogram-axis>
+          @for (bar of columns; track bar.key) {
+            <span class="min-w-0 flex-1 text-center tracking-tighter whitespace-nowrap">{{ bar.label }}</span>
+          }
         </div>
-        <div class="flex flex-col gap-1.5" data-deviation>
-          <dt class="text-xs text-muted">{{ 'stats.ratings.deviation' | translate }}</dt>
-          <dd class="flex flex-col gap-1">
-            <app-stats-figure [text]="sum.deviation" size="md" />
-            @if (spreadKey(); as key) {
-              <span class="text-xs text-muted">{{ key | translate }}</span>
-            }
-          </dd>
-        </div>
-        <div class="flex flex-col gap-1.5" data-rated>
-          <dt class="text-xs text-muted">{{ 'stats.ratings.rated' | translate }}</dt>
-          <dd><app-stats-figure [text]="'' + r.ratedCount" size="md" /></dd>
-        </div>
-      </dl>
-    </section>
+      </ng-template>
+    </app-stats-hero>
 
-    <!-- Short rankings by rating; the rankings tab has them all. -->
-    <div class="grid grid-cols-1 gap-4 md:gap-6 lg:grid-cols-2">
-      <section [class]="card" class="flex min-w-0 flex-col gap-2">
-        <div class="flex items-baseline justify-between gap-3">
-          <h3 [class]="cardTitle">{{ 'stats.ratings.byGenre' | translate }}</h3>
-          <a
-            routerLink="/stats/genres"
-            [queryParams]="rankingParams()"
-            class="-my-2 inline-flex min-h-11 shrink-0 items-center text-sm font-medium text-brand-light hover:underline"
-            data-genres-all
-            >{{ 'stats.ratings.seeAll' | translate }}</a
-          >
-        </div>
-        @if (genreRows().length) {
-          <app-stats-bar-list fill [bars]="genreRows()" tone="gold" ranked data-genres />
-        } @else {
-          <p class="py-6 text-center text-sm text-muted">{{ 'common.noData' | translate }}</p>
-        }
-        @if (genres().hidden > 0) {
-          <p class="mt-1 text-xs text-muted" data-hidden-genres>
-            {{ 'stats.ratings.hiddenGenres' | translatePlural: genres().hidden : { min: minGenreRatings } }}
-          </p>
-        }
-      </section>
+    <!-- All time, these lists are the rankings tab's "by rating" order. -->
+    @if (s.year !== null) {
+      <div class="grid grid-cols-1 gap-4 md:gap-6 lg:grid-cols-2">
+        <section class="flex flex-col rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
+          <app-section-header class="mb-3" [label]="'stats.ratings.byGenre' | translate" />
+          @if (genreRows().length) {
+            <app-stats-bar-list fill [bars]="genreRows()" [limit]="preview" tone="gold" ranked data-genres />
+          } @else {
+            <p class="py-6 text-center text-sm text-muted">{{ 'common.noData' | translate }}</p>
+          }
+          @if (genres().hidden > 0) {
+            <p class="mt-3 text-xs text-faint" data-hidden-genres>
+              {{ 'stats.ratings.hiddenGenres' | translatePlural: genres().hidden : { min: minGenreRatings } }}
+            </p>
+          }
+        </section>
 
-      <section [class]="card" class="flex min-w-0 flex-col gap-2">
-        <div class="flex items-baseline justify-between gap-3">
-          <h3 [class]="cardTitle">{{ 'stats.ratings.byPlatform' | translate }}</h3>
-          <a
-            routerLink="/stats/platforms"
-            [queryParams]="rankingParams()"
-            class="-my-2 inline-flex min-h-11 shrink-0 items-center text-sm font-medium text-brand-light hover:underline"
-            data-platforms-all
-            >{{ 'stats.ratings.seeAll' | translate }}</a
-          >
-        </div>
-        @if (platformRows().length) {
-          <app-stats-bar-list fill [bars]="platformRows()" tone="gold" ranked data-platforms />
-        } @else {
-          <p class="py-6 text-center text-sm text-muted">{{ 'common.noData' | translate }}</p>
-        }
-      </section>
-    </div>
+        <section class="flex flex-col rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
+          <app-section-header class="mb-3" [label]="'stats.ratings.byPlatform' | translate" />
+          @if (platformRows().length) {
+            <app-stats-bar-list fill [bars]="platformRows()" [limit]="preview" tone="gold" ranked data-platforms />
+          } @else {
+            <p class="py-6 text-center text-sm text-muted">{{ 'common.noData' | translate }}</p>
+          }
+        </section>
+      </div>
+    }
   }
 } @else if (s.failed) {
   <app-stats-load-error (retry)="section.retry()" />
 } @else {
-  <app-skeleton class="h-[300px] rounded-2xl md:h-[260px]" />
-  <div class="grid grid-cols-1 gap-4 md:gap-6 lg:grid-cols-2">
-    <app-skeleton class="h-[300px] rounded-2xl" />
-    <app-skeleton class="h-[300px] rounded-2xl" />
+  <div class="grid grid-cols-2 gap-2 sm:grid-cols-4 md:gap-3">
+    @for (i of [1, 2, 3, 4]; track i) {
+      <app-skeleton class="h-[72px] rounded-xl md:h-[90px]" />
+    }
   </div>
+  <app-skeleton class="h-[190px] rounded-[14px]" />
 }

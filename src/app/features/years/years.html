@@ -1,7 +1,7 @@
 <app-navbar />
 
 <main class="mx-auto flex max-w-7xl flex-col gap-4 px-5 pt-3 pb-10 md:gap-6 md:px-6 md:pt-10 md:pb-12 lg:px-10">
-  <app-stats-tabs />
+  <app-stats-tabs active="years" />
   @if (noYears()) {
     <h1 class="font-display text-stat font-bold tracking-[-0.03em] md:text-display md:tracking-[-0.035em]">{{ 'years.title' | translate }}</h1>
     <div

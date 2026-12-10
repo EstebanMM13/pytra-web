@@ -10,24 +10,37 @@ import {
 } from '../../core/services/stats.service';
 import { Navbar } from '../../shared/navbar/navbar';
 import { TranslatePluralPipe } from '../../shared/pipes/translate-plural.pipe';
+import { ICONS } from '../../shared/ui/icons';
+import { SectionHeader } from '../../shared/ui/section-header';
+import { Segmented, SegmentedOption } from '../../shared/ui/segmented';
 import { Skeleton } from '../../shared/ui/skeleton';
-import { STATS_LIST_PREVIEW } from './stats-bar-list';
+import { ratingTone } from '../../shared/utils/rating-tone';
+import { STATS_LIST_PREVIEW, StatsBar, StatsBarList } from './stats-bar-list';
+import { MAX_STACK_COVERS } from './stats-cover-stack';
 import { statsFormat } from './stats-format';
 import { statsLibrary } from './stats-library';
 import { StatsLoadError } from './stats-load-error';
 import { StatsPageHeader } from './stats-page-header';
-import { RankingMode, sortOptions } from './stats-ranking';
+import { RANKING_OPTIONS, RankingMode } from './stats-ranking';
 import { StatsRankingNav } from './stats-ranking-nav';
-import { RankingRow, StatsRankingTable, rankingColumns } from './stats-ranking-table';
-import { STATS_CARD, StatsSectionHead } from './stats-section-head';
 import { StatsTabs } from './stats-tabs';
 import { statsSection } from './stats-section';
-import { developerCovers, developerKey, publisherCovers, ratingShare, shares } from './stats.logic';
+import { StatsSpotlight } from './stats-spotlight';
+import {
+  CoverRef,
+  developerCovers,
+  developerKey,
+  publisherCovers,
+  joinParts,
+  ratingShare,
+  shares,
+  withArt,
+} from './stats.logic';
 
 /** Whose studios the page ranks: the games' developers or their publishers (`?by=publisher`). */
 export type StudioKind = 'developer' | 'publisher';
 
-const KINDS: readonly { value: StudioKind; label: string }[] = [
+const KIND_OPTIONS: readonly SegmentedOption<StudioKind>[] = [
   { value: 'developer', label: 'stats.studios.kindDevelopers' },
   { value: 'publisher', label: 'stats.studios.kindPublishers' },
 ];
@@ -36,14 +49,16 @@ const KINDS: readonly { value: StudioKind; label: string }[] = [
 const KIND_TEXT = {
   developer: {
     list: 'stats.studios.developers',
-    unit: 'stats.rankings.unit.developers',
+    topByHours: 'stats.studios.topByHours',
+    topByRating: 'stats.studios.topByRating',
     threshold: 'stats.studios.threshold',
     empty: 'stats.studios.empty',
     noRated: 'stats.studios.noRated',
   },
   publisher: {
     list: 'stats.studios.publishers',
-    unit: 'stats.rankings.unit.publishers',
+    topByHours: 'stats.studios.topPublisherByHours',
+    topByRating: 'stats.studios.topPublisherByRating',
     threshold: 'stats.studios.publisherThreshold',
     empty: 'stats.studios.publisherEmpty',
     noRated: 'stats.studios.publisherNoRated',
@@ -55,8 +70,9 @@ const STUDIO_LINK: readonly string[] = ['/stats/studio'];
 
 /**
  * Studios section (`/stats/studios`, all time): developers or publishers (a selector kept in
- * `?by=`) in a table by hours or by rating (only those with enough rated games), each with its
- * most played game's cover. Each studio opens its studio page.
+ * `?by=`), the first studio of the picked ranking as a hero card (its games' covers and, on wide
+ * screens, its most played games), and every studio by hours or by rating (only those with enough
+ * rated games). Each studio opens its studio page.
  * Release decades live in their own section (`/stats/eras`).
  */
 @Component({
@@ -65,26 +81,28 @@ const STUDIO_LINK: readonly string[] = ['/stats/studio'];
     Navbar,
     TranslatePipe,
     TranslatePluralPipe,
+    SectionHeader,
+    Segmented,
     Skeleton,
+    StatsBarList,
     StatsLoadError,
     StatsPageHeader,
     StatsRankingNav,
-    StatsRankingTable,
-    StatsSectionHead,
     StatsTabs,
+    StatsSpotlight,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './stats-studios.html',
 })
 export class StatsStudios {
-  protected readonly card = STATS_CARD;
+  protected readonly icons = ICONS;
+  protected readonly studioLink = STUDIO_LINK;
   private readonly stats = inject(StatsService);
   private readonly format = statsFormat();
-  protected readonly sortOptions = sortOptions(['hours', 'rating']);
+  protected readonly rankingOptions = RANKING_OPTIONS;
   protected readonly ranking = signal<RankingMode>('hours');
-  protected readonly columns = rankingColumns(['hours', 'rating', 'games']);
   protected readonly preview = STATS_LIST_PREVIEW;
-  protected readonly kinds = KINDS;
+  protected readonly kindOptions = KIND_OPTIONS;
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
@@ -104,13 +122,16 @@ export class StatsStudios {
   protected readonly state = computed(() => this.section().state());
   private readonly library = statsLibrary();
 
-  /** The most played game's cover per studio of the picked kind, indexed once per library load. */
+  /** The library is still loading: the hero keeps the covers' room. */
+  protected readonly coversPending = computed(() => this.library() === null);
+  /** Covers per studio of the picked kind, indexed once per library load (rows and hero look them up). */
   private readonly coverIndex = computed(() =>
-    this.kind() === 'publisher' ? publisherCovers(this.library() ?? [], 1) : developerCovers(this.library() ?? [], 1),
+    this.kind() === 'publisher'
+      ? publisherCovers(this.library() ?? [], MAX_STACK_COVERS)
+      : developerCovers(this.library() ?? [], MAX_STACK_COVERS),
   );
 
   protected setKind(kind: StudioKind): void {
-    if (kind === this.kind()) return;
     void this.router.navigate([], {
       relativeTo: this.route,
       queryParams: { by: kind === 'publisher' ? 'publisher' : null },
@@ -124,31 +145,56 @@ export class StatsStudios {
     return this.kind() === 'publisher' ? { name, by: 'publisher' } : { name };
   }
 
-  /** The picked ranking's studios (by hours, or by rating among those with enough rated games). */
+  /** Up to four covers of a studio's games, most played first. */
+  private coversOf(developer: string): CoverRef[] {
+    return this.coverIndex().get(developerKey(developer)) ?? [];
+  }
+
+  /** The picked ranking's developers (by hours, or by rating among those with enough rated games). */
   private readonly ranked = computed(() => {
     const developers = this.state().data;
     if (!developers) return [];
     return this.ranking() === 'hours' ? developers.topByHours : developers.topByRating;
   });
 
-  protected readonly developerRows = computed<RankingRow[]>(() => {
+  protected readonly developerRows = computed<StatsBar[]>(() => {
     const format = this.format;
     const byHours = this.ranking() === 'hours';
     const ranked = this.ranked();
     const ratios = shares(ranked.map((d) => d.hours));
     return ranked.map((d, i) => ({
-      key: d.developer,
-      name: d.developer,
-      detail: d.ratedGameCount > 0 ? format.plural('stats.studios.rated', d.ratedGameCount) : null,
+      key: i,
+      label: d.developer,
       share: byHours ? ratios[i] : ratingShare(d.averageRating),
-      cells: {
-        hours: format.hours(d.hours),
-        rating: d.averageRating !== null ? format.rating(d.averageRating) : null,
-        games: String(d.gameCount),
-      },
+      figure: byHours ? format.hours(d.hours) : format.rating(d.averageRating),
+      figureClass: byHours ? undefined : ratingTone(d.averageRating),
+      sub: byHours
+        ? format.plural('common.games', d.gameCount)
+        : joinParts([format.plural('stats.studios.rated', d.ratedGameCount), format.hours(d.hours)]),
       link: STUDIO_LINK,
       queryParams: this.studioParams(d.developer),
-      cover: this.coverIndex().get(developerKey(d.developer))?.[0] ?? null,
+      cover: this.coversOf(d.developer)[0] ?? null,
     }));
+  });
+
+  /** The first studio of the picked ranking, with its headline figure; null when the ranking is empty. */
+  protected readonly topStudio = computed(() => {
+    const top = this.ranked()[0];
+    if (!top) return null;
+    const format = this.format;
+    const byHours = this.ranking() === 'hours';
+    return {
+      name: top.developer,
+      queryParams: this.studioParams(top.developer),
+      covers: withArt(this.coversOf(top.developer)),
+      figure: byHours ? format.hours(top.hours) : format.rating(top.averageRating),
+      figureClass: byHours ? '' : ratingTone(top.averageRating),
+      meta: byHours
+        ? joinParts([
+            format.plural('common.games', top.gameCount),
+            top.averageRating !== null ? format.text('stats.platforms.average', { rating: format.rating(top.averageRating) }) : null,
+          ])
+        : joinParts([format.plural('stats.studios.rated', top.ratedGameCount), format.hours(top.hours)]),
+    };
   });
 }

@@ -453,11 +453,66 @@ export function decadeParams(decade: number): { decade: number; short: string } 
 // Charts: donut, columns, share bars
 // ---------------------------------------------------------------------------------------------
 
+/** One slice of a share chart (donut, stacked share bar). */
+export interface ShareSlice {
+  key: string | number;
+  name: string;
+  value: number;
+  color: string;
+  /** Share (0..1) of the total of every slice. */
+  share: number;
+}
+
+/**
+ * The biggest `limit` items (positive values only, most first) as slices, the rest summed into
+ * one `other` slice (left out when it is empty), each with its share of the total.
+ */
+export function shareSlices(
+  items: readonly { key: string | number; name: string; value: number; color: string }[],
+  limit: number,
+  other: { name: string; color: string },
+): ShareSlice[] {
+  const sorted = items.filter((item) => item.value > 0).sort((a, b) => b.value - a.value);
+  const total = sorted.reduce((sum, item) => sum + item.value, 0);
+  if (total === 0) return [];
+  const kept = sorted.length > limit + 1 ? sorted.slice(0, limit) : sorted;
+  const rest = sorted.slice(kept.length).reduce((sum, item) => sum + item.value, 0);
+  const slices = kept.map((item) => ({ ...item, share: item.value / total }));
+  if (rest > 0) slices.push({ key: 'other', name: other.name, value: rest, color: other.color, share: rest / total });
+  return slices;
+}
+
 /** A share (0..1) as a percentage: whole points, one decimal under 10% so small slices do not read as 0. */
 export function percentFormat(locale: string): (share: number) => string {
   const whole = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 });
   const fine = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 });
   return (share) => (share < 0.1 ? fine : whole).format(share);
+}
+
+/** A donut arc, as fractions (0..1) of the circle: where it starts (clockwise from the top) and its length. */
+export interface DonutArc {
+  key: string | number;
+  color: string;
+  start: number;
+  length: number;
+}
+
+/**
+ * Consecutive arcs of the given shares (they should add up to 1), each shortened by `gap` so
+ * neighbours stay apart; a lone full slice keeps the whole circle. Slices shorter than the gap
+ * are dropped (nothing would be drawn).
+ */
+export function donutArcs(slices: readonly { key: string | number; color: string; share: number }[], gap = 0): DonutArc[] {
+  const drawn = slices.filter((slice) => slice.share > 0);
+  const spacing = drawn.length > 1 ? gap : 0;
+  const arcs: DonutArc[] = [];
+  let start = 0;
+  for (const slice of drawn) {
+    const length = slice.share - spacing;
+    if (length > 0) arcs.push({ key: slice.key, color: slice.color, start: start + spacing / 2, length });
+    start += slice.share;
+  }
+  return arcs;
 }
 
 /** Share (0..1) of the finished runs that were completed, null when none was finished or abandoned. */
@@ -487,6 +542,20 @@ export function trimEmptyEnds<T>(items: readonly T[], count: (item: T) => number
 // Hub teasers: small visuals
 // ---------------------------------------------------------------------------------------------
 
+/** Heat level of each of the `count` days up to `today` (YYYY-MM-DD), oldest first. */
+export function recentDays(
+  days: readonly ActivityDay[],
+  today: string,
+  count: number,
+): { date: string; level: DiaryLevel }[] {
+  const byDate = new Map(days.map((day) => [day.date, day.hours]));
+  const end = isoToUtcDate(today).getTime();
+  return Array.from({ length: count }, (_, i) => {
+    const date = isoOf(end - (count - 1 - i) * DAY_MS);
+    return { date, level: intensityLevel(byDate.get(date)) };
+  });
+}
+
 // ---------------------------------------------------------------------------------------------
 // Covers (from the cached library list: the stats endpoints send none)
 // ---------------------------------------------------------------------------------------------
@@ -513,6 +582,23 @@ export function topCovers<T extends CoverSource>(games: readonly T[], match: (ga
     .sort((a, b) => Number(!a.coverImageUrl) - Number(!b.coverImageUrl) || (b.totalHours ?? 0) - (a.totalHours ?? 0) || a.id - b.id)
     .slice(0, limit)
     .map((game) => ({ id: game.id, name: game.name, url: game.coverImageUrl, hours: game.totalHours ?? undefined }));
+}
+
+/**
+ * One cover per section leader (the hub cards' number one), in order, each game once and only
+ * those with art; then the fallback covers (most played) until `limit`.
+ */
+export function leaderCovers(
+  leaders: readonly (CoverRef | null | undefined)[],
+  fallback: readonly CoverRef[],
+  limit: number,
+): CoverRef[] {
+  const picked: CoverRef[] = [];
+  for (const cover of [...leaders, ...fallback]) {
+    if (picked.length >= limit) break;
+    if (cover?.url && !picked.some((p) => p.id === cover.id)) picked.push(cover);
+  }
+  return picked;
 }
 
 /** A developer name as the covers match it: case and surrounding spaces ignored. */

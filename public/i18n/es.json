@@ -1641,63 +1641,34 @@
     "runs": "{{count}} partidas",
     "runs_one": "{{count}} partida",
     "hub": {
-      "activity": {
-        "title": "Actividad · últimas {{weeks}} semanas",
-        "activeDays": "{{count}} días activos",
-        "activeDays_one": "{{count}} día activo",
-        "aria": "{{count}} días activos en las últimas {{weeks}} semanas",
-        "aria_one": "{{count}} día activo en las últimas {{weeks}} semanas",
-        "today": "hoy",
-        "less": "Menos",
-        "more": "Más"
-      },
+      "activity": "Actividad",
+      "activityHint": "Racha actual · récord: {{best}}",
+      "activityEmpty": "Apunta días en el diario para ver tus rachas",
+      "sagasFigure": "{{count}} sagas",
+      "sagasFigure_one": "{{count}} saga",
+      "platformsHint": "{{hours}} · tu plataforma principal",
+      "studiosHint": "{{hours}} · tu estudio más jugado",
+      "habits": "Hábitos",
+      "habitsHint": "mediana hasta terminar una partida",
       "ratings": "Notas",
+      "ratingsHint": "nota media de {{count}} valoraciones",
+      "ratingsHint_one": "nota media de {{count}} valoración",
+      "hero": {
+        "since": "jugadas desde {{year}}",
+        "label": "Resumen de todo tu historial"
+      },
+      "genresHint": "{{percent}} de tus horas · tu género principal",
       "leaders": "Tus números uno",
       "style": "Tu forma de jugar",
       "mostPlayed": "Más jugado",
+      "mostPlayedHint": "{{hours}} · un jugador",
       "bestRated": "Mejor nota",
+      "bestRatedHint": "Nota {{rating}} · tu mejor juego",
       "saga": "Saga",
+      "sagaHint": "{{hours}} · tu saga más jugada",
       "genre": "Género",
       "platform": "Plataforma",
-      "studio": "Estudio",
-      "hours": {
-        "label": "Horas jugadas",
-        "since": "desde {{year}} · media de {{mean}} al año",
-        "chart": "Horas por año",
-        "viewYear": "Ver {{year}}"
-      },
-      "facts": {
-        "games": "Juegos",
-        "completed": "Terminados",
-        "platforms": "Plataformas"
-      },
-      "kpi": {
-        "finish": "Tasa de finalización",
-        "finishHint": "{{completed}} terminadas · {{abandoned}} abandonadas",
-        "toFinish": "Hasta terminar",
-        "toFinishHint": "mediana · media {{mean}}",
-        "rating": "Nota media",
-        "ratingHint": "de {{count}} valoraciones",
-        "ratingHint_one": "de {{count}} valoración",
-        "streak": "Racha actual",
-        "streakHint": "récord: {{best}}"
-      },
-      "temperament": {
-        "generous": "generoso",
-        "balanced": "equilibrado",
-        "strict": "exigente"
-      },
-      "seeRankings": "Ver rankings →",
-      "seeStyle": "Ver Mi estilo →",
-      "topPlayed": "Lo más jugado",
-      "ratingShort": "nota {{rating}}",
-      "sagaPlayed": "{{played}} de {{total}} jugados",
-      "ofYourHours": "de tus horas",
-      "era": "Época",
-      "ratingsCard": "Cómo puntúas",
-      "median": "mediana",
-      "ratingsAria": "Reparto de {{count}} notas, de 1 a 10",
-      "ratingsAria_one": "Reparto de {{count}} nota, de 1 a 10"
+      "studio": "Estudio"
     },
     "activity": {
       "statsLabel": "Resumen de actividad",
@@ -1719,6 +1690,7 @@
       "openDay": "Ver en el diario"
     },
     "platforms": {
+      "subtitle": "Dónde juegas y cuánto.",
       "completed": "{{count}} terminadas",
       "completed_one": "{{count}} terminada",
       "tried": "{{count}} probadas",
@@ -1729,10 +1701,17 @@
       "unassignedNote": "{{hours}} online de juegos sin plataforma asignada.",
       "byYear": "Horas por año",
       "yearTitle": "{{year}}: {{hours}}",
-      "empty": "Sin horas registradas en este periodo."
+      "empty": "Sin horas registradas en este periodo.",
+      "share": "Reparto de horas",
+      "others": "Otras",
+      "heading": {
+        "lead": "Tus",
+        "key": "plataformas"
+      }
     },
     "studios": {
       "title": "Estudios",
+      "subtitle": "Quién hace los juegos que juegas.",
       "developers": "Desarrolladoras",
       "publishers": "Distribuidoras",
       "kindDevelopers": "Desarrolladoras",
@@ -1741,19 +1720,30 @@
       "publisherThreshold_one": "Solo distribuidoras con al menos {{count}} juego valorado.",
       "publisherEmpty": "Aún no hay juegos con distribuidora.",
       "publisherNoRated": "Ninguna distribuidora llega aún al mínimo de juegos valorados.",
+      "topPublisherByHours": "Tu distribuidora más jugada",
+      "topPublisherByRating": "Tu distribuidora mejor valorada",
       "threshold": "Solo estudios con al menos {{count}} juegos valorados.",
       "threshold_one": "Solo estudios con al menos {{count}} juego valorado.",
       "rated": "{{count}} valorados",
       "rated_one": "{{count}} valorado",
       "empty": "Aún no hay juegos con estudio.",
-      "noRated": "Ningún estudio llega aún al mínimo de juegos valorados."
+      "noRated": "Ningún estudio llega aún al mínimo de juegos valorados.",
+      "topByHours": "Tu estudio más jugado",
+      "topByRating": "Tu estudio mejor valorado",
+      "heading": {
+        "lead": "Tus",
+        "key": "estudios"
+      }
     },
     "habits": {
+      "statsLabel": "Resumen de hábitos",
       "completed": "Terminadas",
       "abandoned": "Abandonadas",
       "tried": "Probadas",
       "triedHours": "Media antes de dejarlo",
       "replays": "Rejugadas",
+      "median": "Mediana hasta terminar",
+      "averageHint": "media: {{days}}",
       "underOneDay": "< 1 día",
       "fastest": "La más rápida",
       "slowest": "La más lenta",
@@ -1771,17 +1761,7 @@
       "hoursRange": "{{label}} h",
       "hoursRow": "{{runs}} · {{rated}}",
       "noRating": "sin nota",
-      "outcome": "Cómo acaban tus partidas",
-      "closedRuns": "{{count}} partidas cerradas",
-      "closedRuns_one": "{{count}} partida cerrada",
-      "medianShort": "mediana",
-      "averageShort": "media",
-      "medianBucket": "contiene la mediana",
-      "records": "Récords de duración",
-      "trend": {
-        "longer": "Cuanto más larga la partida, mejor nota le das.",
-        "shorter": "Cuanto más corta la partida, mejor nota le das."
-      }
+      "finishRate": "terminadas"
     },
     "ratings": {
       "statsLabel": "Resumen de notas",
@@ -1808,15 +1788,20 @@
       "hiddenGenres": "{{count}} géneros con menos de {{min}} notas no se muestran.",
       "hiddenGenres_one": "{{count}} género con menos de {{min}} notas no se muestra.",
       "empty": "Aún no hay partidas valoradas en este periodo.",
-      "histogramPoint": "{{point}}: {{count}}",
-      "histogramAria": "Histograma de {{count}} notas por medio punto; la franja más frecuente es {{range}}",
-      "histogramAria_one": "Histograma de {{count}} nota por medio punto; la franja más frecuente es {{range}}",
-      "seeAll": "Ver todos"
+      "histogramPoint": "{{point}}: {{count}}"
     },
     "games": {
+      "subtitle": "Rankings completos de tu biblioteca.",
+      "heading": {
+        "lead": "Tus",
+        "key": "juegos"
+      },
       "mostPlayed": "Más jugados",
+      "single": "Un jugador",
+      "online": "Online",
       "topRated": "Mejor valorados",
       "noRated": "Aún no has valorado ningún juego.",
+      "ratedRuns": "Media de {{count}} notas",
       "mostReplayed": "Más rejugados",
       "noReplays": "Ningún juego tiene dos partidas o más.",
       "longestRuns": "Partidas más largas",
@@ -1824,7 +1809,8 @@
       "shortGemsHint": "Nota ≥ {{rating}} · ≤ {{hours}}",
       "noGems": "Ningún juego con nota alta y pocas horas.",
       "mostDaysPlayed": "Más días jugados",
-      "noDiary": "Apunta días en el diario para ver este ranking."
+      "noDiary": "Apunta días en el diario para ver este ranking.",
+      "orderLabel": "Ordenar por"
     },
     "showAll": "Ver todos ({{total}})",
     "showLess": "Ver menos",
@@ -1839,16 +1825,39 @@
       "empty": "No hay juegos de este estudio en tu biblioteca.",
       "inLibrary": "Ver sus juegos en tu Biblioteca"
     },
+    "heading": {
+      "lead": "Tus",
+      "key": "estadísticas"
+    },
+    "allTime": "Todo el historial",
     "eras": {
       "noDecades": "Aún no hay juegos con fecha de lanzamiento.",
       "undated": "{{count}} juegos sin fecha de lanzamiento.",
       "undated_one": "{{count}} juego sin fecha de lanzamiento.",
+      "heading": {
+        "lead": "Tus",
+        "key": "épocas"
+      },
+      "subtitle": "De qué época son los juegos que juegas.",
+      "top": "Tu década más jugada",
+      "bestRated": "Década mejor valorada",
+      "oldest": "Tu lanzamiento más antiguo",
+      "newest": "Tu lanzamiento más reciente",
       "decades": "Juegos por década de lanzamiento",
       "years": "Años de lanzamiento por horas",
       "noYears": "Aún no hay juegos con año de lanzamiento.",
       "threshold": "Solo décadas con al menos {{count}} juegos valorados."
     },
     "genres": {
+      "heading": {
+        "lead": "Tus",
+        "key": "géneros"
+      },
+      "subtitle": "Qué tipo de juegos juegas.",
+      "top": "Tu género más jugado",
+      "shareOfHours": "de tus horas · {{hours}}",
+      "bestRated": "Género mejor valorado",
+      "mostGames": "Género con más juegos",
       "empty": "Aún no hay juegos con género.",
       "abandonedShare": "{{percent}} abandonadas",
       "ofTheYear": "Género de cada año",
@@ -1858,6 +1867,7 @@
     "tabs": {
       "label": "Secciones de estadísticas",
       "summary": "Resumen",
+      "years": "Años",
       "rankings": "Rankings",
       "style": "Mi estilo"
     },
@@ -1869,76 +1879,29 @@
       "platforms": "Plataformas",
       "studios": "Estudios",
       "eras": "Épocas",
-      "sortBy": "Ordenar por",
-      "studioKind": "Tipo de estudio",
-      "sort": {
-        "hours": "Horas jugadas",
-        "rating": "Nota",
-        "runs": "Partidas",
-        "games": "Juegos",
-        "recent": "Más reciente"
-      },
-      "col": {
-        "name": "Nombre",
-        "hours": "Horas",
-        "runHours": "Duración",
-        "rating": "Nota",
-        "runs": "Partidas",
-        "games": "Juegos",
-        "days": "Días",
-        "last": "Última"
-      },
-      "count": "{{shown}} de {{total}} {{unit}}",
-      "showAll": "Ver todos",
-      "showLess": "Ver menos",
-      "unit": {
-        "games": "juegos",
-        "runs": "partidas",
-        "sagas": "sagas",
-        "genres": "géneros",
-        "platforms": "plataformas",
-        "developers": "desarrolladoras",
-        "publishers": "editoras",
-        "decades": "décadas",
-        "years": "años"
-      },
-      "shareOfHours": "{{percent}} de tus horas",
-      "mostPlayedOnline": "Más jugados online"
+      "byHours": "Por horas",
+      "byRating": "Por nota"
     },
     "sagas": {
+      "heading": {
+        "lead": "Tus",
+        "key": "sagas"
+      },
+      "subtitle": "Las series a las que más vuelves.",
+      "topByHours": "Tu saga más jugada",
+      "topByRating": "Tu saga mejor valorada",
       "played": "{{played}} de {{total}} juegos jugados",
       "manage": "Gestionar sagas",
       "empty": "Aún no hay sagas con datos."
     },
     "style": {
+      "heading": {
+        "lead": "Tu",
+        "key": "estilo"
+      },
+      "subtitle": "Qué terminas, qué abandonas, cuánto tardas y cómo puntúas.",
       "habits": "Cómo juegas",
-      "ratings": "Cómo puntúas",
-      "profile": {
-        "label": "Tu perfil",
-        "finish": "terminas {{value}} partidas",
-        "finishShare": "{{count}} de cada 10",
-        "duration": "sueles tardar {{value}}",
-        "days": "unos {{count}} días",
-        "days_one": "un día",
-        "weeks": "unas {{count}} semanas",
-        "weeks_one": "una semana",
-        "weeksHalf": "unas {{count}} semanas y media",
-        "weeksHalf_one": "una semana y media",
-        "months": "unos {{count}} meses",
-        "months_one": "un mes",
-        "ratings": "eres {{value}} con las notas",
-        "temperament": {
-          "generous": "generoso",
-          "balanced": "equilibrado",
-          "strict": "exigente"
-        }
-      }
-    },
-    "title": "Estadísticas",
-    "period": {
-      "label": "Periodo",
-      "all": "Todo",
-      "more": "Más"
+      "ratings": "Cómo puntúas"
     }
   }
 }

@@ -1,7 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
-import { LucideDynamicIcon } from '@lucide/angular';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Observable, catchError, of, startWith, switchMap } from 'rxjs';
 import { RunFormLauncher } from '../../core/services/run-form-launcher.service';
@@ -13,37 +12,79 @@ import {
 } from '../../core/services/stats.service';
 import { Navbar } from '../../shared/navbar/navbar';
 import { formatGenreName } from '../../shared/pipes/genre-name.pipe';
-import { GameCover } from '../../shared/ui/game-cover';
+import { HoursPipe } from '../../shared/pipes/hours.pipe';
+import { RatingPipe } from '../../shared/pipes/rating.pipe';
+import { RatingTonePipe } from '../../shared/pipes/rating-tone.pipe';
+import { TranslatePluralPipe } from '../../shared/pipes/translate-plural.pipe';
 import { ICONS } from '../../shared/ui/icons';
+import { RecentBarChart } from '../../shared/ui/recent-bar-chart';
+import { SectionHeader } from '../../shared/ui/section-header';
 import { Skeleton } from '../../shared/ui/skeleton';
 import { todayIso } from '../../shared/utils/run-dates';
-import { DIARY_LEVEL_CLASS, DiaryLevel } from '../diary/diary.logic';
-import { StatsBar, StatsBarList } from './stats-bar-list';
-import { StatsFigure } from './stats-figure';
+import { yearHourBars } from '../../shared/utils/year-bars';
+import { DIARY_LEVEL_CLASS } from '../diary/diary.logic';
+import { MAX_STACK_COVERS, StatsCoverStack } from './stats-cover-stack';
+import { StatsEyebrow } from './stats-eyebrow';
 import { statsFormat } from './stats-format';
-import { genreProfiles, genreShareBase } from './stats-genres.logic';
-import { heatWeeks, ratingColumns, yearColumns } from './stats-hub.logic';
-import { StatsKpi, StatsKpiStrip } from './stats-kpi';
+import { genreProfiles, genreShareBase, inGenre } from './stats-genres.logic';
+import { STATS_HERO_RADIUS, StatsHero } from './stats-hero';
+import { StatsHubCard } from './stats-hub-card';
 import { statsLibrary } from './stats-library';
-import { StatsListRow } from './stats-list-row';
-import { StatsPageHeader } from './stats-page-header';
-import { STATS_BRAND, STATS_BRAND_DIM } from './stats-palette';
-import { sagaProgress } from './stats-sagas.logic';
-import { STATS_CARD, STATS_CARD_TITLE, StatsSectionHead } from './stats-section-head';
+import { STATS_BRAND, STATS_BRAND_MUTED, STATS_GOLD, STATS_TRIED } from './stats-palette';
+import { StatsPill } from './stats-pill';
 import { StatsTabs } from './stats-tabs';
-import { decadeParams, finishRate, percentFormat, ratingTemperament, sagaTeaser, topCovers, withArt } from './stats.logic';
+import { sagaProgress } from './stats-sagas.logic';
+import {
+  CoverRef,
+  byDeveloper,
+  columnHeights,
+  histogramColumns,
+  recentDays,
+  sagaTeaser,
+  shareSlices,
+  shares,
+  leaderCovers,
+  topCovers,
+  percentFormat,
+  withArt,
+} from './stats.logic';
 
-/** Weeks of the activity map: 26 on wide screens, the last 18 on phones. */
-export const HEAT_WEEKS = 26;
-export const HEAT_WEEKS_PHONE = 18;
-/** Games under the most played one. */
-const TOP_PLAYED = 3;
-const LEVELS: readonly DiaryLevel[] = [0, 1, 2, 3, 4];
+/**
+ * Days drawn in the activity card's strip: fixed-size cells right-aligned, so a wider card shows
+ * more of the most recent days and the oldest are clipped. Enough to fill the widest strip (the
+ * full-width card of a tablet, about nine weeks); a phone and the half-row desktop card show
+ * about four weeks.
+ */
+const ACTIVITY_STRIP_DAYS = 70;
+/** Shortest drawn bar (percent) of the ratings teaser, so a small count still shows. */
+const RATING_MIN_BAR_PERCENT = 6;
+/** Slices of the share bars before the rest is grouped. */
+const SHARE_SLICES = 4;
+/** Studios of the studios card's fallback bars. */
+const TOP_STUDIOS = 3;
+
+/** Strength (percent of the card accent) of each ranked slice, the first the strongest. */
+const RANK_ACCENT_PERCENT = [100, 70, 48, 30, 18];
+
+/** The card accent (`--hub-accent`, set by the card) at the strength of the `rank`-th slice. */
+function accentShade(rank: number): string {
+  const percent = RANK_ACCENT_PERCENT[Math.min(rank, RANK_ACCENT_PERCENT.length - 1)];
+  return `color-mix(in srgb, var(--hub-accent) ${percent}%, transparent)`;
+}
+
+/** Share slices of the biggest items, shaded from the card accent down (one colour reads best). */
+function accentSlices(items: readonly { key: string | number; value: number }[]) {
+  return shareSlices(
+    items.map((item) => ({ ...item, name: '', color: '' })),
+    SHARE_SLICES,
+    { name: '', color: '' },
+  ).map((slice, i) => ({ ...slice, color: accentShade(i) }));
+}
 
 /**
  * A teaser's data: `undefined` while loading, null when the request failed. Reloaded when a run is
- * saved elsewhere (the "+" menu); the cache serves the previous value meanwhile. Created in an
- * injection context.
+ * saved elsewhere (the "+" menu), like the sections; the cache serves the previous value meanwhile.
+ * Created in an injection context.
  */
 function teaser<T>(request: () => Observable<T>) {
   const saved$ = inject(RunFormLauncher).saved$;
@@ -57,223 +98,238 @@ function teaser<T>(request: () => Observable<T>) {
 }
 
 /**
- * Stats summary (`/stats`), the stats area's first tab, all time (the API's summary endpoints take
- * no year, so it has no period selector): the hours played with a column per year, four
- * indicators, your number ones and how you play. Every block comes from a small cached endpoint
- * fetched in parallel, the same calls the other pages use.
+ * Stats summary (`/stats`), the stats area's first tab, all time: the total hours, the hours per
+ * year (each opens its year), the number one of each ranking and how you play (streak, time to
+ * finish, ratings). The teasers come from small cached endpoints fetched in parallel, the same
+ * calls (and cache entries) the other pages use.
  */
 @Component({
   selector: 'app-stats-hub',
   imports: [
     Navbar,
-    RouterLink,
-    LucideDynamicIcon,
-    TranslatePipe,
-    GameCover,
+    NgTemplateOutlet,
     Skeleton,
-    StatsBarList,
-    StatsFigure,
-    StatsKpi,
-    StatsKpiStrip,
-    StatsListRow,
-    StatsPageHeader,
-    StatsSectionHead,
+    StatsCoverStack,
+    StatsEyebrow,
+    StatsHero,
+    StatsHubCard,
+    StatsPill,
     StatsTabs,
+    RecentBarChart,
+    SectionHeader,
+    TranslatePipe,
+    TranslatePluralPipe,
+    HoursPipe,
+    RatingPipe,
+    RatingTonePipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './stats-hub.html',
 })
 export class StatsHub {
   protected readonly icons = ICONS;
-  protected readonly card = STATS_CARD;
-  protected readonly cardTitle = STATS_CARD_TITLE;
+  protected readonly gold = STATS_GOLD;
+  protected readonly heroRadius = STATS_HERO_RADIUS;
   protected readonly levelClass = DIARY_LEVEL_CLASS;
-  protected readonly levels = LEVELS;
-  protected readonly weeks = HEAT_WEEKS;
-  protected readonly phoneWeeks = HEAT_WEEKS_PHONE;
-  protected readonly heatPhoneFrom = HEAT_WEEKS - HEAT_WEEKS_PHONE;
   private readonly stats = inject(StatsService);
-  protected readonly format = statsFormat();
+  private readonly format = statsFormat();
 
   protected readonly activity = teaser(() => this.stats.getActivity());
   protected readonly byYear = teaser(() => this.stats.getByYear());
   /** All-time totals, like the dashboard: every run (dated or not) plus every online hour. */
-  protected readonly summary = teaser(() => this.stats.getSummary());
-  private readonly bySaga = teaser(() => this.stats.getBySaga());
+  private readonly summary = teaser(() => this.stats.getSummary());
+  protected readonly bySaga = teaser(() => this.stats.getBySaga());
   protected readonly platforms = teaser(() => this.stats.getByPlatform());
-  // Same parameters as the studios ranking: one shared cache entry.
-  private readonly developers = teaser(() => this.stats.getByDeveloper(DEVELOPER_RANKING_LIMIT, DEVELOPER_MIN_RATED_GAMES));
+  // Same parameters as the studios section: one shared cache entry.
+  protected readonly developers = teaser(() =>
+    this.stats.getByDeveloper(DEVELOPER_RANKING_LIMIT, DEVELOPER_MIN_RATED_GAMES),
+  );
   protected readonly completion = teaser(() => this.stats.getCompletion());
-  protected readonly ratings = teaser(() => this.stats.getRatings());
+  private readonly ratings = teaser(() => this.stats.getRatings());
   private readonly byGenre = teaser(() => this.stats.getByGenre());
-  private readonly eras = teaser(() => this.stats.getByReleaseEra());
   // The games ranking's lists: one shared cache entry each.
-  protected readonly mostPlayed = teaser(() => this.stats.getMostPlayedSingleplayer(STATS_RANKING_LIMIT));
+  private readonly mostPlayed = teaser(() => this.stats.getMostPlayedSingleplayer(STATS_RANKING_LIMIT));
   private readonly topRated = teaser(() => this.stats.getTopRatedGames(STATS_RANKING_LIMIT));
   private readonly today = todayIso();
-  protected readonly currentYear = Number(this.today.slice(0, 4));
+  protected readonly currentYear = this.today.slice(0, 4);
   private readonly library = statsLibrary();
 
-  // --- Hours played -------------------------------------------------------------------------
+  /** The library is still loading: the covers keep their room. */
+  protected readonly coversPending = computed(() => this.library() === null);
 
-  protected readonly yearColumns = computed(() => {
+  /**
+   * The hero's all-time summary: run plus online hours from the summary, so it matches the dashboard
+   * (the years leave out undated runs and online hours not logged in the diary; null when it failed:
+   * the figure shows a dash, like the cards), the first year played, a few counts as pills and the
+   * covers of the cards' number ones. `undefined` while the years or the summary load.
+   */
+  protected readonly hero = computed(() => {
     const years = this.byYear();
-    return years === undefined ? undefined : yearColumns(years ?? []);
-  });
-
-  /** The year highlighted in the chart: the current one (or the last played), until one is picked. */
-  protected readonly selectedYear = linkedSignal(() => {
-    const columns = this.yearColumns() ?? [];
-    return columns.find((c) => c.year === this.currentYear)?.year ?? columns.at(-1)?.year ?? null;
-  });
-  protected readonly selectedColumn = computed(() => (this.yearColumns() ?? []).find((c) => c.year === this.selectedYear()) ?? null);
-  protected readonly brand = STATS_BRAND;
-  protected readonly dim = STATS_BRAND_DIM;
-
-  /** Total hours (runs plus online, as the dashboard), the first year played and the yearly mean. */
-  protected readonly hours = computed(() => {
     const summary = this.summary();
-    const columns = this.yearColumns();
-    if (summary === undefined || columns === undefined) return undefined;
-    const total = summary ? summary.totalSingleplayerHours + summary.totalOnlineHours : null;
-    const since = columns.length ? columns[0].year : null;
-    const mean = total !== null && columns.length ? total / columns.length : null;
-    return { total, since, mean };
-  });
-
-  /** The small facts under the total: games, finished runs, platforms played (those known). */
-  protected readonly facts = computed(() => {
-    const summary = this.summary();
-    const platforms = this.platforms()?.platforms.filter((p) => p.hours > 0).length ?? null;
-    return [
-      { key: 'games', label: 'stats.hub.facts.games', value: summary?.totalGames ?? null },
-      { key: 'completed', label: 'stats.hub.facts.completed', value: summary?.completedCount ?? null },
-      { key: 'platforms', label: 'stats.hub.facts.platforms', value: platforms },
-    ].filter((fact) => fact.value !== null && fact.value > 0);
-  });
-
-  protected selectYear(year: number): void {
-    this.selectedYear.set(year);
-  }
-
-  // --- Indicators ---------------------------------------------------------------------------
-
-  protected readonly finish = computed(() => {
-    const c = this.completion();
-    if (!c) return c;
-    const rate = finishRate(c.completedCount, c.abandonedCount, c.triedCount ?? 0);
-    return rate === null ? null : { rate, completed: c.completedCount, abandoned: c.abandonedCount };
-  });
-
-  protected readonly toFinish = computed(() => {
-    const t = this.completion()?.timeToFinish;
-    if (!t || t.medianDays === null) return null;
-    return { median: Math.round(t.medianDays), mean: t.averageDays === null ? null : Math.round(t.averageDays) };
-  });
-
-  protected readonly rating = computed(() => {
-    const r = this.ratings();
-    if (!r || r.mean === null) return null;
-    return { mean: r.mean, count: r.ratedCount, temperament: ratingTemperament(r.mean) };
-  });
-
-  protected percent(share: number): string {
-    return percentFormat(this.format.locale())(share);
-  }
-
-  // --- Number ones --------------------------------------------------------------------------
-
-  /** The most played singleplayer game with its cover, runs and rating (from the library). */
-  protected readonly topPlayed = computed(() => {
-    const games = this.mostPlayed();
-    if (!games) return games;
-    const top = games[0];
-    if (!top) return null;
-    const game = (this.library() ?? []).find((g) => g.id === top.gameId);
+    if (years === undefined || summary === undefined) return undefined;
+    const played = (years ?? []).filter((y) => y.totalHours > 0);
+    const format = this.format;
+    const games = this.library() ?? [];
+    const completed = this.completion()?.completedCount ?? 0;
+    const tried = this.completion()?.triedCount ?? 0;
+    const sagas = this.sagas()?.count ?? 0;
     return {
-      ...top,
-      cover: withArt(topCovers(this.library() ?? [], (g) => g.id === top.gameId, 1))[0] ?? null,
-      runs: game?.experienceCount ?? null,
-      rating: game?.averageRating ?? null,
+      hours: summary ? summary.totalSingleplayerHours + summary.totalOnlineHours : null,
+      since: played.length ? Math.min(...played.map((y) => y.year)) : null,
+      pills: [
+        games.length ? format.plural('common.games', games.length) : null,
+        completed ? format.plural('stats.platforms.completed', completed) : null,
+        tried ? format.plural('stats.platforms.tried', tried) : null,
+        sagas ? format.plural('stats.hub.sagasFigure', sagas) : null,
+      ].filter((pill): pill is string => pill !== null),
+      covers: this.heroCovers(),
     };
   });
 
-  /** The next most played games, as labelled bars scaled to the first. */
-  protected readonly playedBars = computed<StatsBar[]>(() => {
-    const games = (this.mostPlayed() ?? []).slice(0, TOP_PLAYED);
-    const max = games[0]?.totalHours ?? 0;
-    return games.map((g) => ({
-      key: g.gameId,
-      label: g.gameName,
-      share: max > 0 ? g.totalHours / max : 0,
-      figure: this.format.hours(g.totalHours),
-      link: ['/games', g.gameId],
-    }));
+  /**
+   * The hero's covers: the number one of the most played game, genre, saga and studio cards, then
+   * the most played games when some is missing or repeated.
+   */
+  private readonly heroCovers = computed(() => {
+    const games = this.library() ?? [];
+    return leaderCovers(
+      [this.coverOf(this.topPlayed()?.gameId)[0], this.topGenre()?.covers[0], this.sagaCovers()[0], this.studioCovers()[0]],
+      topCovers(games, (g) => (g.totalHours ?? 0) > 0, MAX_STACK_COVERS),
+      MAX_STACK_COVERS,
+    );
   });
 
+  /** A game's cover (from the cached library), none when unknown. */
+  private coverOf(gameId: number | null | undefined): CoverRef[] {
+    return gameId ? withArt(topCovers(this.library() ?? [], (g) => g.id === gameId, 1)) : [];
+  }
+
+  /** The most played singleplayer game and the best rated one: the first of their rankings. */
+  protected readonly topPlayed = computed(() => {
+    const games = this.mostPlayed();
+    return games ? (games[0] ?? null) : games;
+  });
   protected readonly bestRated = computed(() => {
     const games = this.topRated();
     return games ? (games[0] ?? null) : games;
   });
-
-  protected readonly saga = computed(() => {
-    const stats = this.bySaga();
-    if (!stats) return stats;
-    const top = sagaTeaser(stats).top;
-    if (!top) return null;
-    const progress = this.library() ? (sagaProgress(this.library()!).find((s) => s.sagaId === top.sagaId) ?? null) : null;
-    return { ...top, progress };
-  });
+  protected readonly topPlayedCover = computed(() => this.coverOf(this.topPlayed()?.gameId));
+  protected readonly bestRatedCover = computed(() => this.coverOf(this.bestRated()?.gameId));
 
   /** The most played genre and its share of all the hours (genres overlap: a share, not a slice). */
-  protected readonly genre = computed(() => {
+  protected readonly topGenre = computed(() => {
     const genres = this.byGenre();
-    if (!genres) return genres;
-    // The genres ranking's share base, so the summary and the ranking agree.
+    if (genres === undefined) return undefined;
+    // The genres section's ranking and share base, so the hub and the section agree.
     const base = genreShareBase(this.library(), this.byYear() ?? []);
-    const top = genreProfiles(genres, [], [], base, formatGenreName)[0];
+    const top = genreProfiles(genres ?? [], [], [], base, formatGenreName)[0];
     if (!top || top.hours <= 0) return null;
-    return { ...top, share: base > 0 ? top.share : null };
+    return {
+      ...top,
+      percent: base > 0 ? percentFormat(this.format.locale())(top.share) : null,
+      covers: withArt(topCovers(this.library() ?? [], inGenre(top.genreId), MAX_STACK_COVERS)),
+    };
   });
 
-  protected readonly platform = computed(() => {
+  /** Hours of the most played genres, shaded from the accent down. */
+  protected readonly genreSlices = computed(() =>
+    accentSlices((this.byGenre() ?? []).map((g) => ({ key: g.genreId, value: g.totalHours }))),
+  );
+
+  /** The most played saga's progress (games played of its games), from the library. */
+  protected readonly sagaPlayed = computed(() => {
+    const top = this.sagas()?.top;
+    const games = this.library();
+    if (!top || !games) return null;
+    return sagaProgress(games).find((s) => s.sagaId === top.sagaId) ?? null;
+  });
+
+  /** Covers of the most played saga's games (from the cached library). */
+  protected readonly sagaCovers = computed(() => {
+    const top = this.sagas()?.top;
+    return top ? withArt(topCovers(this.library() ?? [], (g) => g.sagaId === top.sagaId, MAX_STACK_COVERS)) : [];
+  });
+
+  /** Covers of the most played studio's games (from the cached library). */
+  protected readonly studioCovers = computed(() => {
+    const top = this.topDeveloper();
+    return top ? withArt(topCovers(this.library() ?? [], byDeveloper(top.developer), MAX_STACK_COVERS)) : [];
+  });
+
+  protected readonly sagas = computed(() => {
+    const stats = this.bySaga();
+    return stats ? sagaTeaser(stats) : stats;
+  });
+  protected readonly topPlatform = computed(() => {
     const stats = this.platforms();
-    if (!stats) return stats;
-    const played = stats.platforms.filter((p) => p.hours > 0);
-    const total = played.reduce((sum, p) => sum + p.hours, 0);
-    const top = played[0];
-    return top ? { ...top, name: this.format.platform(top.name), share: total > 0 ? top.hours / total : 0 } : null;
+    return stats ? (stats.platforms.find((p) => p.hours > 0) ?? null) : stats;
   });
-
-  protected readonly studio = computed(() => {
+  protected readonly topDeveloper = computed(() => {
     const stats = this.developers();
     return stats ? (stats.topByHours[0] ?? null) : stats;
   });
-
-  /** The release decade played most. */
-  protected readonly era = computed(() => {
-    const stats = this.eras();
-    if (!stats) return stats;
-    const top = [...stats.byDecade].filter((d) => d.hours > 0).sort((a, b) => b.hours - a.hours)[0];
-    return top ? { ...top, label: this.format.text('stats.decadeLabel', decadeParams(top.decade)) } : null;
+  protected readonly medianDays = computed(() => {
+    const median = this.completion()?.timeToFinish.medianDays;
+    return median === null || median === undefined ? null : Math.round(median);
   });
 
-  // --- How you play -------------------------------------------------------------------------
-
-  protected readonly heat = computed(() => {
-    const activity = this.activity();
-    if (!activity) return activity;
-    const weeks = heatWeeks(activity.days, this.today, HEAT_WEEKS);
-    const phone = heatWeeks(activity.days, this.today, HEAT_WEEKS_PHONE);
-    return { ...weeks, phoneStart: phone.start, phoneActiveDays: phone.activeDays };
+  /** The mean rating and its sample, null when nothing is rated (or the load failed). */
+  protected readonly ratingsTeaser = computed(() => {
+    const stats = this.ratings();
+    if (stats === undefined) return undefined;
+    return stats && stats.mean !== null ? { mean: stats.mean, count: stats.ratedCount } : null;
   });
 
-  protected readonly ratingColumns = computed(() => ratingColumns(this.ratings()?.histogram ?? []));
-
-  /** Short date of the activity map's first day ("9 jun"). */
-  protected shortDate(iso: string): string {
-    return new Intl.DateTimeFormat(this.format.locale(), { day: 'numeric', month: 'short', timeZone: 'UTC' })
-      .format(new Date(`${iso}T00:00:00Z`))
-      .replace('.', '');
+  protected platformName(name: string): string {
+    return this.format.platform(name);
   }
+
+  // Teaser visuals: empty when there is nothing to draw (the card keeps the room).
+
+  /** Heat level of the last five weeks, oldest first. */
+  protected readonly activityStrip = computed(() => recentDays(this.activity()?.days ?? [], this.today, ACTIVITY_STRIP_DAYS));
+
+  /** Hours per year, each bar opening its year; null while loading. */
+  protected readonly yearBars = computed(() => {
+    const years = this.byYear();
+    return years === undefined ? null : yearHourBars((years ?? []).filter((y) => y.totalHours > 0), this.format.locale());
+  });
+
+  /** Hours of the biggest sagas, shaded from the accent down (when the library has no covers). */
+  protected readonly sagaSlices = computed(() =>
+    accentSlices(
+      (this.bySaga() ?? []).filter((s) => s.sagaId !== null).map((s) => ({ key: s.sagaId!, value: s.totalHours })),
+    ),
+  );
+
+  /** Hours of the most played platforms, shaded from the accent down (no legend: one colour reads best). */
+  protected readonly platformSlices = computed(() =>
+    accentSlices((this.platforms()?.platforms ?? []).map((p) => ({ key: p.platformId, value: p.hours }))),
+  );
+
+  /** The top studios by hours, as bars scaled to the first (when the library has no covers). */
+  protected readonly studioBars = computed(() => {
+    const top = (this.developers()?.topByHours ?? []).slice(0, TOP_STUDIOS);
+    const ratios = shares(top.map((d) => d.hours));
+    return top.map((d, i) => ({ key: i, width: ratios[i] * 100, color: accentShade(i) }));
+  });
+
+  /** Completed, abandoned and tried runs as share-bar slices; empty before any of them. */
+  protected readonly habitSlices = computed(() => {
+    const c = this.completion();
+    const counts = { completed: c?.completedCount ?? 0, abandoned: c?.abandonedCount ?? 0, tried: c?.triedCount ?? 0 };
+    const total = counts.completed + counts.abandoned + counts.tried;
+    if (total === 0) return [];
+    return [
+      { key: 'completed', share: counts.completed / total, color: STATS_BRAND },
+      { key: 'abandoned', share: counts.abandoned / total, color: STATS_BRAND_MUTED },
+      { key: 'tried', share: counts.tried / total, color: STATS_TRIED },
+    ].filter((slice) => slice.share > 0);
+  });
+
+  /** Whole-point rating columns (heights 0..100). */
+  protected readonly ratingBars = computed(() => {
+    const histogram = this.ratings()?.histogram ?? [];
+    return histogram.length ? columnHeights(histogramColumns(histogram, true).map((c) => c.count), RATING_MIN_BAR_PERCENT) : [];
+  });
 }

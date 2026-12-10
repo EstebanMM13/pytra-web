@@ -1641,63 +1641,34 @@
     "runs": "{{count}} runs",
     "runs_one": "{{count}} run",
     "hub": {
-      "activity": {
-        "title": "Activity · last {{weeks}} weeks",
-        "activeDays": "{{count}} active days",
-        "activeDays_one": "{{count}} active day",
-        "aria": "{{count}} active days in the last {{weeks}} weeks",
-        "aria_one": "{{count}} active day in the last {{weeks}} weeks",
-        "today": "today",
-        "less": "Less",
-        "more": "More"
-      },
+      "activity": "Activity",
+      "activityHint": "Current streak · record: {{best}}",
+      "activityEmpty": "Log days in the diary to see your streaks",
+      "sagasFigure": "{{count}} sagas",
+      "sagasFigure_one": "{{count}} saga",
+      "platformsHint": "{{hours}} · your main platform",
+      "studiosHint": "{{hours}} · your most played studio",
+      "habits": "Habits",
+      "habitsHint": "median time to finish a run",
       "ratings": "Ratings",
+      "ratingsHint": "average of {{count}} ratings",
+      "ratingsHint_one": "average of {{count}} rating",
+      "hero": {
+        "since": "played since {{year}}",
+        "label": "Summary of your whole history"
+      },
+      "genresHint": "{{percent}} of your hours · your main genre",
       "leaders": "Your number ones",
       "style": "How you play",
       "mostPlayed": "Most played",
+      "mostPlayedHint": "{{hours}} · single player",
       "bestRated": "Best rated",
+      "bestRatedHint": "Rated {{rating}} · your best game",
       "saga": "Saga",
+      "sagaHint": "{{hours}} · your most played saga",
       "genre": "Genre",
       "platform": "Platform",
-      "studio": "Studio",
-      "hours": {
-        "label": "Hours played",
-        "since": "since {{year}} · {{mean}} a year on average",
-        "chart": "Hours per year",
-        "viewYear": "See {{year}}"
-      },
-      "facts": {
-        "games": "Games",
-        "completed": "Finished",
-        "platforms": "Platforms"
-      },
-      "kpi": {
-        "finish": "Finish rate",
-        "finishHint": "{{completed}} finished · {{abandoned}} abandoned",
-        "toFinish": "Time to finish",
-        "toFinishHint": "median · mean {{mean}}",
-        "rating": "Average rating",
-        "ratingHint": "from {{count}} ratings",
-        "ratingHint_one": "from {{count}} rating",
-        "streak": "Current streak",
-        "streakHint": "record: {{best}}"
-      },
-      "temperament": {
-        "generous": "generous",
-        "balanced": "balanced",
-        "strict": "strict"
-      },
-      "seeRankings": "See rankings →",
-      "seeStyle": "See My style →",
-      "topPlayed": "Most played",
-      "ratingShort": "rated {{rating}}",
-      "sagaPlayed": "{{played}} of {{total}} played",
-      "ofYourHours": "of your hours",
-      "era": "Era",
-      "ratingsCard": "How you rate",
-      "median": "median",
-      "ratingsAria": "Spread of {{count}} ratings, from 1 to 10",
-      "ratingsAria_one": "Spread of {{count}} rating, from 1 to 10"
+      "studio": "Studio"
     },
     "activity": {
       "statsLabel": "Activity summary",
@@ -1719,6 +1690,7 @@
       "openDay": "Open in the diary"
     },
     "platforms": {
+      "subtitle": "Where you play, and how much.",
       "completed": "{{count}} completed",
       "completed_one": "{{count}} completed",
       "tried": "{{count}} tried",
@@ -1729,10 +1701,17 @@
       "unassignedNote": "{{hours}} online from games without a platform.",
       "byYear": "Hours per year",
       "yearTitle": "{{year}}: {{hours}}",
-      "empty": "No hours logged in this period."
+      "empty": "No hours logged in this period.",
+      "share": "Share of hours",
+      "others": "Others",
+      "heading": {
+        "lead": "Your",
+        "key": "platforms"
+      }
     },
     "studios": {
       "title": "Studios",
+      "subtitle": "Who makes the games you play.",
       "developers": "Developers",
       "publishers": "Publishers",
       "kindDevelopers": "Developers",
@@ -1741,19 +1720,30 @@
       "publisherThreshold_one": "Only publishers with at least {{count}} rated game.",
       "publisherEmpty": "No games with a publisher yet.",
       "publisherNoRated": "No publisher reaches the minimum of rated games yet.",
+      "topPublisherByHours": "Your most played publisher",
+      "topPublisherByRating": "Your top-rated publisher",
       "threshold": "Only studios with at least {{count}} rated games.",
       "threshold_one": "Only studios with at least {{count}} rated game.",
       "rated": "{{count}} rated",
       "rated_one": "{{count}} rated",
       "empty": "No games with a studio yet.",
-      "noRated": "No studio reaches the minimum of rated games yet."
+      "noRated": "No studio reaches the minimum of rated games yet.",
+      "topByHours": "Your most played studio",
+      "topByRating": "Your top-rated studio",
+      "heading": {
+        "lead": "Your",
+        "key": "studios"
+      }
     },
     "habits": {
+      "statsLabel": "Habits summary",
       "completed": "Completed",
       "abandoned": "Abandoned",
       "tried": "Tried",
       "triedHours": "Average before leaving it",
       "replays": "Replays",
+      "median": "Median time to finish",
+      "averageHint": "average: {{days}}",
       "underOneDay": "< 1 day",
       "fastest": "Fastest",
       "slowest": "Slowest",
@@ -1771,17 +1761,7 @@
       "hoursRange": "{{label}} h",
       "hoursRow": "{{runs}} · {{rated}}",
       "noRating": "no rating",
-      "outcome": "How your runs end",
-      "closedRuns": "{{count}} closed runs",
-      "closedRuns_one": "{{count}} closed run",
-      "medianShort": "median",
-      "averageShort": "average",
-      "medianBucket": "holds the median",
-      "records": "Duration records",
-      "trend": {
-        "longer": "The longer the run, the higher you rate it.",
-        "shorter": "The shorter the run, the higher you rate it."
-      }
+      "finishRate": "finished"
     },
     "ratings": {
       "statsLabel": "Ratings summary",
@@ -1808,15 +1788,20 @@
       "hiddenGenres": "{{count}} genres with fewer than {{min}} ratings are hidden.",
       "hiddenGenres_one": "{{count}} genre with fewer than {{min}} ratings is hidden.",
       "empty": "No rated runs in this period yet.",
-      "histogramPoint": "{{point}}: {{count}}",
-      "histogramAria": "Histogram of {{count}} ratings by half point; the most common range is {{range}}",
-      "histogramAria_one": "Histogram of {{count}} rating by half point; the most common range is {{range}}",
-      "seeAll": "See all"
+      "histogramPoint": "{{point}}: {{count}}"
     },
     "games": {
+      "subtitle": "Full rankings of your library.",
+      "heading": {
+        "lead": "Your",
+        "key": "games"
+      },
       "mostPlayed": "Most played",
+      "single": "Single player",
+      "online": "Online",
       "topRated": "Top rated",
       "noRated": "You have not rated any game yet.",
+      "ratedRuns": "Average of {{count}} ratings",
       "mostReplayed": "Most replayed",
       "noReplays": "No game has two runs or more.",
       "longestRuns": "Longest runs",
@@ -1824,7 +1809,8 @@
       "shortGemsHint": "Rating ≥ {{rating}} · ≤ {{hours}}",
       "noGems": "No highly rated game with few hours.",
       "mostDaysPlayed": "Most days played",
-      "noDiary": "Log days in the diary to see this ranking."
+      "noDiary": "Log days in the diary to see this ranking.",
+      "orderLabel": "Order by"
     },
     "showAll": "See all ({{total}})",
     "showLess": "Show less",
@@ -1839,16 +1825,39 @@
       "empty": "There are no games by this studio in your library.",
       "inLibrary": "See its games in your Library"
     },
+    "heading": {
+      "lead": "Your",
+      "key": "stats"
+    },
+    "allTime": "All time",
     "eras": {
       "noDecades": "No games with a release date yet.",
       "undated": "{{count}} games without a release date.",
       "undated_one": "{{count}} game without a release date.",
+      "heading": {
+        "lead": "Your",
+        "key": "eras"
+      },
+      "subtitle": "When the games you play came out.",
+      "top": "Your most played decade",
+      "bestRated": "Best rated decade",
+      "oldest": "Your oldest release",
+      "newest": "Your newest release",
       "decades": "Games per release decade",
       "years": "Release years by hours",
       "noYears": "No games with a release year yet.",
       "threshold": "Only decades with at least {{count}} rated games."
     },
     "genres": {
+      "heading": {
+        "lead": "Your",
+        "key": "genres"
+      },
+      "subtitle": "What kind of games you play.",
+      "top": "Your most played genre",
+      "shareOfHours": "of your hours · {{hours}}",
+      "bestRated": "Best rated genre",
+      "mostGames": "Genre with most games",
       "empty": "No games with a genre yet.",
       "abandonedShare": "{{percent}} abandoned",
       "ofTheYear": "Genre of each year",
@@ -1858,6 +1867,7 @@
     "tabs": {
       "label": "Stats sections",
       "summary": "Summary",
+      "years": "Years",
       "rankings": "Rankings",
       "style": "My style"
     },
@@ -1869,76 +1879,29 @@
       "platforms": "Platforms",
       "studios": "Studios",
       "eras": "Eras",
-      "sortBy": "Sort by",
-      "studioKind": "Studio type",
-      "sort": {
-        "hours": "Hours played",
-        "rating": "Rating",
-        "runs": "Runs",
-        "games": "Games",
-        "recent": "Most recent"
-      },
-      "col": {
-        "name": "Name",
-        "hours": "Hours",
-        "runHours": "Length",
-        "rating": "Rating",
-        "runs": "Runs",
-        "games": "Games",
-        "days": "Days",
-        "last": "Last"
-      },
-      "count": "{{shown}} of {{total}} {{unit}}",
-      "showAll": "See all",
-      "showLess": "See less",
-      "unit": {
-        "games": "games",
-        "runs": "runs",
-        "sagas": "sagas",
-        "genres": "genres",
-        "platforms": "platforms",
-        "developers": "developers",
-        "publishers": "publishers",
-        "decades": "decades",
-        "years": "years"
-      },
-      "shareOfHours": "{{percent}} of your hours",
-      "mostPlayedOnline": "Most played online"
+      "byHours": "By hours",
+      "byRating": "By rating"
     },
     "sagas": {
+      "heading": {
+        "lead": "Your",
+        "key": "sagas"
+      },
+      "subtitle": "The series you keep coming back to.",
+      "topByHours": "Your most played saga",
+      "topByRating": "Your best rated saga",
       "played": "{{played}} of {{total}} games played",
       "manage": "Manage sagas",
       "empty": "No sagas with data yet."
     },
     "style": {
+      "heading": {
+        "lead": "Your",
+        "key": "style"
+      },
+      "subtitle": "What you finish, what you drop, how long you take and how you rate.",
       "habits": "How you play",
-      "ratings": "How you rate",
-      "profile": {
-        "label": "Your profile",
-        "finish": "you finish {{value}} runs",
-        "finishShare": "{{count}} out of 10",
-        "duration": "you usually take {{value}}",
-        "days": "about {{count}} days",
-        "days_one": "a day",
-        "weeks": "about {{count}} weeks",
-        "weeks_one": "a week",
-        "weeksHalf": "about {{count}} and a half weeks",
-        "weeksHalf_one": "a week and a half",
-        "months": "about {{count}} months",
-        "months_one": "a month",
-        "ratings": "you're {{value}} with ratings",
-        "temperament": {
-          "generous": "generous",
-          "balanced": "balanced",
-          "strict": "strict"
-        }
-      }
-    },
-    "title": "Statistics",
-    "period": {
-      "label": "Period",
-      "all": "All",
-      "more": "More"
+      "ratings": "How you rate"
     }
   }
 }

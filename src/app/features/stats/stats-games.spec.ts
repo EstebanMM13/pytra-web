@@ -68,10 +68,6 @@ describe('Stats games page', () => {
                   coverImageUrl: 'er.jpg',
                   totalHours: 200,
                   experienceCount: 3,
-                  averageRating: 9,
-                  lastPlayedYear: 2024,
-                  developer: 'FromSoftware',
-                  platformRefs: [{ id: 1, name: 'PS5', color: null }],
                 },
               ]),
           },
@@ -116,22 +112,27 @@ describe('Stats games page', () => {
   }
 
   const rows = (el: HTMLElement, ranking: string) =>
-    [...el.querySelectorAll(`[data-ranking="${ranking}"] [data-ranking-row]`)].map((row) =>
+    [...el.querySelectorAll(`[data-ranking="${ranking}"] [data-bar-row]`)].map((row) =>
       row.textContent!.replace(/\s+/g, ' ').trim(),
     );
   const links = (el: HTMLElement, ranking: string) =>
-    [...el.querySelectorAll(`[data-ranking="${ranking}"] [data-row-link]`)].map((a) =>
+    [...el.querySelectorAll(`[data-ranking="${ranking}"] [data-bar-link]`)].map((a) =>
       a.getAttribute('href'),
     );
-  const sortHeader = (el: HTMLElement) =>
-    el.querySelector('[data-ranking-table] th[data-sort-col]')!.getAttribute('data-col');
 
   afterEach(() => TestBed.resetTestingModule());
 
   it('shows one ranking at a time, the most played first, asking the full lists', () => {
     const { el } = setup();
     expect([...el.querySelectorAll('[data-ranking]')].map((s) => s.getAttribute('data-ranking'))).toEqual(['mostPlayed']);
-    expect(el.querySelector('[data-game-rankings]')).toBeNull();
+    expect([...el.querySelectorAll('[data-game-rankings] a')].map((a) => a.getAttribute('href'))).toEqual([
+      '/stats/games',
+      '/stats/games?by=topRated',
+      '/stats/games?by=mostReplayed',
+      '/stats/games?by=longestRuns',
+      '/stats/games?by=shortGems',
+      '/stats/games?by=mostDaysPlayed',
+    ]);
     expect(limits).toEqual([STATS_RANKING_LIMIT, STATS_RANKING_LIMIT, STATS_RANKING_LIMIT]);
   });
 
@@ -144,7 +145,7 @@ describe('Stats games page', () => {
     expect(el.querySelector('[data-ranking-nav] [aria-current="page"]')!.getAttribute('href')).toBe('/stats/games');
   });
 
-  it('orders by one "sort by" dropdown of every ranking, replacing the history entry', () => {
+  it('picks the ranking page and the order from two dropdowns on phones, replacing the history entry', () => {
     const { fixture, el } = setup('topRated');
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     const pick = (dropdown: string, index: number) => {
@@ -154,28 +155,24 @@ describe('Stats games page', () => {
       fixture.detectChanges();
     };
     expect(el.querySelector('[data-ranking-kind] button')!.textContent).toContain('stats.rankings.games');
-    expect(el.querySelector('[data-ranking-sort] button')!.getAttribute('aria-label')).toBe('stats.rankings.sortBy');
-    expect(el.querySelector('[data-ranking-sort] button')!.textContent).toContain('stats.games.topRated');
-    el.querySelector<HTMLButtonElement>('[data-ranking-sort] button')!.click();
-    fixture.detectChanges();
-    expect([...el.querySelectorAll('[data-ranking-sort] [role="option"]')].map((o) => o.textContent!.trim())).toEqual([
-      'stats.games.mostPlayed',
-      'stats.rankings.mostPlayedOnline',
-      'stats.games.topRated',
-      'stats.games.mostReplayed',
-      'stats.games.longestRuns',
-      'stats.games.shortGems',
-      'stats.games.mostDaysPlayed',
-    ]);
-    el.querySelector<HTMLButtonElement>('[data-ranking-sort] button')!.click();
-    fixture.detectChanges();
+    expect(el.querySelector('[data-ranking-by] button')!.textContent).toContain('stats.games.topRated');
 
     pick('[data-ranking-kind]', 1);
     expect(navigate).toHaveBeenLastCalledWith(['/stats', 'sagas'], { replaceUrl: true });
-    pick('[data-ranking-sort]', 3);
+    pick('[data-ranking-by]', 2);
     expect(navigate).toHaveBeenLastCalledWith(['/stats/games'], { queryParams: { by: 'mostReplayed' }, replaceUrl: true });
-    pick('[data-ranking-sort]', 0);
+    pick('[data-ranking-by]', 0);
     expect(navigate).toHaveBeenLastCalledWith(['/stats/games'], { queryParams: {}, replaceUrl: true });
+  });
+
+  it('keeps the play mode switch when the picked mode has no games', () => {
+    const { fixture, el } = setup(null, { getMostPlayedOnline: () => of([]) });
+    el.querySelectorAll<HTMLButtonElement>('[data-play-mode-phone] button')[1].click();
+    fixture.detectChanges();
+    expect(el.querySelector('[data-ranking-empty]')).not.toBeNull();
+    el.querySelectorAll<HTMLButtonElement>('[data-play-mode-phone] button')[0].click();
+    fixture.detectChanges();
+    expect(rows(el, 'mostPlayed')).toHaveLength(2);
   });
 
   it('falls back to the most played on an unknown ranking (pending games are in the library)', () => {
@@ -183,44 +180,28 @@ describe('Stats games page', () => {
     expect(el.querySelector('[data-ranking]')!.getAttribute('data-ranking')).toBe('mostPlayed');
   });
 
-  it('tables the most played by hours with each game\'s library figures and second line', () => {
-    const { el } = setup();
+  it('switches the most played ranking between single player and online', () => {
+    const { fixture, el } = setup();
     expect(rows(el, 'mostPlayed')).toEqual([expect.stringContaining('Elden Ring'), expect.stringContaining('Hades')]);
-    expect(sortHeader(el)).toBe('hours');
-    const first = el.querySelector('[data-ranking="mostPlayed"] [data-ranking-table] [data-ranking-row]')!;
-    expect(first.querySelector('[data-row-detail]')!.textContent).toContain('FromSoftware · PS5');
-    expect(first.querySelector('[data-cell="runs"]')!.textContent).toContain('3');
-    expect(first.querySelector('[data-cell="last"]')!.textContent).toContain('2024');
-    // The rating column is gold.
-    expect(first.querySelector('[data-cell="rating"] .text-gold')).not.toBeNull();
-    // A game the library does not know shows dashes.
-    const second = el.querySelectorAll('[data-ranking="mostPlayed"] [data-ranking-table] [data-ranking-row]')[1];
-    expect(second.querySelector('[data-cell="last"]')!.textContent).toContain('—');
+    // The run count from the library.
+    expect(rows(el, 'mostPlayed')[0]).toContain('stats.runs');
+    el.querySelectorAll<HTMLButtonElement>('[data-play-mode] button')[1].click();
+    fixture.detectChanges();
+    expect(rows(el, 'mostPlayed')).toEqual([expect.stringContaining('Fortnite')]);
   });
 
-  it('ranks the online most played from ?by=mostPlayedOnline, with an empty note when there is none', () => {
-    expect(rows(setup('mostPlayedOnline').el, 'mostPlayedOnline')).toEqual([expect.stringContaining('Fortnite')]);
-    TestBed.resetTestingModule();
-    const { el } = setup('mostPlayedOnline', { getMostPlayedOnline: () => of([]) });
-    expect(el.querySelector('[data-ranking="mostPlayedOnline"] [data-ranking-empty]')).not.toBeNull();
-  });
-
-  it('ranks each game once by rating, and links it to its game page', () => {
+  it('ranks each game once, averaged over its rated runs, and links it to its game page', () => {
     const { el } = setup('topRated');
-    expect(sortHeader(el)).toBe('rating');
-    expect(rows(el, 'topRated')).toEqual([expect.stringContaining('Elden Ring'), expect.stringContaining('Fortnite')]);
+    expect(rows(el, 'topRated')).toEqual([expect.stringContaining('stats.games.ratedRuns'), expect.not.stringContaining('stats.games.ratedRuns')]);
     expect(links(el, 'topRated')).toEqual(['/games/1', '/games/5']);
   });
 
   it('links runs to their run page and replayed games to their game page', () => {
-    const runs = setup('longestRuns').el;
-    expect(links(runs, 'longestRuns')).toEqual(['/games/1/experiences/11', '/games/2/experiences/21']);
-    expect(sortHeader(runs)).toBe('runHours');
-    expect(rows(runs, 'longestRuns')[0]).toContain('NG');
+    expect(links(setup('longestRuns').el, 'longestRuns')).toEqual(['/games/1/experiences/11', '/games/2/experiences/21']);
     TestBed.resetTestingModule();
     const { el } = setup('mostReplayed');
     expect(links(el, 'mostReplayed')).toEqual(['/games/1']);
-    expect(sortHeader(el)).toBe('runs');
+    expect(rows(el, 'mostReplayed')[0]).toContain('stats.runs');
   });
 
   it('explains the short gems rule', () => {
