@@ -5,62 +5,27 @@
 >
   <app-stats-tabs active="rankings" />
   <app-stats-page-header />
-  <app-stats-ranking-nav active="games">
-    <app-dropdown
-      stretch
-      class="min-w-0 flex-1"
-      align="end"
-      [options]="byOptions"
-      [value]="by()"
-      (valueChange)="setBy($event)"
-      [ariaLabel]="'stats.games.orderLabel' | translate"
-      data-ranking-by
-    />
-  </app-stats-ranking-nav>
-
-  <!-- What the list is ordered by (on phones, the dropdown above): links, so going back from a game keeps the picked ranking. -->
-  <nav class="hidden flex-wrap gap-2 sm:flex" [attr.aria-label]="'stats.games.orderLabel' | translate" data-game-rankings>
-    @for (key of options; track key; let first = $first) {
-      <a
-        routerLink="/stats/games"
-        [queryParams]="first ? {} : { by: key }"
-        replaceUrl
-        class="tap-area rounded-lg border px-3 py-1.5 text-label font-medium"
-        [class]="key === by() ? 'border-transparent bg-border text-text' : 'border-border text-muted hover:text-text-2'"
-        [attr.aria-current]="key === by() ? 'true' : null"
-        >{{ 'stats.games.' + key | translate }}</a
-      >
-    }
-  </nav>
+  <!-- What the list is ordered by: the picked ranking lives in ?by=, so going back from a game keeps it. -->
+  <app-stats-ranking-nav active="games" [sortOptions]="byOptions" [sort]="by()" (sortChange)="setBy($event)" />
 
   @let s = state();
   @if (ranking(); as r) {
-    <section class="rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]" [attr.data-ranking]="r.key">
-      <!-- Phones: the dropdown already names the ranking; its switch or hint shares the order button's line. -->
-      <h2 class="sr-only sm:hidden">{{ r.title }}</h2>
-      <app-section-header class="mb-3 min-h-7 max-sm:hidden" [label]="r.title">
-        @if (r.key === 'mostPlayed') {
-          <app-segmented size="sm" tone="neutral" [options]="playModeOptions" [(value)]="playMode" data-play-mode />
-        } @else if (r.hint) {
-          <span class="shrink-0 text-xs text-faint" data-ranking-hint>{{ r.hint }}</span>
+    <section [class]="card" class="flex flex-col gap-3" [attr.data-ranking]="r.key">
+      <div class="flex flex-col gap-1">
+        <app-stats-section-head [title]="r.title" />
+        @if (r.hint) {
+          <p class="text-xs text-muted" data-ranking-hint>{{ r.hint }}</p>
         }
-      </app-section-header>
-      <app-stats-bar-list [bars]="r.rows" [limit]="preview" [tone]="r.tone" ranked>
-        <div barListStart class="min-w-0 sm:hidden">
-          @if (r.key === 'mostPlayed') {
-            <app-segmented size="sm" tone="neutral" [options]="playModeOptions" [(value)]="playMode" data-play-mode-phone />
-          } @else if (r.hint) {
-            <span class="text-xs text-faint">{{ r.hint }}</span>
-          }
-        </div>
-      </app-stats-bar-list>
-      @if (!r.rows.length) {
+      </div>
+      @if (r.rows.length) {
+        <app-stats-ranking-table [rows]="r.rows" [columns]="r.columns" [sort]="r.sort" [limit]="preview" [unit]="r.unit" [caption]="r.title" />
+      } @else {
         <p class="py-6 text-center text-sm text-muted" data-ranking-empty>{{ r.empty }}</p>
       }
     </section>
   } @else if (s.failed) {
     <app-stats-load-error (retry)="section.retry()" />
   } @else {
-    <app-skeleton class="h-[480px] rounded-[14px]" />
+    <app-skeleton class="h-[560px] rounded-2xl" />
   }
 </main>

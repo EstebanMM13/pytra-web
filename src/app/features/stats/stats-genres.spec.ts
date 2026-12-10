@@ -77,20 +77,30 @@ describe('Stats genres page', () => {
 
   afterEach(() => TestBed.resetTestingModule());
 
-  it('spotlights the most played genre and its share of the confirmed library hours', () => {
+  const genreRows = (el: HTMLElement) => el.querySelectorAll('[data-genre-list] [data-ranking-table] [data-ranking-row]');
+  const genreLinks = (el: HTMLElement) =>
+    [...el.querySelectorAll('[data-genre-list] [data-ranking-table] a[data-row-link]')].map((a) => a.getAttribute('href'));
+  const pickSort = (el: HTMLElement & { fixture: { detectChanges(): void } }, index: number) => {
+    el.querySelector<HTMLButtonElement>('[data-ranking-sort] button')!.click();
+    el.fixture.detectChanges();
+    el.querySelectorAll<HTMLElement>('[data-ranking-sort] [role="option"]')[index].click();
+    el.fixture.detectChanges();
+  };
+
+  it('tables every genre by hours, its share of the confirmed library hours on its second line', () => {
     const el = setup();
-    const hero = el.querySelector('[data-top-genre]')!;
-    expect(hero.querySelector('[data-spotlight-link]')!.getAttribute('href')).toBe('/games?genre=1&sort=hours');
-    expect(hero.querySelector('[data-spotlight-name]')!.textContent!.trim()).toBe('RPG');
-    expect(hero.querySelector('[data-top-genre-share]')!.textContent).toContain('75');
+    expect(genreLinks(el)).toEqual(['/games?genre=1&sort=hours', '/games?genre=2&sort=hours']);
+    expect(el.querySelector('[data-genre-list] th[data-sort-col]')!.getAttribute('data-col')).toBe('hours');
+    const first = genreRows(el)[0];
+    expect(first.querySelector('[data-row-detail]')!.textContent).toContain('stats.rankings.shareOfHours');
+    expect(first.querySelector('[data-cell="rating"] .text-gold')!.textContent).toContain('9');
+    expect(first.querySelector('[data-cell="games"]')!.textContent).toContain('2');
   });
 
-  it('calls out the best rated and biggest genres (abandonment is in the style tab), and ranks every genre', () => {
+  it('drops the spotlight and the callouts', () => {
     const el = setup();
-    expect(el.querySelector('[data-genre-callout="bestRated"] a')!.getAttribute('href')).toBe('/games?genre=1&sort=rating');
-    expect([...el.querySelectorAll('[data-genre-callout]')].map((c) => c.getAttribute('data-genre-callout'))).toEqual(['bestRated', 'mostGames']);
-    expect(el.querySelectorAll('[data-genre-list] [data-bar-row]')).toHaveLength(2);
-    expect(el.querySelector('[data-genre-list] [data-rank-first]')).not.toBeNull();
+    expect(el.querySelector('[data-top-genre]')).toBeNull();
+    expect(el.querySelector('[data-genre-callouts]')).toBeNull();
   });
 
   it('ranks the genres with enough ratings by rating, opening the library sorted by it', () => {
@@ -103,39 +113,50 @@ describe('Stats genres page', () => {
           ],
         }),
     });
-    el.querySelectorAll<HTMLButtonElement>('[data-ranking] button')[1].click();
-    el.fixture.detectChanges();
-    const links = [...el.querySelectorAll('[data-genre-list] a[data-bar-link]')].map((a) => a.getAttribute('href'));
-    expect(links).toEqual(['/games?genre=1&sort=rating']);
+    pickSort(el, 1);
+    expect(genreLinks(el)).toEqual(['/games?genre=1&sort=rating']);
+    expect(el.querySelector('[data-genre-list] th[data-sort-col]')!.getAttribute('data-col')).toBe('rating');
     expect(el.querySelector('[data-hidden-genres]')).not.toBeNull();
+  });
+
+  it('ranks the genres by games', () => {
+    const el = setup({
+      getByGenre: () =>
+        of([
+          { genreId: 1, genreName: 'RPG', gameCount: 2, totalHours: 150 },
+          { genreId: 2, genreName: 'SHOOTER', gameCount: 5, totalHours: 50 },
+        ]),
+    });
+    pickSort(el, 2);
+    expect(genreLinks(el)).toEqual(['/games?genre=2&sort=hours', '/games?genre=1&sort=hours']);
+    expect(el.querySelector('[data-genre-list] th[data-sort-col]')!.getAttribute('data-col')).toBe('games');
   });
 
   it('names the main genre of each year with its share, linking to its games of that year', () => {
     const el = setup();
-    const rows = el.querySelectorAll('[data-genre-years] [data-bar-row]');
+    const rows = el.querySelectorAll('[data-genre-years] [data-list-row]');
     expect(rows).toHaveLength(1);
     expect(rows[0].textContent).toContain('2025 · Shooter');
     expect(rows[0].textContent).toContain('100');
-    expect(rows[0].querySelector('a')!.getAttribute('href')).toBe('/games?genre=2&year=2025&sort=hours');
+    expect(rows[0].getAttribute('href')).toBe('/games?genre=2&year=2025&sort=hours');
   });
 
   it(`lists at most ${GENRE_YEARS} years`, () => {
     const runs = Array.from({ length: GENRE_YEARS + 3 }, (_, i) => ({ gameId: 3, year: 2000 + i, hours: 1 }));
     const el = setup({ getPlayFacts: () => of({ runs, onlineYears: [] }) });
-    expect(el.querySelectorAll('[data-genre-years] [data-bar-row]')).toHaveLength(GENRE_YEARS);
+    expect(el.querySelectorAll('[data-genre-years] [data-list-row]')).toHaveLength(GENRE_YEARS);
   });
 
   it('leaves the genre of the year out when the play facts fail', () => {
     const el = setup({ getPlayFacts: down });
     expect(el.querySelector('[data-genre-years]')).toBeNull();
-    expect(el.querySelector('[data-top-genre]')).not.toBeNull();
+    expect(genreRows(el)).toHaveLength(2);
   });
 
   it('keeps the page when the ratings, completion and yearly hours fail (only the genres are essential)', () => {
     const el = setup({ getRatings: down, getCompletion: down, getByYear: down });
-    expect(el.querySelectorAll('[data-genre-list] [data-bar-row]')).toHaveLength(2);
-    expect(el.querySelector('[data-genre-callout="bestRated"]')).toBeNull();
-    expect(el.querySelector('[data-genre-callout="mostGames"]')).not.toBeNull();
+    expect(genreRows(el)).toHaveLength(2);
+    expect(genreRows(el)[0].querySelector('[data-cell="rating"]')!.textContent).toContain('—');
   });
 
   it('shows the load error when the genres fail, and the empty state without genres', () => {
@@ -143,7 +164,6 @@ describe('Stats genres page', () => {
     TestBed.resetTestingModule();
     const empty = setup({ getByGenre: () => of([]) });
     expect(empty.querySelector('[data-genres-empty]')).not.toBeNull();
-    expect(empty.querySelector('[data-top-genre]')).toBeNull();
   });
 
   for (const [name, findAll] of [
@@ -152,16 +172,10 @@ describe('Stats genres page', () => {
   ] as const) {
     it(`still ranks the genres, without covers, when the library ${name}`, () => {
       const el = setup({ findAll });
-      expect(el.querySelectorAll('[data-genre-list] [data-bar-row]')).toHaveLength(2);
+      expect(genreRows(el)).toHaveLength(2);
       expect(el.querySelector('[data-genre-list] app-game-cover')).toBeNull();
       // Without the library, the share falls back to the yearly hours: 150 of 180.
-      expect(el.querySelector('[data-top-genre-share]')!.textContent).toContain('83');
+      expect(genreRows(el)[0].querySelector('[data-row-detail]')!.textContent).toContain('stats.rankings.shareOfHours');
     });
   }
-
-  it('leaves the sagas to the sagas page and keeps the spotlight to the genre and its share', () => {
-    const el = setup();
-    expect(el.querySelector('[data-saga-insights]')).toBeNull();
-    expect(el.querySelector('[data-top-genre] [data-hero-games]')).toBeNull();
-  });
 });

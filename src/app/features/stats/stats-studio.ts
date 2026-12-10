@@ -7,18 +7,15 @@ import { Subject, catchError, map, of, startWith, switchMap } from 'rxjs';
 import { Game } from '../../core/models/game.model';
 import { GameService } from '../../core/services/game.service';
 import { Navbar } from '../../shared/navbar/navbar';
-import { HoursPipe } from '../../shared/pipes/hours.pipe';
-import { RatingPipe } from '../../shared/pipes/rating.pipe';
-import { RatingTonePipe } from '../../shared/pipes/rating-tone.pipe';
 import { ICONS } from '../../shared/ui/icons';
-import { SectionHeader } from '../../shared/ui/section-header';
 import { Skeleton } from '../../shared/ui/skeleton';
-import { StatCard } from '../../shared/ui/stat-card';
-import { StatStrip } from '../../shared/ui/stat-strip';
 import { GameTimeline } from '../sagas/game-timeline';
 import { developerGames, gameGroupFigures, publisherGames, sagaYearRange } from '../sagas/saga.logic';
+import { statsFormat } from './stats-format';
+import { StatsKpi, StatsKpiStrip } from './stats-kpi';
 import { StatsLoadError } from './stats-load-error';
 import { StatsPageHeader } from './stats-page-header';
+import { STATS_CARD, StatsSectionHead } from './stats-section-head';
 import { StatsTabs } from './stats-tabs';
 
 /** Most characters of the studio name read from the URL (longer is not a link the app made). */
@@ -33,7 +30,7 @@ interface LibraryState {
 /**
  * Studio detail (`/stats/studio?name=`, `&by=publisher` for a publisher), opened from a row of the
  * studios section: the library games whose developer (or publisher) groups with the name the way the library's developer filter does
- * (trimmed, any case, accents folded; see `developerKey`), with the saga page's stat cards and release-order timeline. Figures come
+ * (trimmed, any case, accents folded; see `developerKey`), with indicator tiles (played, hours, rating, platinums) and the saga page's release-order timeline. Figures come
  * from the library list (one cached request), as on the saga page.
  */
 @Component({
@@ -42,16 +39,13 @@ interface LibraryState {
     Navbar,
     RouterLink,
     TranslatePipe,
-    HoursPipe,
-    RatingPipe,
-    RatingTonePipe,
     LucideDynamicIcon,
-    SectionHeader,
     Skeleton,
-    StatCard,
-    StatStrip,
+    StatsKpi,
+    StatsKpiStrip,
     StatsLoadError,
     StatsPageHeader,
+    StatsSectionHead,
     StatsTabs,
     GameTimeline,
   ],
@@ -74,44 +68,48 @@ interface LibraryState {
       @if (lib.failed) {
         <app-stats-load-error (retry)="retry()" />
       } @else if (!lib.games) {
-        <div class="grid grid-cols-2 gap-2 md:grid-cols-4 md:gap-3">
-          @for (i of [1, 2, 3, 4]; track i) {
-            <app-skeleton class="h-[72px] rounded-xl md:h-[90px]" />
-          }
-        </div>
-        <app-skeleton class="h-64 rounded-[14px]" />
+        <app-skeleton class="h-[200px] rounded-2xl lg:h-[120px]" />
+        <app-skeleton class="h-64 rounded-2xl" />
       } @else if (group(); as g) {
         @if (g.total === 0) {
-          <div class="flex flex-col items-center gap-3 rounded-[14px] border border-card-border card-glass px-6 py-12 text-center" data-studio-empty>
+          <div [class]="card" class="flex flex-col items-center gap-3 px-6 py-12 text-center" data-studio-empty>
             <svg [lucideIcon]="icons.building" [size]="28" class="text-brand-light" aria-hidden="true"></svg>
             <p class="text-sm text-muted">{{ 'stats.studio.empty' | translate }}</p>
           </div>
         } @else {
-          <app-stat-strip class="grid-cols-2 md:grid-cols-4" data-studio-stats>
-            <app-stat-card
+          <app-stats-kpi-strip data-studio-stats>
+            <app-stats-kpi
               [icon]="icons.gamepad2"
               [label]="'sagas.stats.played' | translate"
               [value]="g.played + ' / ' + g.total"
+              tone="brand"
               [meter]="g.total ? g.played / g.total : null"
+              [meterLabel]="g.played + ' / ' + g.total"
+              key="played"
             />
-            <app-stat-card [icon]="icons.clock" [label]="'sagas.stats.hours' | translate" [value]="g.hours | hours" />
-            <app-stat-card
+            <app-stats-kpi [icon]="icons.clock" [label]="'sagas.stats.hours' | translate" [value]="format.hours(g.hours)" tone="brand" key="hours" />
+            <app-stats-kpi
               [icon]="icons.star"
-              tone="gold"
               [label]="'sagas.stats.avgRating' | translate"
-              [value]="g.avgRating | rating"
-              [valueClass]="'font-mono ' + (g.avgRating | ratingTone)"
+              [value]="g.avgRating !== null ? format.rating(g.avgRating) : null"
+              tone="gold"
+              key="rating"
             />
-            <app-stat-card [icon]="icons.platinum" tone="platinum" [label]="'sagas.stats.platinums' | translate" [value]="g.platinums || '—'" />
-          </app-stat-strip>
+            <app-stats-kpi
+              [icon]="icons.platinum"
+              [label]="'sagas.stats.platinums' | translate"
+              [value]="g.platinums ? '' + g.platinums : null"
+              key="platinums"
+            />
+          </app-stats-kpi-strip>
 
-          <section class="flex flex-col md:rounded-[14px] md:border md:border-card-border md:card-glass md:p-[22px]">
-            <app-section-header [label]="'sagas.releaseOrder' | translate" class="mb-2" />
+          <section [class]="card" class="flex flex-col gap-2">
+            <app-stats-section-head [title]="'sagas.releaseOrder' | translate" />
             <app-game-timeline [games]="g.games" />
             <a
               routerLink="/games"
               [queryParams]="publisher() ? { pub: displayName() } : { dev: displayName() }"
-              class="tap-area mt-3 inline-flex items-center gap-1 self-start text-label font-medium text-brand-light hover:underline"
+              class="-my-1 inline-flex min-h-11 items-center gap-1 self-start text-sm font-medium text-brand-light hover:underline"
               data-studio-library
             >
               {{ 'stats.studio.inLibrary' | translate }}
@@ -125,6 +123,8 @@ interface LibraryState {
 })
 export class StatsStudio {
   protected readonly icons = ICONS;
+  protected readonly card = STATS_CARD;
+  protected readonly format = statsFormat();
   private readonly gameService = inject(GameService);
 
   /** Studio name from the URL, trimmed and capped. */

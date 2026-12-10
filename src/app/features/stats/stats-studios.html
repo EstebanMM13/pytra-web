@@ -3,40 +3,46 @@
 <main class="mx-auto flex max-w-7xl flex-col gap-4 px-5 pt-3 pb-8 md:gap-6 md:px-6 md:pt-10 md:pb-12 lg:px-10">
   <app-stats-tabs active="rankings" />
   <app-stats-page-header />
-  <app-stats-ranking-nav active="studios" />
-
-  <app-segmented stretch [options]="kindOptions" [value]="kind()" (valueChange)="setKind($event)" data-studio-kind />
+  <app-stats-ranking-nav active="studios" [sortOptions]="sortOptions" [(sort)]="ranking" />
 
   @let s = state();
   @let t = text();
   @if (s.data; as developers) {
-    @if (topStudio(); as top) {
-      <!-- The first studio of the picked ranking, opening its studio page. -->
-      <app-stats-spotlight
-        [link]="studioLink"
-        [queryParams]="top.queryParams"
-        [label]="(ranking() === 'rating' ? t.topByRating : t.topByHours) | translate"
-        [name]="top.name"
-        [meta]="top.meta"
-        [covers]="top.covers"
-        [pending]="coversPending()"
-        [icon]="icons.building"
-        data-top-studio
-      >
-        <span class="font-mono text-2xl leading-none font-bold md:text-4xl" [class]="top.figureClass">{{ top.figure }}</span>
-      </app-stats-spotlight>
-    }
-
-    <section class="rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
-      <app-section-header class="mb-3" [label]="t.list | translate" />
-      <app-segmented class="mb-3" stretch [options]="rankingOptions" [(value)]="ranking" data-ranking />
+    <section [class]="card" class="flex flex-col gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <app-stats-section-head [title]="t.list | translate" />
+        <!-- Whose studios: the games' developers or their publishers (kept in ?by=). -->
+        <div class="flex gap-2" role="group" [attr.aria-label]="'stats.rankings.studioKind' | translate" data-studio-kind>
+          @for (k of kinds; track k.value) {
+            <button
+              type="button"
+              class="flex min-h-11 items-center rounded-full border px-4 text-label font-medium sm:min-h-10"
+              [class]="
+                k.value === kind() ? 'border-brand-light bg-brand-tint text-brand-lighter' : 'border-border bg-surface text-muted hover:text-text-2'
+              "
+              [attr.aria-pressed]="k.value === kind()"
+              (click)="setKind(k.value)"
+            >
+              {{ k.label | translate }}
+            </button>
+          }
+        </div>
+      </div>
       @if (ranking() === 'rating') {
-        <p class="mb-2 text-xs text-faint" data-threshold>
+        <p class="text-xs text-muted" data-threshold>
           {{ t.threshold | translatePlural: developers.minRatedGames }}
         </p>
       }
       @if (developerRows().length) {
-        <app-stats-bar-list [bars]="developerRows()" [limit]="preview" [tone]="ranking() === 'rating' ? 'gold' : 'brand'" ranked data-developers />
+        <app-stats-ranking-table
+          [rows]="developerRows()"
+          [columns]="columns"
+          [sort]="ranking()"
+          [limit]="preview"
+          [unit]="t.unit | translate"
+          [caption]="t.list | translate"
+          data-developers
+        />
       } @else {
         <p class="py-6 text-center text-sm text-muted">
           {{ (ranking() === 'rating' ? t.noRated : t.empty) | translate }}
@@ -46,7 +52,6 @@
   } @else if (s.failed) {
     <app-stats-load-error (retry)="section().retry()" />
   } @else {
-    <app-skeleton class="h-[88px] rounded-[14px] md:h-[102px]" />
-    <app-skeleton class="h-[420px] rounded-[14px]" />
+    <app-skeleton class="h-[480px] rounded-2xl" />
   }
 </main>

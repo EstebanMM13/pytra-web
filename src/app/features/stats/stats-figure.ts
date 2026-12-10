@@ -5,7 +5,7 @@ const SIZE_CLASS = {
   sm: 'text-sm',
   md: 'text-lg',
   lg: 'text-[28px] md:text-[32px]',
-  xl: 'text-[48px] md:text-[64px]',
+  xl: 'text-[48px] tracking-[-0.06em] md:text-[64px]',
 } as const;
 
 const UNIT_CLASS = {

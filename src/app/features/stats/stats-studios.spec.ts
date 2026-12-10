@@ -64,46 +64,47 @@ describe('Stats studios page', () => {
 
   afterEach(() => TestBed.resetTestingModule());
 
-  it('ranks studios by hours, and by rating with the minimum-games note', () => {
-    const { fixture, el } = setup();
-    expect(el.querySelectorAll('[data-developers] [data-bar-row]')).toHaveLength(2);
-    expect(el.querySelector('[data-threshold]')).toBeNull();
-
-    el.querySelectorAll<HTMLButtonElement>('[data-ranking] button')[1].click();
+  const rows = (el: HTMLElement) => el.querySelectorAll('[data-developers] [data-ranking-table] [data-ranking-row]');
+  const pickSort = (el: HTMLElement, fixture: { detectChanges(): void }, index: number) => {
+    el.querySelector<HTMLButtonElement>('[data-ranking-sort] button')!.click();
     fixture.detectChanges();
-    expect(el.querySelectorAll('[data-developers] [data-bar-row]')).toHaveLength(1);
+    el.querySelectorAll<HTMLElement>('[data-ranking-sort] [role="option"]')[index].click();
+    fixture.detectChanges();
+  };
+
+  it('tables studios by hours, and by rating with the minimum-games note', () => {
+    const { fixture, el } = setup();
+    expect(rows(el)).toHaveLength(2);
+    expect(el.querySelector('[data-threshold]')).toBeNull();
+    expect(el.querySelector('[data-developers] th[data-sort-col]')!.getAttribute('data-col')).toBe('hours');
+
+    pickSort(el, fixture, 1);
+    expect(rows(el)).toHaveLength(1);
     expect(el.querySelector('[data-threshold]')).not.toBeNull();
+    expect(el.querySelector('[data-developers] th[data-sort-col]')!.getAttribute('data-col')).toBe('rating');
+    expect(rows(el)[0].querySelector('[data-cell="rating"] .text-gold')!.textContent).toContain('9,20');
   });
 
-  it('heads the page with the first studio of the picked ranking', () => {
-    const { fixture, el } = setup();
-    const hero = el.querySelector('[data-top-studio]')!;
-    expect(hero.querySelector('[data-spotlight-link]')!.getAttribute('href')).toBe('/stats/studio?name=FromSoftware');
-    expect(hero.querySelector('[data-spotlight-name]')!.textContent!.trim()).toBe('FromSoftware');
-    // Its most played games, listed beside the figure on wide screens.
-    expect([...hero.querySelectorAll('[data-hero-games] li')].map((li) => li.textContent)).toEqual([
-      expect.stringContaining('Elden Ring'),
-      expect.stringContaining('Sekiro'),
-    ]);
-    // Its games' covers from the library, and the most played one blurred behind the card.
-    expect(hero.querySelectorAll('app-stats-cover-stack')[0].querySelectorAll('app-game-cover')).toHaveLength(2);
-    expect(el.querySelector('[data-stats-hero] img[src="er.jpg"]')).not.toBeNull();
-
-    el.querySelectorAll<HTMLButtonElement>('[data-ranking] button')[1].click();
-    fixture.detectChanges();
-    expect(el.querySelector('[data-top-studio]')!.textContent).toContain('9,20');
+  it('drops the hero: each row has its most played game\'s cover and figures', () => {
+    const { el } = setup();
+    expect(el.querySelector('[data-top-studio]')).toBeNull();
+    const first = rows(el)[0];
+    expect(first.querySelector('app-game-cover')).not.toBeNull();
+    expect(first.querySelector('[data-cell="games"]')!.textContent).toContain('4');
   });
 
   it('opens a studio page from its row', () => {
     const { el } = setup();
-    expect(el.querySelector('[data-developers] a')!.getAttribute('href')).toBe('/stats/studio?name=FromSoftware');
+    expect(el.querySelector('[data-developers] a[data-row-link]')!.getAttribute('href')).toBe('/stats/studio?name=FromSoftware');
   });
 
   it('switches to publishers from the selector, keeping the choice in the URL', () => {
     const { fixture, el, queryParamMap } = setup();
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
-    el.querySelectorAll<HTMLButtonElement>('[data-studio-kind] button')[1].click();
+    const kinds = el.querySelectorAll<HTMLButtonElement>('[data-studio-kind] button');
+    expect(kinds[0].getAttribute('aria-pressed')).toBe('true');
+    kinds[1].click();
     expect(navigate).toHaveBeenCalledWith([], expect.objectContaining({ queryParams: { by: 'publisher' }, replaceUrl: true }));
 
     queryParamMap.next(convertToParamMap({ by: 'publisher' }));
@@ -111,17 +112,15 @@ describe('Stats studios page', () => {
     TestBed.tick();
     fixture.detectChanges();
     expect(el.textContent).toContain('stats.studios.publishers');
-    expect([...el.querySelectorAll('[data-developers] [data-bar-row]')].map((r) => r.textContent)).toEqual([
-      expect.stringContaining('Bandai Namco'),
-    ]);
-    expect(el.querySelector('[data-developers] a')!.getAttribute('href')).toBe('/stats/studio?name=Bandai%20Namco&by=publisher');
+    expect([...rows(el)].map((r) => r.textContent)).toEqual([expect.stringContaining('Bandai Namco')]);
+    expect(el.querySelector('[data-developers] a[data-row-link]')!.getAttribute('href')).toBe('/stats/studio?name=Bandai%20Namco&by=publisher');
     // The publisher's games' covers from the library.
-    expect(el.querySelector('[data-top-studio] app-stats-cover-stack app-game-cover')).not.toBeNull();
+    expect(rows(el)[0].querySelector('app-game-cover')).not.toBeNull();
   });
 
   it('opens on publishers when the URL asks for them', () => {
     const { el } = setup({ by: 'publisher' });
-    expect(el.querySelector('[data-top-studio] [data-spotlight-name]')!.textContent!.trim()).toBe('Bandai Namco');
-    expect(el.textContent).toContain('stats.studios.topPublisherByHours');
+    expect(rows(el)[0].querySelector('[data-row-name]')!.textContent!.trim()).toBe('Bandai Namco');
+    expect(el.querySelectorAll<HTMLButtonElement>('[data-studio-kind] button')[1].getAttribute('aria-pressed')).toBe('true');
   });
 });

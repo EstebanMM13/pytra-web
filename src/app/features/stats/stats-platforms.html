@@ -3,104 +3,77 @@
 <main class="mx-auto flex max-w-7xl flex-col gap-4 px-5 pt-3 pb-8 md:gap-6 md:px-6 md:pt-10 md:pb-12 lg:px-10">
   <app-stats-tabs active="rankings" />
   <app-stats-page-header period />
-  <app-stats-ranking-nav active="platforms" />
+  <app-stats-ranking-nav active="platforms" [sortOptions]="sortOptions" [(sort)]="ranking" />
 
   @let s = state();
   @if (s.data; as data) {
-    @if (share(); as hero) {
-      <!-- Hero: the share of hours per platform at a glance, the top platform in the ring. -->
-      <app-stats-hero class="p-[18px] md:p-[22px]" [watermark]="icons.monitor" data-platform-hero>
-        <app-section-header class="mb-4" [label]="'stats.platforms.share' | translate">
-          <span class="shrink-0 font-mono text-sm text-text-2">{{ hero.total | hours }}</span>
-        </app-section-header>
-        <div class="flex items-center gap-4 md:gap-8">
-          <app-stats-donut class="size-32 md:size-40" [slices]="hero.slices">
-            <span class="font-mono text-title leading-none font-bold tracking-[-0.03em] md:text-3xl" data-platform-top-share>{{
-              hero.slices[0].percent
-            }}</span>
-            <span class="mt-1 text-caption leading-tight wrap-break-word text-text-3 md:text-xs">{{ hero.slices[0].name }}</span>
-          </app-stats-donut>
-          <!-- Capped width: on wide screens the percentages stay next to their names. -->
-          <ul class="flex min-w-0 flex-1 flex-col gap-2 md:max-w-80" data-platform-share-legend>
-            @for (slice of hero.slices; track slice.key) {
-              <li class="flex items-start gap-2 text-label leading-5 md:text-sm">
-                <span class="mt-1.5 size-2.5 shrink-0 rounded-full" [style.background-color]="slice.color" aria-hidden="true"></span>
-                <span class="min-w-0 flex-1 wrap-break-word text-text-2">{{ slice.name }}</span>
-                <span class="shrink-0 font-mono text-xs leading-5 text-muted">{{ slice.percent }}</span>
-              </li>
-            }
-          </ul>
-        </div>
-      </app-stats-hero>
-    }
+    <section [class]="card" class="flex flex-col gap-3">
+      <app-stats-section-head [title]="'stats.rankings.platforms' | translate" />
+      @if (rows().length) {
+        <app-stats-ranking-table
+          [rows]="rows()"
+          [columns]="columns"
+          [sort]="ranking()"
+          [limit]="preview"
+          [unit]="'stats.rankings.unit.platforms' | translate"
+          [caption]="'stats.rankings.platforms' | translate"
+          data-platform-list
+        />
+      } @else {
+        <p class="py-6 text-center text-sm text-muted">{{ (ranking() === 'rating' ? 'common.noData' : 'stats.platforms.empty') | translate }}</p>
+      }
+      @if (data.unassignedOnlineHours > 0) {
+        <p class="text-xs text-muted">
+          {{ 'stats.platforms.unassignedNote' | translate: { hours: (data.unassignedOnlineHours | hours) } }}
+        </p>
+      }
+    </section>
 
-    <!-- Side by side from lg, both cards take the row's height. -->
-    <div class="grid grid-cols-1 gap-4 md:gap-6 lg:grid-cols-2">
-      <section class="flex flex-col rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
-        <app-section-header class="mb-3" [label]="'stats.rankings.platforms' | translate" />
-        <app-segmented class="mb-3" stretch [options]="rankingOptions" [(value)]="ranking" data-ranking />
-        @if (rows().length) {
-          <app-stats-bar-list fill [bars]="rows()" [limit]="preview" [tone]="ranking() === 'rating' ? 'gold' : 'brand'" ranked data-platform-list />
-        } @else {
-          <p class="py-6 text-center text-sm text-muted">{{ (ranking() === 'rating' ? 'common.noData' : 'stats.platforms.empty') | translate }}</p>
-        }
-        @if (data.unassignedOnlineHours > 0) {
-          <p class="mt-3 text-xs text-faint">
-            {{ 'stats.platforms.unassignedNote' | translate: { hours: (data.unassignedOnlineHours | hours) } }}
-          </p>
-        }
-      </section>
-
-      <section class="flex flex-col rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]" data-platform-years-card>
-        <app-section-header class="mb-3" [label]="'stats.platforms.byYear' | translate" />
-        @if (years().length) {
-          <!-- From lg a long history scrolls inside the card; a short one shares its height. -->
-          <ul class="flex flex-1 flex-col lg:scroll-list lg:-mx-2 lg:max-h-[26rem] lg:pr-2! lg:pl-2" data-platform-years>
-            @for (y of years(); track y.year) {
-              <li class="border-t border-divider first:border-t-0" [class]="years().length > 2 ? 'flex shrink-0 grow flex-col justify-center' : ''">
-                <a
-                  [routerLink]="['/years', y.year]"
-                  class="hover-lift -mx-2 block rounded-lg px-2 py-2 hover:bg-hover"
-                  [attr.aria-label]="'stats.platforms.yearTitle' | translate: { year: y.year, hours: (y.totalHours | hours) }"
-                >
-                  <span class="flex items-baseline justify-between gap-3 text-sm">
-                    <span class="font-mono text-text-2">{{ y.year }}</span>
-                    <span class="font-mono">{{ y.totalHours | hours }}</span>
-                  </span>
-                  <span class="mt-1.5 flex h-2.5 gap-px overflow-hidden rounded-full bg-hover" aria-hidden="true">
-                    @for (seg of y.segments; track seg.key) {
-                      <span
-                        class="bar-fill h-full shrink-0"
-                        [style.width.%]="seg.width"
-                        [style.background-color]="seg.color"
-                        [attr.title]="seg.name + ': ' + (seg.hours | hours)"
-                      ></span>
-                    }
-                  </span>
-                </a>
-              </li>
-            }
-          </ul>
-          <ul class="mt-3 flex flex-wrap gap-x-3 gap-y-1.5 text-xs text-text-3" data-platform-legend>
-            @for (p of legend(); track p.platformId) {
-              <li class="flex items-center gap-1.5">
-                <span class="size-2 shrink-0 rounded-full" [style.background-color]="p.color" aria-hidden="true"></span>
-                {{ p.name }}
-              </li>
-            }
-          </ul>
-        } @else {
-          <p class="py-6 text-center text-sm text-muted">{{ 'stats.platforms.empty' | translate }}</p>
-        }
-      </section>
-    </div>
+    <section [class]="card" class="flex flex-col gap-3" data-platform-years-card>
+      <app-stats-section-head [title]="'stats.platforms.byYear' | translate" />
+      @if (years().length) {
+        <ul class="flex flex-col divide-y divide-divider" data-platform-years>
+          @for (y of years(); track y.year) {
+            <li>
+              <a
+                [routerLink]="['/years', y.year]"
+                class="-mx-2 flex min-h-11 flex-col justify-center gap-1.5 rounded-lg px-2 py-2.5 hover:bg-hover"
+                [attr.aria-label]="'stats.platforms.yearTitle' | translate: { year: y.year, hours: (y.totalHours | hours) }"
+              >
+                <span class="flex items-baseline justify-between gap-3">
+                  <app-stats-figure [text]="'' + y.year" size="sm" />
+                  <app-stats-figure [text]="format.hours(y.totalHours)" size="sm" tone="brand" />
+                </span>
+                <span class="flex h-2.5 gap-px overflow-hidden rounded-full bg-chart" aria-hidden="true">
+                  @for (seg of y.segments; track seg.key) {
+                    <span
+                      class="bar-fill h-full shrink-0"
+                      [style.width.%]="seg.width"
+                      [style.background-color]="seg.color"
+                      [attr.title]="seg.name + ': ' + (seg.hours | hours)"
+                    ></span>
+                  }
+                </span>
+              </a>
+            </li>
+          }
+        </ul>
+        <ul class="flex flex-wrap gap-x-3 gap-y-1.5 text-xs text-muted" data-platform-legend>
+          @for (p of legend(); track p.platformId) {
+            <li class="flex items-center gap-1.5">
+              <span class="size-2 shrink-0 rounded-full" [style.background-color]="p.color" aria-hidden="true"></span>
+              {{ p.name }}
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="py-6 text-center text-sm text-muted">{{ 'stats.platforms.empty' | translate }}</p>
+      }
+    </section>
   } @else if (s.failed) {
     <app-stats-load-error (retry)="section.retry()" />
   } @else {
-    <app-skeleton class="h-[200px] rounded-[14px] md:h-[240px]" />
-    <div class="grid grid-cols-1 gap-4 md:gap-6 lg:grid-cols-2">
-      <app-skeleton class="h-[320px] rounded-[14px]" />
-      <app-skeleton class="h-[320px] rounded-[14px]" />
-    </div>
+    <app-skeleton class="h-[420px] rounded-2xl" />
+    <app-skeleton class="h-[320px] rounded-2xl" />
   }
 </main>

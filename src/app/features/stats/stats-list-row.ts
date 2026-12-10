@@ -85,7 +85,7 @@ const TONE_COLOR: Record<StatsFigureTone, string> = {
               ></span>
             </span>
             @if (barLabel()) {
-              <span class="shrink-0 font-mono text-xs text-muted tabular-nums" data-row-bar-label>{{
+              <span class="shrink-0 text-xs text-muted tabular-nums" data-row-bar-label>{{
                 barLabel()
               }}</span>
             }

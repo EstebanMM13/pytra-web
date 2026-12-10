@@ -56,36 +56,43 @@ describe('Stats eras page', () => {
 
   afterEach(() => TestBed.resetTestingModule());
 
-  it('heads the page with the decade played most, opening the library on it', () => {
-    const el = setup();
-    const hero = el.querySelector('[data-top-decade]')!;
-    expect(hero.querySelector('[data-spotlight-link]')!.getAttribute('href')).toBe('/games?decade=2010&sort=hours');
-    expect(hero.querySelector('app-stats-cover-stack app-game-cover')).not.toBeNull();
-  });
-
-  it('charts the decades from the first to the last with games, ranking them under the chart by hours or rating', () => {
-    const el = setup();
-    expect(el.querySelectorAll('[data-decades] [data-column]')).toHaveLength(3);
-    expect(el.querySelector('[data-decades] a')!.getAttribute('href')).toBe('/games?decade=1990');
-    const decades = () => [...el.querySelectorAll('[data-decade-list] a[data-bar-link]')].map((a) => a.getAttribute('href'));
-    // Empty decades get no row.
-    expect(decades()).toEqual(['/games?decade=2010&sort=hours', '/games?decade=1990&sort=hours']);
-    // By rating, only the decades with enough rated games.
-    el.querySelectorAll<HTMLButtonElement>('[data-ranking] button')[1].click();
+  const decades = (el: HTMLElement) =>
+    [...el.querySelectorAll('[data-decade-list] [data-ranking-table] a[data-row-link]')].map((a) => a.getAttribute('href'));
+  const pickSort = (el: HTMLElement & { fixture: { detectChanges(): void } }, index: number) => {
+    el.querySelector<HTMLButtonElement>('[data-ranking-sort] button')!.click();
     el.fixture.detectChanges();
-    expect(decades()).toEqual(['/games?decade=2010&sort=rating']);
+    el.querySelectorAll<HTMLElement>('[data-ranking-sort] [role="option"]')[index].click();
+    el.fixture.detectChanges();
+  };
+
+  it('drops the spotlight, the callouts and the decades histogram', () => {
+    const el = setup();
+    expect(el.querySelector('[data-top-decade]')).toBeNull();
+    expect(el.querySelector('[data-era-callouts]')).toBeNull();
+    expect(el.querySelector('[data-decades]')).toBeNull();
   });
 
-  it('ranks the release years by hours and calls out the best decade and the oldest and newest releases', () => {
+  it('tables the decades with games by hours, by rating or by games', () => {
     const el = setup();
-    expect(el.querySelector('[data-release-years] [data-rank-first]')).not.toBeNull();
-    expect(el.querySelectorAll('[data-release-years] [data-bar-row]')).toHaveLength(2);
+    // Empty decades get no row.
+    expect(decades(el)).toEqual(['/games?decade=2010&sort=hours', '/games?decade=1990&sort=hours']);
+    expect(el.querySelector('[data-decade-list] th[data-sort-col]')!.getAttribute('data-col')).toBe('hours');
+    // By rating, only the decades with enough rated games.
+    pickSort(el, 1);
+    expect(decades(el)).toEqual(['/games?decade=2010&sort=rating']);
+    expect(el.querySelector('[data-threshold]')).not.toBeNull();
+    pickSort(el, 2);
+    expect(decades(el)).toEqual(['/games?decade=2010&sort=hours', '/games?decade=1990&sort=hours']);
+    expect(el.querySelector('[data-decade-list] th[data-sort-col]')!.getAttribute('data-col')).toBe('games');
+  });
+
+  it('ranks the release years by hours, each opening the library on that year', () => {
+    const el = setup();
+    const rows = el.querySelectorAll('[data-release-years] [data-ranking-table] [data-ranking-row]');
+    expect(rows).toHaveLength(2);
+    expect(rows[0].querySelector('[data-rank]')!.textContent!.trim()).toBe('1');
+    expect(rows[0].querySelector('app-game-cover')).not.toBeNull();
     // A release year opens the library on that year alone, not its whole decade.
-    expect(el.querySelector('[data-release-years] [data-bar-row] a')!.getAttribute('href')).toBe(
-      '/games?released=2015&sort=hours',
-    );
-    expect(el.querySelector('[data-era-callout="bestRated"] a')!.getAttribute('href')).toBe('/games?decade=2010&sort=rating');
-    expect(el.querySelector('[data-era-callout="oldest"] a')!.getAttribute('href')).toBe('/games/2');
-    expect(el.querySelector('[data-era-callout="newest"] a')!.getAttribute('href')).toBe('/games/1');
+    expect(rows[0].querySelector('a[data-row-link]')!.getAttribute('href')).toBe('/games?released=2015&sort=hours');
   });
 });

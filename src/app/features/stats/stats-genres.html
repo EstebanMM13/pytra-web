@@ -3,84 +3,56 @@
 <main class="mx-auto flex max-w-7xl flex-col gap-4 px-5 pt-3 pb-8 md:gap-6 md:px-6 md:pt-10 md:pb-12 lg:px-10">
   <app-stats-tabs active="rankings" />
   <app-stats-page-header />
-  <app-stats-ranking-nav active="genres" />
+  <app-stats-ranking-nav active="genres" [sortOptions]="sortOptions" [(sort)]="ranking" />
 
   @let s = state();
   @if (s.data) {
-    @if (top(); as t) {
-      <app-stats-spotlight
-        [link]="gamesLink"
-        [queryParams]="t.queryParams"
-        [label]="'stats.genres.top' | translate"
-        [name]="t.name"
-        [meta]="t.meta"
-        [covers]="t.covers"
-        [pending]="coversPending()"
-        [games]="false"
-        [icon]="icon"
-        data-top-genre
-      >
-        <span class="font-mono text-2xl leading-none font-bold tracking-[-0.03em] text-brand-light md:text-4xl" data-top-genre-share>{{
-          t.percent
-        }}</span>
-        <span class="text-xs text-text-3">{{ t.shareHint }}</span>
-      </app-stats-spotlight>
-    }
-
-    @if (callouts().length) {
-      <!-- The genres that stand out for another reason than hours. -->
-      <div class="grid grid-cols-1 gap-2 sm:auto-cols-[minmax(0,1fr)] sm:grid-flow-col sm:grid-cols-none md:gap-6" data-genre-callouts>
-        @for (c of callouts(); track c.key) {
-          <app-stats-callout
-            [link]="gamesLink"
-            [queryParams]="c.queryParams"
-            [label]="c.label | translate"
-            [name]="c.genre.name"
-            [covers]="c.covers"
-            [figureClass]="c.figureClass"
-            [attr.data-genre-callout]="c.key"
-            >{{ c.figure }}</app-stats-callout
-          >
-        }
-      </div>
-    }
-
-    <!-- Side by side from lg, the cards take the row's height (a lone one, its width). -->
-    <div class="grid grid-cols-1 gap-4 md:gap-6 lg:auto-cols-[minmax(0,1fr)] lg:grid-flow-col lg:grid-cols-none">
-      <section class="flex flex-col rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
-        <app-section-header class="mb-3" [label]="'stats.rankings.genres' | translate" />
-        <app-segmented class="mb-3" stretch [options]="rankingOptions" [(value)]="ranking" data-ranking />
-        @if (rows().length) {
-          <app-stats-bar-list fill [bars]="rows()" [limit]="preview" [tone]="ranking() === 'rating' ? 'gold' : 'brand'" ranked data-genre-list />
-        } @else {
-          <p class="py-6 text-center text-sm text-muted" data-genres-empty>
-            {{ (ranking() === 'rating' ? 'common.noData' : 'stats.genres.empty') | translate }}
-          </p>
-        }
-        @if (hiddenByRating(); as hidden) {
-          <p class="mt-3 text-xs text-faint" data-hidden-genres>
-            {{ 'stats.ratings.hiddenGenres' | translatePlural: hidden : { min: minRatings } }}
-          </p>
-        }
-      </section>
-
-      @if (years().length) {
-        <section class="flex flex-col rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]" data-genre-years>
-          <app-section-header class="mb-1" [label]="'stats.genres.ofTheYear' | translate" />
-          <p class="mb-2 text-xs text-faint">{{ 'stats.genres.ofTheYearHint' | translate }}</p>
-          <app-stats-bar-list fill [bars]="years()" />
-        </section>
+    <section [class]="card" class="flex flex-col gap-3">
+      <app-stats-section-head [title]="'stats.rankings.genres' | translate" />
+      @if (rows().length) {
+        <app-stats-ranking-table
+          [rows]="rows()"
+          [columns]="columns"
+          [sort]="ranking()"
+          [limit]="preview"
+          [unit]="'stats.rankings.unit.genres' | translate"
+          [caption]="'stats.rankings.genres' | translate"
+          data-genre-list
+        />
+      } @else {
+        <p class="py-6 text-center text-sm text-muted" data-genres-empty>
+          {{ (ranking() === 'rating' ? 'common.noData' : 'stats.genres.empty') | translate }}
+        </p>
       }
-    </div>
+      @if (hiddenByRating(); as hidden) {
+        <p class="text-xs text-muted" data-hidden-genres>
+          {{ 'stats.ratings.hiddenGenres' | translatePlural: hidden : { min: minRatings } }}
+        </p>
+      }
+    </section>
+
+    @if (years().length) {
+      <section [class]="card" class="flex flex-col gap-1" data-genre-years>
+        <app-stats-section-head [title]="'stats.genres.ofTheYear' | translate" />
+        <p class="mb-2 text-xs text-muted">{{ 'stats.genres.ofTheYearHint' | translate }}</p>
+        <div class="divide-y divide-divider">
+          @for (y of years(); track y.key) {
+            <app-stats-list-row
+              [value]="y.label"
+              [figure]="y.figure"
+              [bar]="y.share"
+              [link]="gamesLink"
+              [queryParams]="y.queryParams"
+              [key]="'' + y.key"
+            />
+          }
+        </div>
+      </section>
+    }
   } @else if (s.failed) {
     <app-stats-load-error (retry)="section.retry()" />
   } @else {
-    <app-skeleton class="h-[132px] md:h-[150px]" [class]="heroRadius" />
-    <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 md:gap-6">
-      @for (i of [1, 2]; track i) {
-        <app-skeleton class="h-[76px] rounded-[14px]" />
-      }
-    </div>
-    <app-skeleton class="h-[320px] rounded-[14px]" />
+    <app-skeleton class="h-[480px] rounded-2xl" />
+    <app-skeleton class="h-[320px] rounded-2xl" />
   }
 </main>

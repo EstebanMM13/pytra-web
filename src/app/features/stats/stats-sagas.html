@@ -3,38 +3,27 @@
 <main class="mx-auto flex max-w-7xl flex-col gap-4 px-5 pt-3 pb-8 md:gap-6 md:px-6 md:pt-10 md:pb-12 lg:px-10">
   <app-stats-tabs active="rankings" />
   <app-stats-page-header />
-  <app-stats-ranking-nav active="sagas" />
+  <app-stats-ranking-nav active="sagas" [sortOptions]="sortOptions" [(sort)]="ranking" />
 
   @let s = state();
   @if (s.data) {
-    @if (top(); as t) {
-      <app-stats-spotlight
-        [link]="t.link"
-        [label]="(ranking() === 'rating' ? 'stats.sagas.topByRating' : 'stats.sagas.topByHours') | translate"
-        [name]="t.name"
-        [meta]="t.meta"
-        [covers]="t.covers"
-        [icon]="icons.sagas"
-        data-top-saga
-      >
-        <span class="font-mono text-2xl leading-none font-bold tracking-[-0.03em] md:text-4xl" [class]="t.figureClass">{{ t.figure }}</span>
-      </app-stats-spotlight>
-    }
-
-    <section class="rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
-      <app-section-header class="mb-3" [label]="'stats.rankings.sagas' | translate">
-        <a
-          routerLink="/sagas"
-          class="tap-area inline-flex shrink-0 items-center gap-0.5 text-label font-medium text-brand-light hover:underline"
-          data-manage-sagas
-        >
-          {{ 'stats.sagas.manage' | translate }}
-          <svg [lucideIcon]="icons.chevronRight" [size]="14" aria-hidden="true"></svg>
-        </a>
-      </app-section-header>
-      <app-segmented class="mb-3" stretch [options]="rankingOptions" [(value)]="ranking" data-ranking />
+    <section [class]="card" class="flex flex-col gap-3">
+      <app-stats-section-head
+        [title]="'stats.rankings.sagas' | translate"
+        link="/sagas"
+        [linkLabel]="'stats.sagas.manage' | translate"
+        data-manage-sagas
+      />
       @if (rows().length) {
-        <app-stats-bar-list [bars]="rows()" [limit]="preview" [tone]="ranking() === 'rating' ? 'gold' : 'brand'" ranked data-saga-list />
+        <app-stats-ranking-table
+          [rows]="rows()"
+          [columns]="columns"
+          [sort]="sortColumn()"
+          [limit]="preview"
+          [unit]="'stats.rankings.unit.sagas' | translate"
+          [caption]="'stats.rankings.sagas' | translate"
+          data-saga-list
+        />
       } @else {
         <p class="py-6 text-center text-sm text-muted" data-sagas-empty>{{ 'stats.sagas.empty' | translate }}</p>
       }
@@ -42,7 +31,6 @@
   } @else if (s.failed) {
     <app-stats-load-error (retry)="section.retry()" />
   } @else {
-    <app-skeleton class="h-[132px] md:h-[150px]" [class]="heroRadius" />
-    <app-skeleton class="h-[420px] rounded-[14px]" />
+    <app-skeleton class="h-[480px] rounded-2xl" />
   }
 </main>
