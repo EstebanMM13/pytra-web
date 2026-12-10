@@ -1,23 +1,19 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { NgTemplateOutlet } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { TranslatePipe } from '@ngx-translate/core';
 import { StatsService } from '../../core/services/stats.service';
 import { formatGenreName } from '../../shared/pipes/genre-name.pipe';
-import { RatingPipe } from '../../shared/pipes/rating.pipe';
-import { RatingTonePipe } from '../../shared/pipes/rating-tone.pipe';
 import { TranslatePluralPipe } from '../../shared/pipes/translate-plural.pipe';
 import { ICONS } from '../../shared/ui/icons';
-import { SectionHeader } from '../../shared/ui/section-header';
 import { Skeleton } from '../../shared/ui/skeleton';
-import { StatCard } from '../../shared/ui/stat-card';
-import { StatStrip } from '../../shared/ui/stat-strip';
 import { ratingTone } from '../../shared/utils/rating-tone';
-import { STATS_LIST_PREVIEW, StatsBar, StatsBarList } from './stats-bar-list';
+import { StatsBar, StatsBarList } from './stats-bar-list';
+import { StatsFigure } from './stats-figure';
 import { statsFormat } from './stats-format';
-import { StatsHero } from './stats-hero';
 import { StatsLoadError } from './stats-load-error';
-import { statsPlatformColors } from './stats-platform-colors';
+import { periodParams } from './stats-period';
+import { STATS_CARD, STATS_CARD_TITLE } from './stats-section-head';
 import { statsSection } from './stats-section';
 import {
   GAMES_LINK,
@@ -33,6 +29,9 @@ import {
   splitBySample,
 } from './stats.logic';
 
+/** Rows of the short rankings per genre and platform (the full ones are in the rankings tab). */
+const SHORT_RANKING = 5;
+
 /** Plain-language hints of the mean and spread cards (listed in full so the keys stay greppable). */
 const TEMPERAMENT_KEYS: Record<RatingTemperament, string> = {
   generous: 'stats.ratings.temperament.generous',
@@ -46,25 +45,22 @@ const SPREAD_KEYS: Record<RatingSpread, string> = {
 };
 
 /**
- * Ratings block (the style tab for all time, a year's detail for `year`): mean / median / spread with a plain-language read,
- * the histogram (plain divs: 0.5-wide buckets from md, whole points on phones so every column is
- * labelled) and the average per genre and per platform (rows open the library filtered by them).
+ * Ratings block (the style tab, a year's detail for `year`): one card with the histogram of the
+ * 21 half-point buckets (gold columns over a baseline, only whole points labelled) and beside it the
+ * mean (with a plain-language read), median, spread (with its read) and count; then short rankings of
+ * the average per genre and per platform (rows open the library filtered by them, "see all" the
+ * rankings tab in the same period).
  */
 @Component({
   selector: 'app-stats-ratings',
   imports: [
-    NgTemplateOutlet,
+    RouterLink,
     LucideDynamicIcon,
     TranslatePipe,
     TranslatePluralPipe,
-    RatingPipe,
-    RatingTonePipe,
-    SectionHeader,
     Skeleton,
-    StatCard,
-    StatStrip,
     StatsBarList,
-    StatsHero,
+    StatsFigure,
     StatsLoadError,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -73,15 +69,17 @@ const SPREAD_KEYS: Record<RatingSpread, string> = {
 })
 export class StatsRatings {
   protected readonly icons = ICONS;
+  protected readonly card = STATS_CARD;
+  protected readonly cardTitle = STATS_CARD_TITLE;
   protected readonly minGenreRatings = MIN_GENRE_RATINGS;
-  protected readonly preview = STATS_LIST_PREVIEW;
   private readonly stats = inject(StatsService);
-  private readonly format = statsFormat();
+  protected readonly format = statsFormat();
   /** The year on screen; null for all time. */
   readonly year = input<number | null>(null);
   protected readonly section = statsSection((year) => this.stats.getRatings(year), this.year);
   protected readonly state = this.section.state;
-  private readonly colorOf = statsPlatformColors();
+  /** Query params of the "see all" links: the rankings in the same period. */
+  protected readonly rankingParams = computed(() => periodParams(this.state().year));
 
   /** Translation key of the mean's plain-language read, null without ratings. */
   protected readonly temperamentKey = computed(() => {
@@ -94,28 +92,44 @@ export class StatsRatings {
     return spread ? SPREAD_KEYS[spread] : null;
   });
 
-  /** Phones: 11 whole-point columns; md and up: the 21 half-point buckets. Each column has its label. */
-  protected readonly histograms = computed(() => {
-    const buckets = this.state().data?.histogram ?? [];
-    return { narrow: this.columns(histogramColumns(buckets, true)), wide: this.columns(histogramColumns(buckets, false)) };
+  /** The figures beside the histogram, formatted on the user's rating scale. */
+  protected readonly summary = computed(() => {
+    const r = this.state().data;
+    const f = this.format;
+    return {
+      mean: f.rating(r?.mean),
+      median: f.rating(r?.median),
+      deviation: f.rating(r?.standardDeviation),
+    };
   });
 
-  private columns(columns: ReturnType<typeof histogramColumns>) {
+  /**
+   * The 21 half-point columns (the last one is a perfect 10), labelled only on whole points so the
+   * labels fit any width, and the chart's description for screen readers.
+   */
+  protected readonly histogram = computed(() => {
+    const r = this.state().data;
+    const columns = histogramColumns(r?.histogram ?? [], false);
     const heights = columnHeights(columns.map((c) => c.count));
     const f = this.format;
-    return columns.map((c, i) => {
-      const from = f.point(c.from);
-      return {
-        key: c.from,
-        height: heights[i],
-        label: from,
-        title:
-          c.from === c.to
-            ? f.text('stats.ratings.histogramPoint', { point: from, count: c.count })
-            : f.text('stats.ratings.histogramBar', { from, to: f.point(c.to), count: c.count }),
-      };
-    });
-  }
+    const top = columns.reduce<(typeof columns)[number] | null>((best, c) => (c.count > (best?.count ?? 0) ? c : best), null);
+    const range = (c: (typeof columns)[number]) => (c.from === c.to ? f.point(c.from) : `${f.point(c.from)}–${f.point(c.to)}`);
+    return {
+      aria: f.plural('stats.ratings.histogramAria', r?.ratedCount ?? 0, { range: top ? range(top) : '—' }),
+      columns: columns.map((c, i) => {
+        const from = f.point(c.from);
+        return {
+          key: c.from,
+          height: heights[i],
+          label: Number.isInteger(c.from) ? from : '',
+          title:
+            c.from === c.to
+              ? f.text('stats.ratings.histogramPoint', { point: from, count: c.count })
+              : f.text('stats.ratings.histogramBar', { from, to: f.point(c.to), count: c.count }),
+        };
+      }),
+    };
+  });
 
   protected readonly genres = computed(() => {
     const byGenre = [...(this.state().data?.byGenre ?? [])].sort((a, b) => b.averageRating - a.averageRating);
@@ -124,31 +138,31 @@ export class StatsRatings {
 
   protected readonly genreRows = computed<StatsBar[]>(() => {
     const year = this.state().year;
-    return this.genres().shown.map((g) => ({
-      key: g.genreId,
-      label: formatGenreName(g.genreName),
-      share: ratingShare(g.averageRating),
-      figure: this.format.rating(g.averageRating),
-      figureClass: ratingTone(g.averageRating),
-      sub: this.format.plural('stats.ratings.count', g.ratedCount),
-      link: GAMES_LINK,
-      queryParams: gamesLinkParams({ genre: g.genreId, year, sort: 'rating' }),
-    }));
+    return this.genres()
+      .shown.slice(0, SHORT_RANKING)
+      .map((g) => ({
+        key: g.genreId,
+        label: formatGenreName(g.genreName),
+        share: ratingShare(g.averageRating),
+        figure: this.format.rating(g.averageRating),
+        figureClass: ratingTone(g.averageRating),
+        sub: this.format.plural('stats.ratings.count', g.ratedCount),
+        link: GAMES_LINK,
+        queryParams: gamesLinkParams({ genre: g.genreId, year, sort: 'rating' }),
+      }));
   });
 
   protected readonly platformRows = computed<StatsBar[]>(() => {
-    const colorOf = this.colorOf();
     const year = this.state().year;
     return [...(this.state().data?.byPlatform ?? [])]
       .sort((a, b) => b.averageRating - a.averageRating)
+      .slice(0, SHORT_RANKING)
       .map((p) => ({
         key: p.platformId,
         label: this.format.platform(p.name),
         share: ratingShare(p.averageRating),
         figure: this.format.rating(p.averageRating),
         figureClass: ratingTone(p.averageRating),
-        color: colorOf(p.platformId, p.color),
-        dot: true,
         sub: this.format.plural('stats.ratings.count', p.ratedCount),
         link: GAMES_LINK,
         queryParams: gamesLinkParams({ platform: p.platformId, year, sort: 'rating' }),

@@ -48,23 +48,32 @@ describe('Stats ratings block', () => {
 
   afterEach(() => TestBed.resetTestingModule());
 
-  it('reads the mean in plain language and draws all 21 buckets (wide) with a label each', () => {
+  it('draws the 21 half-point buckets in gold, labelling only the whole points', () => {
     const el = setup(ratings());
-    expect(el.querySelector('[data-mean]')!.textContent).toContain('stats.ratings.temperament.generous');
-    const [narrow, wide] = [...el.querySelectorAll<HTMLElement>('[data-histogram]')];
-    const bars = wide.querySelectorAll<HTMLElement>('[role="listitem"] > div');
+    const histogram = el.querySelector('[data-histogram]')!;
+    expect(histogram.getAttribute('role')).toBe('img');
+    expect(histogram.getAttribute('aria-label')).toContain('stats.ratings.histogramAria');
+    const bars = histogram.querySelectorAll<HTMLElement>('[data-histogram-bar]');
     expect(bars).toHaveLength(21);
     expect(bars[16].style.height).toBe('100%');
     expect(bars[0].style.height).toBe('0%');
-    const [narrowAxis, wideAxis] = [...el.querySelectorAll<HTMLElement>('[data-histogram-axis]')];
-    expect(wideAxis.querySelectorAll('span')).toHaveLength(21);
-    // Phones: whole points, 0..10, every column labelled; 8 and 8.5 merge into the "8" column.
-    const narrowBars = narrow.querySelectorAll<HTMLElement>('[role="listitem"] > div');
-    expect(narrowBars).toHaveLength(11);
-    expect(narrowBars[8].style.height).toBe('100%');
-    expect([...narrowAxis.querySelectorAll('span')].map((s) => s.textContent!.trim())).toEqual(
-      ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10'],
-    );
+    const labels = [...el.querySelectorAll('[data-histogram-axis] > span')].map((s) => s.textContent!.trim());
+    expect(labels).toHaveLength(21);
+    expect(labels.filter(Boolean)).toEqual(['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10']);
+    expect(labels[1]).toBe('');
+  });
+
+  it('sums the ratings up beside the histogram: mean with its read, median, deviation with its read and count', () => {
+    const el = setup(ratings());
+    const card = el.querySelector('[data-ratings-card]')!;
+    expect(card.querySelector('[data-histogram]')).not.toBeNull();
+    const mean = card.querySelector('[data-mean]')!;
+    expect(mean.textContent).toContain('8,1');
+    expect(mean.textContent).toContain('stats.ratings.temperament.generous');
+    expect(mean.querySelector('app-stats-figure')!.innerHTML).toContain('text-gold');
+    expect(card.querySelector('[data-median]')!.textContent).toContain('8');
+    expect(card.querySelector('[data-deviation]')!.textContent).toContain('stats.ratings.spread.tight');
+    expect(card.querySelector('[data-rated]')!.textContent).toContain('6');
   });
 
   it('links genres and platforms to the library', () => {
@@ -73,11 +82,25 @@ describe('Stats ratings block', () => {
     expect(el.querySelector('[data-platforms] a')!.getAttribute('href')).toBe('/games?platform=1&year=2025&sort=rating');
   });
 
-  it('leaves the lists per genre and platform to the rankings when it is all time', () => {
+  it('ranks genres and platforms by rating, with a link to the full rankings in the same period', () => {
+    const el = setup(ratings());
+    expect(el.querySelector('[data-genres] [data-rank-first]')).not.toBeNull();
+    expect(el.querySelector('[data-platforms] [data-rank-first]')).not.toBeNull();
+    expect(el.querySelector('[data-genres-all]')!.getAttribute('href')).toBe('/stats/genres?year=2025');
+    expect(el.querySelector('[data-platforms-all]')!.getAttribute('href')).toBe('/stats/platforms?year=2025');
+  });
+
+  it('shows the lists per genre and platform for all time too', () => {
     const el = setup(ratings(), null);
-    expect(el.querySelector('[data-histogram]')).not.toBeNull();
-    expect(el.querySelector('[data-genres]')).toBeNull();
-    expect(el.querySelector('[data-platforms]')).toBeNull();
+    expect(el.querySelector('[data-genres]')).not.toBeNull();
+    expect(el.querySelector('[data-platforms]')).not.toBeNull();
+    expect(el.querySelector('[data-genres-all]')!.getAttribute('href')).toBe('/stats/genres');
+  });
+
+  it('keeps the short rankings to five rows', () => {
+    const byPlatform = Array.from({ length: 8 }, (_, i) => ({ platformId: i + 1, name: `P${i}`, color: null, ratedCount: 2, averageRating: 9 - i / 2 }));
+    const el = setup(ratings({ byPlatform }));
+    expect(el.querySelectorAll('[data-platforms] [data-bar-row]')).toHaveLength(5);
   });
 
   it('hides genres with too few ratings', () => {
@@ -90,14 +113,5 @@ describe('Stats ratings block', () => {
     const el = setup(ratings({ ratedCount: 0, mean: null, median: null, standardDeviation: null, byGenre: [], byPlatform: [] }));
     expect(el.querySelector('[data-ratings-empty]')).not.toBeNull();
     expect(el.querySelector('[data-histogram]')).toBeNull();
-  });
-
-  it('draws the histogram as the gold hero and ranks genres and platforms', () => {
-    const el = setup(ratings());
-    const hero = el.querySelector('[data-ratings-hero]')!;
-    expect(hero.classList).toContain('gold-border');
-    expect(hero.querySelector('[data-histogram]')).not.toBeNull();
-    expect(el.querySelector('[data-genres] [data-rank-first]')).not.toBeNull();
-    expect(el.querySelector('[data-platforms] [data-rank-first]')).not.toBeNull();
   });
 });

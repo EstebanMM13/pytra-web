@@ -1,132 +1,166 @@
 @let s = state();
 @if (s.data; as c) {
   @let t = c.timeToFinish;
-  <!-- Hero: how many finished runs were completed rather than dropped, with the counts beside. -->
-  <app-stats-hero
-    class="flex items-center gap-x-4 gap-y-4 p-[18px] max-sm:flex-wrap sm:gap-x-5 md:gap-x-8 md:p-[22px]"
-    role="region"
-    [watermark]="icons.habits"
-    [attr.aria-label]="'stats.habits.statsLabel' | translate"
-    data-habits-hero
-  >
-    <app-stats-donut class="size-30 sm:size-32 md:size-36" [slices]="finishSlices()">
-      <span class="font-mono text-stat leading-none font-bold tracking-[-0.03em] md:text-3xl" data-finish-rate>{{ finishPercent() ?? '—' }}</span>
-      <span class="mt-1 text-caption leading-tight text-text-3 md:text-xs">{{ 'stats.habits.finishRate' | translate }}</span>
-    </app-stats-donut>
-    <!-- Labels and counts stay together at a reading width. On phones the rows without a ring colour (one has
-         a long label and figure) go below, across the card. -->
-    <div class="contents sm:flex sm:w-full sm:max-w-80 sm:min-w-0 sm:flex-col sm:gap-2.5">
-      @for (rows of countGroups(); track $index) {
-        <dl
-          class="flex min-w-0 flex-col gap-2.5"
-          [class]="$first ? 'max-sm:flex-1' : 'max-sm:basis-full max-sm:border-t max-sm:border-divider max-sm:pt-4'"
-        >
-          @for (row of rows; track row.key) {
-            <div class="flex items-center justify-between gap-2 sm:gap-3" [attr.data-habit-count]="row.key">
-              <dt class="flex min-w-0 items-center gap-2 text-label text-text-2 md:text-sm">
-                @if (row.color) {
-                  <span class="mx-px size-2.5 shrink-0 rounded-full" [style.background-color]="row.color" aria-hidden="true"></span>
-                } @else {
-                  <svg [lucideIcon]="row.icon!" [size]="12" class="shrink-0" [class]="row.iconClass" aria-hidden="true"></svg>
-                }
-                <span class="min-w-0 wrap-break-word">{{ row.label | translate }}</span>
-              </dt>
-              <dd class="shrink-0 font-mono text-lg leading-none font-bold md:text-xl">{{ row.value }}</dd>
-            </div>
+  @let o = outcome()!;
+  <!-- How runs end: one stacked bar with its legend; replays and the mean hours before leaving a game beside it. -->
+  <section [class]="card" class="flex flex-col gap-5 md:flex-row md:items-stretch md:gap-6" data-habits-outcome>
+    <div class="flex min-w-0 flex-1 flex-col gap-4">
+      <h3 [class]="cardTitle">{{ 'stats.habits.outcome' | translate }}</h3>
+      <div class="flex h-4 w-full overflow-hidden rounded-full bg-chart" role="img" [attr.aria-label]="o.aria" data-outcome-bar>
+        @for (part of o.parts; track part.key) {
+          @if (part.count > 0) {
+            <span class="bar-fill block h-full" [style.width.%]="part.share * 100" [style.background-color]="part.color" data-outcome-segment></span>
           }
-        </dl>
-      }
-    </div>
-  </app-stats-hero>
-
-  @if (t.fastest || t.slowest) {
-    <div class="grid grid-cols-1 gap-2 sm:auto-cols-[minmax(0,1fr)] sm:grid-flow-col sm:grid-cols-none md:gap-6">
-      @for (entry of [{ key: 'fastest', label: 'stats.habits.fastest', run: t.fastest }, { key: 'slowest', label: 'stats.habits.slowest', run: t.slowest }]; track entry.key) {
-        @if (entry.run; as run) {
-          <a
-            [routerLink]="['/games', run.gameId, 'experiences', run.experienceId]"
-            class="hover-lift relative isolate flex min-w-0 items-center gap-3 overflow-hidden rounded-[14px] border border-card-border card-glass p-3 md:p-4"
-            [attr.data-run-extreme]="entry.key"
-          >
-            <!-- The run row look: the cover crisp at the start, softly blurred behind (when the library has it). -->
-            @if (backdropOf(run.gameId); as cover) {
-              <span class="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
-                <img
-                  [src]="cover"
-                  alt=""
-                  loading="lazy"
-                  decoding="async"
-                  referrerpolicy="no-referrer"
-                  class="size-full scale-110 object-cover opacity-40 blur-2xl saturate-150 light:opacity-55 light:brightness-125"
-                  (error)="hideBroken($event)"
-                />
-                <span class="absolute inset-0 bg-linear-to-r from-bg/40 via-bg/65 to-bg/85 light:from-bg/30 light:via-bg/50 light:to-bg/75"></span>
-              </span>
-            }
-            <app-game-cover decorative size="sm" class="shadow-md shadow-black/20" [url]="coverOf(run.gameId)" [name]="run.gameName" />
-            <span class="flex min-w-0 flex-1 flex-col gap-0.5">
-              <span class="text-xs text-text-3">{{ entry.label | translate }}</span>
-              <span class="text-body font-semibold wrap-break-word text-text" [attr.title]="run.gameName">{{ run.gameName }}</span>
-              <span class="text-xs text-muted wrap-break-word">{{ run.runLabel }}</span>
-            </span>
-            <!-- The dashboard's days pill (hours for a run of a single day). -->
-            <app-stats-pill data-run-days>{{ runDuration(run) }}</app-stats-pill>
-          </a>
         }
-      }
-    </div>
-  }
-
-  <!-- Cards of a row share its height: three from xl, two over a full-width one from lg. -->
-  <div class="grid grid-cols-1 gap-4 md:gap-6 lg:grid-cols-2 xl:grid-cols-3">
-    <section class="flex flex-col rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
-      <app-section-header class="mb-3" [label]="'stats.habits.timeToFinish' | translate" />
-      @if (t.sampleSize > 0) {
-        @if (t.medianDays !== null) {
-          <p class="mb-3 flex flex-wrap items-baseline gap-x-2 gap-y-0.5" data-median>
-            <span class="font-mono text-2xl font-bold tracking-[-0.03em] text-brand-light">{{
-              'stats.days' | translatePlural: roundDays(t.medianDays)
-            }}</span>
-            <span class="text-xs text-muted">
-              {{ 'stats.habits.median' | translate }}
-              @if (t.averageDays !== null) {
-                · {{ 'stats.habits.averageHint' | translate: { days: ('stats.days' | translatePlural: roundDays(t.averageDays)) } }}
-              }
+      </div>
+      <ul class="flex flex-wrap gap-x-6 gap-y-3">
+        @for (part of o.parts; track part.key) {
+          <li class="flex flex-col gap-1" [attr.data-outcome]="part.key">
+            <span class="flex items-center gap-2 text-sm text-text-2">
+              <span class="size-2.5 shrink-0 rounded-full" [style.background-color]="part.color" aria-hidden="true"></span>
+              {{ part.label | translate }}
             </span>
+            <span class="flex items-baseline gap-2">
+              <app-stats-figure [text]="'' + part.count" size="md" />
+              <app-stats-figure [text]="part.percent" size="sm" />
+            </span>
+          </li>
+        }
+      </ul>
+      <p class="text-xs text-muted" data-closed-runs>{{ 'stats.habits.closedRuns' | translatePlural: o.total }}</p>
+    </div>
+    <dl class="flex shrink-0 gap-6 border-t border-divider pt-5 md:w-56 md:flex-col md:justify-center md:gap-5 md:border-t-0 md:border-l md:pt-0 md:pl-6">
+      @for (row of sideCounts(); track row.key) {
+        <div class="flex min-w-0 flex-col gap-1.5" [attr.data-habit-count]="row.key">
+          <dt class="text-xs text-muted">{{ row.label | translate }}</dt>
+          <dd><app-stats-figure [text]="row.value" size="md" /></dd>
+        </div>
+      }
+    </dl>
+  </section>
+
+  <div class="grid grid-cols-1 gap-4 md:gap-6 lg:grid-cols-2">
+    <section [class]="card" class="flex min-w-0 flex-col gap-4">
+      <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <h3 [class]="cardTitle">{{ 'stats.habits.timeToFinish' | translate }}</h3>
+        @if (t.sampleSize > 0 && t.medianDays !== null) {
+          <p class="flex flex-wrap items-baseline gap-x-1.5 text-xs text-muted" data-median>
+            {{ 'stats.habits.medianShort' | translate }}
+            <app-stats-figure [text]="'stats.days' | translatePlural: roundDays(t.medianDays)" size="sm" tone="brand" />
+            @if (t.averageDays !== null) {
+              <span aria-hidden="true">·</span>
+              {{ 'stats.habits.averageShort' | translate }}
+              <app-stats-figure [text]="'' + roundDays(t.averageDays)" size="sm" />
+            }
           </p>
         }
-        <app-stats-column-chart class="flex-1" [columns]="dayColumns()" data-day-buckets />
-        <p class="mt-2 text-xs text-faint">{{ 'stats.habits.sample' | translatePlural: t.sampleSize }}</p>
+      </div>
+      @if (t.sampleSize > 0) {
+        <!-- Columns with their count on top and their range below; the one holding the median in full brand. -->
+        <div class="flex min-h-[172px] flex-1 justify-center gap-1.5" role="list" [attr.aria-label]="'stats.habits.timeToFinish' | translate" data-day-buckets>
+          @for (column of dayColumns(); track column.key) {
+            <div class="flex max-w-20 min-w-0 flex-1" role="listitem" data-column [attr.data-column-median]="column.median ? '' : null">
+              @if (column.link) {
+                <a
+                  [routerLink]="column.link"
+                  [queryParams]="column.queryParams"
+                  class="flex min-w-0 flex-1 flex-col rounded-lg hover:bg-hover"
+                  [attr.aria-label]="column.title"
+                  [attr.title]="column.title"
+                >
+                  <ng-container *ngTemplateOutlet="bucket; context: { $implicit: column }" />
+                </a>
+              } @else {
+                <div class="flex min-w-0 flex-1 flex-col" role="img" [attr.aria-label]="column.title" [attr.title]="column.title">
+                  <ng-container *ngTemplateOutlet="bucket; context: { $implicit: column }" />
+                </div>
+              }
+            </div>
+          }
+        </div>
+        <ng-template #bucket let-column>
+          <span class="relative block flex-1 border-b border-border" aria-hidden="true">
+            <span class="absolute inset-x-1 top-5 bottom-0 block">
+              <span class="bar-grow absolute inset-x-0 bottom-0 rounded-t-md" [style.height.%]="column.height" [style.background-color]="column.color"></span>
+              <span
+                class="absolute inset-x-0 text-center font-mono text-xs leading-4 tabular-nums"
+                [class]="column.median ? 'font-semibold text-text' : 'text-text-2'"
+                [style.bottom]="'calc(' + column.height + '% + 2px)'"
+                data-column-count
+                >{{ column.count }}</span
+              >
+            </span>
+          </span>
+          <span
+            class="block py-1.5 text-center font-mono text-xs leading-tight tracking-tighter"
+            [class]="column.median ? 'font-semibold text-text' : 'text-muted'"
+            aria-hidden="true"
+            >{{ column.label }}</span
+          >
+        </ng-template>
+        <p class="text-xs text-muted">{{ 'stats.habits.sample' | translatePlural: t.sampleSize }}</p>
       } @else {
         <p class="py-6 text-center text-sm text-muted">{{ 'stats.habits.noTimes' | translate }}</p>
       }
     </section>
 
-    <section class="flex flex-col rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
-      <app-section-header class="mb-3" [label]="'stats.habits.hoursVsRating' | translate" />
-      <app-stats-bar-list fill [bars]="hoursRows()" tone="gold" data-hours-buckets />
+    <section [class]="card" class="flex min-w-0 flex-col gap-2">
+      <h3 [class]="cardTitle">{{ 'stats.habits.records' | translate }}</h3>
+      @if (extremes().length) {
+        <div class="divide-y divide-divider">
+          @for (entry of extremes(); track entry.key) {
+            <app-stats-list-row
+              [attr.data-run-extreme]="entry.key"
+              [label]="entry.label | translate"
+              [value]="entry.run.gameName"
+              [detail]="entry.run.runLabel"
+              [cover]="coverOf(entry.run)"
+              [figure]="runDuration(entry.run)"
+              tone="brand"
+              [link]="['/games', entry.run.gameId, 'experiences', entry.run.experienceId]"
+              [key]="entry.key"
+            />
+          }
+        </div>
+      } @else {
+        <p class="py-6 text-center text-sm text-muted">{{ 'stats.habits.noTimes' | translate }}</p>
+      }
     </section>
+  </div>
 
-    <section class="flex flex-col rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px] lg:col-span-2 xl:col-span-1">
-      <app-section-header class="mb-3" [label]="'stats.habits.abandonment' | translate" />
+  <div class="grid grid-cols-1 gap-4 md:gap-6 lg:grid-cols-2">
+    <section [class]="card" class="flex min-w-0 flex-col gap-2">
+      <h3 [class]="cardTitle">{{ 'stats.habits.abandonment' | translate }}</h3>
       @if (abandonmentRows().length) {
         <app-stats-bar-list fill [bars]="abandonmentRows()" [limit]="preview" tone="danger" data-abandonment />
       } @else {
         <p class="py-6 text-center text-sm text-muted">{{ 'stats.habits.noAbandonment' | translate }}</p>
       }
       @if (abandonment().hidden > 0) {
-        <p class="mt-3 text-xs text-faint" data-hidden-genres>
+        <p class="mt-1 text-xs text-muted" data-hidden-genres>
           {{ 'stats.habits.hiddenGenres' | translatePlural: abandonment().hidden : { min: minSample } }}
         </p>
+      }
+    </section>
+
+    <section [class]="card" class="flex min-w-0 flex-col gap-2">
+      <h3 [class]="cardTitle">{{ 'stats.habits.hoursVsRating' | translate }}</h3>
+      <app-stats-bar-list fill [bars]="hoursRows()" tone="gold" data-hours-buckets />
+      @if (trendKey(); as key) {
+        <p class="mt-1 border-t border-divider pt-3 text-sm text-text-2" data-hours-trend>{{ key | translate }}</p>
       }
     </section>
   </div>
 } @else if (s.failed) {
   <app-stats-load-error (retry)="section.retry()" />
 } @else {
-  <app-skeleton class="h-[166px] rounded-[14px] md:h-[188px]" />
+  <app-skeleton class="h-[210px] rounded-2xl md:h-[180px]" />
   <div class="grid grid-cols-1 gap-4 md:gap-6 lg:grid-cols-2">
-    <app-skeleton class="h-[300px] rounded-[14px]" />
-    <app-skeleton class="h-[300px] rounded-[14px]" />
+    <app-skeleton class="h-[300px] rounded-2xl" />
+    <app-skeleton class="h-[300px] rounded-2xl" />
+  </div>
+  <div class="grid grid-cols-1 gap-4 md:gap-6 lg:grid-cols-2">
+    <app-skeleton class="h-[300px] rounded-2xl" />
+    <app-skeleton class="h-[300px] rounded-2xl" />
   </div>
 }

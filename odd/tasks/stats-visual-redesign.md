@@ -17,11 +17,11 @@ The user's brief is quoted whole in L1; each spec is the named section of it, ve
 
 ## Tasks
 
-- [ ] T1 (S1, S2) base components: KPI tile and strip, list row, bar list restyled. Inline.
-- [ ] T2 (S3) tabs, shared header, period selector in the URL. Inline.
-- [ ] T3 (S4) summary. Inline.
-- [ ] T4 (S5) rankings: control bar, table. Inline.
-- [ ] T5 (S6) my style. Inline.
+- [x] T1 (S1, S2) base components: KPI tile and strip, list row, bar list restyled. Inline. 5ff613e
+- [x] T2 (S3) tabs, shared header, period selector in the URL. Inline. 786f3e0
+- [x] T3 (S4) summary. Inline. 3f9bd03
+- [ ] T4 (S5) rankings: control bar, table. Delegated (writer trigger a: parallel with T5, disjoint surfaces; parent owns i18n).
+- [ ] T5 (S6) my style. Delegated (writer trigger a: parallel with T4).
 - [ ] T6 (S7) i18n, removal of orphans, tests, lint, build, visual check. Inline.
 
 ## Log
@@ -30,3 +30,4 @@ The user's brief is quoted whole in L1; each spec is the named section of it, ve
 - L2: API check (`StatsController`): `year` is accepted only by /activity, /by-platform, /completion, /ratings (plus /years/{year}). Not by summary, by-year, by-saga, by-genre, by-developer, by-publisher, by-release-era, game-rankings, top-rated, most-played.
 - L3 (2026-12-10), user on hiding vs partial selector on Resumen: "lo que tu mejor veas" → hidden (all time).
 - L4: app-stat-card / app-stat-strip are used outside stats (dashboard, years, sagas, game detail, sync): kept.
+- L5: baseline 141 files / 1419 tests. After T1–T2: 143 / 1432 pass, build ok. No lint configured; prettier is not the repo's format (not run).
