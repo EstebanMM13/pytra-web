@@ -77,10 +77,14 @@ describe('Stats platforms page', () => {
     expect(el.querySelectorAll('[data-platform-legend] li')).toHaveLength(2);
   });
 
-  it('is always all time: an old link with a year shows every year too', () => {
-    const { el, getByPlatform } = setup({ year: '2026' });
-    expect(getByPlatform).toHaveBeenLastCalledWith(null);
-    expect(el.querySelector('[data-platform-years-card]')).not.toBeNull();
+  it('loads the period in the URL, all time without one', () => {
+    expect(setup({ year: '2026' }).getByPlatform).toHaveBeenLastCalledWith(2026);
+    TestBed.resetTestingModule();
+    expect(setup().getByPlatform).toHaveBeenLastCalledWith(null);
+  });
+
+  it('shows the period selector', () => {
+    expect(setup().el.querySelector('[data-stats-period]')).not.toBeNull();
   });
 
   it('links each platform to the library filtered by it, by hours or by rating', () => {

@@ -3,6 +3,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { Navbar } from '../../shared/navbar/navbar';
 import { StatsHabits } from './stats-habits';
 import { StatsPageHeader } from './stats-page-header';
+import { statsPeriod } from './stats-period';
 import { StatsRatings } from './stats-ratings';
 import { StatsTabs } from './stats-tabs';
 
@@ -16,17 +17,14 @@ import { StatsTabs } from './stats-tabs';
 
     <main class="mx-auto flex max-w-7xl flex-col gap-4 px-5 pt-3 pb-8 md:gap-6 md:px-6 md:pt-10 md:pb-12 lg:px-10">
       <app-stats-tabs active="style" />
-      <app-stats-page-header
-        [title]="'stats.style.heading.lead' | translate"
-        [highlight]="'stats.style.heading.key' | translate"
-        [eyebrow]="'stats.allTime' | translate"
-        [subtitle]="'stats.style.subtitle' | translate"
-      />
+      <app-stats-page-header period />
       <h2 class="font-display text-title font-bold tracking-[-0.02em]">{{ 'stats.style.habits' | translate }}</h2>
-      <app-stats-habits />
+      <app-stats-habits [year]="year()" />
       <h2 class="mt-4 font-display text-title font-bold tracking-[-0.02em]">{{ 'stats.style.ratings' | translate }}</h2>
-      <app-stats-ratings />
+      <app-stats-ratings [year]="year()" />
     </main>
   `,
 })
-export class StatsStyle {}
+export class StatsStyle {
+  protected readonly year = statsPeriod();
+}

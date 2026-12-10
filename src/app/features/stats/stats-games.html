@@ -4,12 +4,7 @@
   class="mx-auto flex max-w-7xl flex-col gap-4 px-5 pt-3 pb-8 md:gap-6 md:px-6 md:pt-10 md:pb-12 lg:px-10"
 >
   <app-stats-tabs active="rankings" />
-  <app-stats-page-header
-    [title]="'stats.games.heading.lead' | translate"
-    [highlight]="'stats.games.heading.key' | translate"
-    [eyebrow]="'stats.allTime' | translate"
-    [subtitle]="'stats.games.subtitle' | translate"
-  />
+  <app-stats-page-header />
   <app-stats-ranking-nav active="games">
     <app-dropdown
       stretch

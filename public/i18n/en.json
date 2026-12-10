@@ -1867,7 +1867,6 @@
     "tabs": {
       "label": "Stats sections",
       "summary": "Summary",
-      "years": "Years",
       "rankings": "Rankings",
       "style": "My style"
     },
@@ -1902,6 +1901,12 @@
       "subtitle": "What you finish, what you drop, how long you take and how you rate.",
       "habits": "How you play",
       "ratings": "How you rate"
+    },
+    "title": "Statistics",
+    "period": {
+      "label": "Period",
+      "all": "All",
+      "more": "More"
     }
   }
 }

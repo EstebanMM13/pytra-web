@@ -1867,7 +1867,6 @@
     "tabs": {
       "label": "Secciones de estadísticas",
       "summary": "Resumen",
-      "years": "Años",
       "rankings": "Rankings",
       "style": "Mi estilo"
     },
@@ -1902,6 +1901,12 @@
       "subtitle": "Qué terminas, qué abandonas, cuánto tardas y cómo puntúas.",
       "habits": "Cómo juegas",
       "ratings": "Cómo puntúas"
+    },
+    "title": "Estadísticas",
+    "period": {
+      "label": "Periodo",
+      "all": "Todo",
+      "more": "Más"
     }
   }
 }

@@ -19,6 +19,7 @@ import { StatsRankingNav } from './stats-ranking-nav';
 import { StatsTabs } from './stats-tabs';
 import { platformBars } from './stats-platform-bars';
 import { statsPlatformColors } from './stats-platform-colors';
+import { statsPeriod } from './stats-period';
 import { statsSection } from './stats-section';
 import {
   REST_SLICE_COLOR,
@@ -62,7 +63,9 @@ export class StatsPlatforms {
   protected readonly icons = ICONS;
   private readonly stats = inject(StatsService);
   private readonly format = statsFormat();
-  protected readonly section = statsSection(() => this.stats.getByPlatform(null));
+  /** The period in the URL; null for all time. */
+  protected readonly period = statsPeriod();
+  protected readonly section = statsSection((year) => this.stats.getByPlatform(year), this.period);
   protected readonly state = this.section.state;
   private readonly colorOf = statsPlatformColors();
   protected readonly preview = STATS_LIST_PREVIEW;
@@ -71,7 +74,7 @@ export class StatsPlatforms {
   protected readonly ranking = signal<RankingMode>('hours');
 
   protected readonly rows = computed<StatsBar[]>(() =>
-    platformBars(this.state().data?.platforms ?? [], { format: this.format, colorOf: this.colorOf(), mode: this.ranking(), year: null }),
+    platformBars(this.state().data?.platforms ?? [], { format: this.format, colorOf: this.colorOf(), mode: this.ranking(), year: this.period() }),
   );
 
   /** Share of hours per platform (the biggest ones, the rest grouped), null without hours. */

@@ -101,8 +101,8 @@ describe('Stats summary', () => {
 
   it('is the summary tab of the stats area', () => {
     const tabs = [...setup().querySelectorAll('[data-stats-tab]')];
-    expect(tabs.map((a) => a.getAttribute('href'))).toEqual(['/stats', '/years', '/stats/games', '/stats/style']);
-    expect(tabs.map((a) => a.getAttribute('aria-current'))).toEqual(['page', null, null, null]);
+    expect(tabs.map((a) => a.getAttribute('href'))).toEqual(['/stats', '/stats/games', '/stats/style']);
+    expect(tabs.map((a) => a.getAttribute('aria-current'))).toEqual(['page', null, null]);
   });
 
   it('shows a teaser figure per card', () => {

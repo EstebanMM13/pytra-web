@@ -30,8 +30,9 @@ import { genreProfiles, genreShareBase, inGenre } from './stats-genres.logic';
 import { STATS_HERO_RADIUS, StatsHero } from './stats-hero';
 import { StatsHubCard } from './stats-hub-card';
 import { statsLibrary } from './stats-library';
-import { STATS_BRAND, STATS_BRAND_MUTED, STATS_GOLD, STATS_TRIED } from './stats-palette';
+import { STATS_BRAND, STATS_ABANDONED, STATS_GOLD, STATS_TRIED } from './stats-palette';
 import { StatsPill } from './stats-pill';
+import { StatsPageHeader } from './stats-page-header';
 import { StatsTabs } from './stats-tabs';
 import { sagaProgress } from './stats-sagas.logic';
 import {
@@ -114,6 +115,7 @@ function teaser<T>(request: () => Observable<T>) {
     StatsHero,
     StatsHubCard,
     StatsPill,
+    StatsPageHeader,
     StatsTabs,
     RecentBarChart,
     SectionHeader,
@@ -322,7 +324,7 @@ export class StatsHub {
     if (total === 0) return [];
     return [
       { key: 'completed', share: counts.completed / total, color: STATS_BRAND },
-      { key: 'abandoned', share: counts.abandoned / total, color: STATS_BRAND_MUTED },
+      { key: 'abandoned', share: counts.abandoned / total, color: STATS_ABANDONED },
       { key: 'tried', share: counts.tried / total, color: STATS_TRIED },
     ].filter((slice) => slice.share > 0);
   });

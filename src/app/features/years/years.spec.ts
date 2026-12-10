@@ -233,9 +233,10 @@ describe('Years page', () => {
     expect(labels[platinum + 1]).toContain('3');
   });
 
-  it('sits in the years tab of the stats area', () => {
+  it('shows the stats tabs with none current (the years are not a tab)', () => {
     const el = setup(summary({}));
-    expect(el.querySelector('[data-stats-tabs] [aria-current="page"]')!.getAttribute('data-stats-tab')).toBe('years');
+    expect(el.querySelector('[data-stats-tabs]')).not.toBeNull();
+    expect(el.querySelector('[data-stats-tabs] [aria-current="page"]')).toBeNull();
   });
 
   it('opens on the best of the year, with its note, leaving the activity and the detail to their views', () => {

@@ -2,13 +2,7 @@
 
 <main class="mx-auto flex max-w-7xl flex-col gap-5 px-5 pt-3 pb-8 md:gap-6 md:px-6 md:pt-10 md:pb-12 lg:px-10">
   <app-stats-tabs active="summary" />
-  <header class="min-w-0">
-    <!-- Title with its key word in the brand gradient, as the dashboard greeting and the year page. -->
-    <h1 class="font-display text-h1 leading-tight font-bold tracking-[-0.035em] md:text-display">
-      {{ 'stats.heading.lead' | translate }} <span class="text-figure text-brand-light">{{ 'stats.heading.key' | translate }}</span>
-    </h1>
-    <p class="mt-1 text-sm text-text-3">{{ 'stats.subtitle' | translate }}</p>
-  </header>
+  <app-stats-page-header />
 
   <!-- Hero: all-time hours over the dashboard's glow and mark, the cards' number ones' covers beside. -->
   @let h = hero();

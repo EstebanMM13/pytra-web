@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Dropdown, DropdownOption } from '../../shared/ui/dropdown';
+import { periodParams, statsPeriod } from './stats-period';
 
 /** What the rankings tab ranks; each one is a page of its own (`/stats/<key>`). */
 export const RANKING_KINDS = ['games', 'sagas', 'genres', 'platforms', 'studios', 'eras'] as const;
@@ -39,6 +40,7 @@ const KIND_OPTIONS: readonly DropdownOption<RankingKind>[] = RANKING_KINDS.map((
       @for (kind of kinds; track kind) {
         <a
           [routerLink]="'/stats/' + kind"
+          [queryParams]="params()"
           replaceUrl
           class="flex min-h-10 min-w-0 items-center justify-center rounded-full border px-3 text-center text-label leading-tight font-medium"
           [class]="
@@ -56,8 +58,13 @@ export class StatsRankingNav {
   protected readonly kinds = RANKING_KINDS;
   protected readonly options = KIND_OPTIONS;
   readonly active = input.required<RankingKind>();
+  private readonly period = statsPeriod();
+  protected readonly params = computed(() => periodParams(this.period()));
 
   protected open(kind: RankingKind): void {
-    if (kind !== this.active()) void this.router.navigate(['/stats', kind], { replaceUrl: true });
+    if (kind !== this.active()) {
+      const queryParams = this.params();
+      void this.router.navigate(['/stats', kind], queryParams ? { queryParams, replaceUrl: true } : { replaceUrl: true });
+    }
   }
 }
