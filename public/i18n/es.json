@@ -751,6 +751,16 @@
     "hoursWithoutMonth": "{{hours}} sin mes asignado (partidas sin fechas dentro del año).",
     "onlineHours": "Incluye {{hours}} online registradas en el diario.",
     "onlineTag": "Online",
+    "online": {
+      "title": "Online en {{year}}",
+      "runs": "Partidas",
+      "hours": "Horas online",
+      "share": "de tus horas del año",
+      "games": "juegos online",
+      "games_one": "juego online",
+      "days": "{{count}} días jugando",
+      "days_one": "{{count}} día jugando"
+    },
     "runsOfYear": "Partidas del año",
     "playedIn": "Jugados en {{year}}",
     "order": {

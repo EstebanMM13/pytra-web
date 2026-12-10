@@ -84,9 +84,34 @@
             />
           }
         </div>
-        <h1 class="font-display text-display leading-none font-bold tracking-[-0.045em] md:text-[64px]">
-          {{ 'years.yearLabel' | translate }} <span class="text-figure text-brand-light">{{ y }}</span>
-        </h1>
+        <div class="flex flex-col gap-3 md:gap-4">
+          <h1 class="font-display text-display leading-none font-bold tracking-[-0.045em] md:text-[64px]">
+            {{ 'years.yearLabel' | translate }} <span class="text-figure text-brand-light">{{ y }}</span>
+          </h1>
+          <!-- Where the year's hours went: runs and online play -->
+          @if (online(); as o) {
+            <div class="flex w-full max-w-xs flex-col gap-1.5" data-year-split>
+              <div class="flex h-1.5 gap-0.5 overflow-hidden rounded-full" aria-hidden="true">
+                @if (o.runHours > 0) {
+                  <span class="played-bar h-full rounded-full" [style.width.%]="(1 - o.share) * 100"></span>
+                }
+                <span class="online-bar h-full rounded-full" [style.width.%]="o.share * 100"></span>
+              </div>
+              <p class="flex flex-wrap gap-x-4 gap-y-1 text-caption text-text-3">
+                @if (o.runHours > 0) {
+                  <span class="flex items-center gap-1.5">
+                    <span class="played-bar size-2 rounded-full" aria-hidden="true"></span>
+                    {{ 'years.online.runs' | translate }} <span class="font-mono text-text-2">{{ o.runHours | hours }}</span>
+                  </span>
+                }
+                <span class="flex items-center gap-1.5">
+                  <span class="online-bar size-2 rounded-full" aria-hidden="true"></span>
+                  {{ 'years.onlineTag' | translate }} <span class="font-mono text-text-2">{{ o.hours | hours }}</span>
+                </span>
+              </p>
+            </div>
+          }
+        </div>
         @if (highlight(); as h) {
           <p class="text-sm text-text-3 md:pb-1.5">{{ 'years.highlight.' + h.key | translatePlural: h.params?.['count'] : h.params }}</p>
         }
@@ -270,7 +295,10 @@
                         <span class="flex min-w-0 items-baseline gap-2">
                           <span class="min-w-0 wrap-break-word text-text-2" [title]="g.gameName">{{ g.gameName }}</span>
                           @if (g.online) {
-                            <span class="shrink-0 text-caption text-faint">{{ 'years.onlineTag' | translate }}</span>
+                            <span class="online-pill shrink-0" data-online-tag>
+                              <svg [lucideIcon]="icons.globe" [size]="11" aria-hidden="true"></svg>
+                              {{ 'years.onlineTag' | translate }}
+                            </span>
                           }
                         </span>
                         <span class="shrink-0 font-mono">{{ g.totalHours | hours }}</span>
@@ -285,6 +313,55 @@
                 }
               </section>
             </div>
+
+            <!-- Online play of the year: its figures and every online game, most hours first -->
+            @if (online(); as o) {
+              <section
+                class="online-card relative isolate flex flex-col gap-4 overflow-hidden rounded-[14px] border border-card-border card-glass p-[18px] md:gap-5 md:p-[22px]"
+                data-year-online
+              >
+                <span class="online-glow" aria-hidden="true"></span>
+                <h2 class="online-title flex items-center gap-2 text-caption font-semibold tracking-[0.08em] uppercase md:text-label">
+                  <svg [lucideIcon]="icons.globe" [size]="15" aria-hidden="true"></svg>
+                  {{ 'years.online.title' | translate: { year: s.year } }}
+                </h2>
+                <dl class="grid grid-cols-3 gap-2 md:max-w-2xl md:gap-3">
+                  <div class="online-figure">
+                    <dt class="text-caption text-faint md:text-xs">{{ 'years.online.hours' | translate }}</dt>
+                    <dd class="font-display text-title font-bold tracking-[-0.02em] md:text-stat">{{ o.hours | hours }}</dd>
+                  </div>
+                  <div class="online-figure">
+                    <dt class="text-caption text-faint md:text-xs">{{ 'years.online.share' | translate }}</dt>
+                    <dd class="font-display text-title font-bold tracking-[-0.02em] md:text-stat">{{ formatPercent(o.share) }}</dd>
+                  </div>
+                  <div class="online-figure">
+                    <dt class="text-caption text-faint md:text-xs">{{ 'years.online.games' | translatePlural: o.games.length }}</dt>
+                    <dd class="font-display text-title font-bold tracking-[-0.02em] md:text-stat">{{ o.games.length }}</dd>
+                  </div>
+                </dl>
+                <div class="grid grid-cols-1 gap-x-6 md:grid-cols-2">
+                  @for (g of o.games; track g.gameId) {
+                    <a
+                      [routerLink]="['/games', g.gameId]"
+                      class="hover-lift flex items-center gap-3 border-t border-divider py-2.5 text-sm hover:bg-hover"
+                      data-year-online-game
+                    >
+                      <app-game-cover decorative size="xs" [url]="g.coverImageUrl || coverOf(g.gameId)" [name]="g.gameName" />
+                      <span class="flex min-w-0 flex-1 flex-col justify-center">
+                        <span class="flex justify-between gap-3">
+                          <span class="min-w-0 wrap-break-word text-text-2" [title]="g.gameName">{{ g.gameName }}</span>
+                          <span class="shrink-0 font-mono">{{ g.hours | hours }}</span>
+                        </span>
+                        <span class="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-hover">
+                          <span class="online-bar bar-fill block h-full rounded-full" [style.width.%]="g.width"></span>
+                        </span>
+                        <span class="mt-1 text-xs text-faint">{{ 'years.online.days' | translatePlural: g.dayCount }}</span>
+                      </span>
+                    </a>
+                  }
+                </div>
+              </section>
+            }
           }
 
           <!-- Yearly note -->

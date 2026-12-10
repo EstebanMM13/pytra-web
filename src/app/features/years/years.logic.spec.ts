@@ -13,6 +13,7 @@ import {
   yearRunRole,
   ROLE_TEXT,
   yearMostPlayed,
+  yearOnline,
   yearTabs,
 } from './years.logic';
 
@@ -226,6 +227,50 @@ describe('yearMostPlayed', () => {
       { gameId: 1, gameName: 'Story', totalHours: 3, online: false },
     ]);
     expect(yearMostPlayed(null)).toEqual([]);
+  });
+});
+
+describe('yearOnline', () => {
+  const online = (gameId: number, gameName: string, hours: number, dayCount = 1) => ({
+    gameId,
+    gameName,
+    coverImageUrl: `${gameId}.jpg`,
+    hours,
+    dayCount,
+  });
+
+  it('gives the online hours, their share of the year, the run hours and the games, most hours first', () => {
+    const result = yearOnline(
+      summary({
+        totalHours: 100,
+        onlineHours: 25,
+        onlineGames: [online(1, 'Small', 5, 2), online(2, 'Arena', 20, 9)],
+      }),
+    );
+
+    expect(result).toEqual({
+      hours: 25,
+      share: 0.25,
+      runHours: 75,
+      games: [
+        { gameId: 2, gameName: 'Arena', coverImageUrl: '2.jpg', hours: 20, dayCount: 9, width: 100 },
+        { gameId: 1, gameName: 'Small', coverImageUrl: '1.jpg', hours: 5, dayCount: 2, width: 25 },
+      ],
+    });
+  });
+
+  it('sums the games when the total is missing and caps the share at the whole year', () => {
+    const result = yearOnline(summary({ totalHours: 10, onlineGames: [online(1, 'Arena', 12)] }));
+
+    expect(result?.hours).toBe(12);
+    expect(result?.share).toBe(1);
+    expect(result?.runHours).toBe(0);
+  });
+
+  it('is null without online play, on older APIs and without a summary', () => {
+    expect(yearOnline(summary({ totalHours: 40, onlineHours: 0, onlineGames: [] }))).toBeNull();
+    expect(yearOnline(summary({ totalHours: 40 }))).toBeNull();
+    expect(yearOnline(null)).toBeNull();
   });
 });
 

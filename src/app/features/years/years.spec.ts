@@ -160,6 +160,34 @@ describe('Years page', () => {
     expect(el.querySelector('[data-rank-first]')!.textContent!.trim()).toBe('1');
   });
 
+  it("gives the year's online play its own section, split from the runs in the hero", () => {
+    const el = setup(
+      summary({
+        totalHours: 50,
+        onlineHours: 20,
+        onlineGames: [
+          { gameId: 7, gameName: 'Arena', coverImageUrl: 'arena.jpg', hours: 15, dayCount: 9 },
+          { gameId: 8, gameName: 'Raid', coverImageUrl: null, hours: 5, dayCount: 2 },
+        ],
+      }),
+    );
+
+    const section = el.querySelector('[data-year-online]')!;
+    expect(section.textContent).toContain('years.online.title');
+    const rows = section.querySelectorAll('[data-year-online-game]');
+    expect([...rows].map((r) => r.textContent)).toEqual([expect.stringContaining('Arena'), expect.stringContaining('Raid')]);
+    expect(rows[0].getAttribute('href')).toBe('/games/7');
+    expect(rows[0].querySelector('img[src="arena.jpg"]')).not.toBeNull();
+    expect(section.textContent).toMatch(/40\s?%/);
+    expect(el.querySelector('[data-year-hero] [data-year-split]')).not.toBeNull();
+  });
+
+  it('leaves the online section and the hero split out of a year without online play', () => {
+    const el = setup(summary({ onlineHours: 0, onlineGames: [] }));
+    expect(el.querySelector('[data-year-online]')).toBeNull();
+    expect(el.querySelector('[data-year-split]')).toBeNull();
+  });
+
   it('shows the empty-year card when the year has nothing', () => {
     const el = setup(summary({ experienceCount: 0, totalHours: 0, completedCount: 0 }));
     expect(el.querySelector('[data-empty-year]')).not.toBeNull();

@@ -33,6 +33,7 @@ import { StatsRatings } from '../stats/stats-ratings';
 import { StatsTabs } from '../stats/stats-tabs';
 import { StatsYearPlatforms } from '../stats/stats-year-platforms';
 import { YearSelector } from './year-selector';
+import { percentFormat } from '../stats/stats.logic';
 import { toastApiError } from '../../shared/utils/api-error';
 import {
   ROLE_TEXT,
@@ -46,6 +47,7 @@ import {
   yearCoverMap,
   yearHighlight,
   yearMostPlayed,
+  yearOnline,
   sortYearRuns,
   yearRunRole,
   yearTabs,
@@ -218,6 +220,13 @@ export class Years {
   );
 
   protected readonly mostPlayed = computed(() => yearMostPlayed(this.summary()));
+  /** The year's online play (hours, share, games), null without any. */
+  protected readonly online = computed(() => yearOnline(this.summary()));
+  private readonly percent = computed(() => percentFormat(ratingLocale(this.lang())));
+  protected formatPercent(share: number): string {
+    return this.percent()(share);
+  }
+
   protected readonly mostPlayedMax = computed(() => Math.max(0, ...this.mostPlayed().map((g) => g.totalHours)));
 
   // Yearly note editor.

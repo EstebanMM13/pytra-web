@@ -751,6 +751,16 @@
     "hoursWithoutMonth": "{{hours}} without a month (runs without dates inside the year).",
     "onlineHours": "Includes {{hours}} of online play logged in the diary.",
     "onlineTag": "Online",
+    "online": {
+      "title": "Online in {{year}}",
+      "runs": "Runs",
+      "hours": "Online hours",
+      "share": "of your hours this year",
+      "games": "online games",
+      "games_one": "online game",
+      "days": "{{count}} days played",
+      "days_one": "{{count}} day played"
+    },
     "runsOfYear": "Runs of the year",
     "playedIn": "Played in {{year}}",
     "order": {

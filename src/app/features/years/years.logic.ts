@@ -1,5 +1,5 @@
 import { ExperienceStatus } from '../../core/models/experience.model';
-import { YearExperience, YearRunRole, YearStat, YearSummary } from '../../core/models/stats.model';
+import { YearExperience, YearOnlineGame, YearRunRole, YearStat, YearSummary } from '../../core/models/stats.model';
 import { MiniBar } from '../../shared/ui/mini-bar-chart';
 
 /** Pure helpers behind the yearly summary page. */
@@ -39,6 +39,37 @@ export function yearMostPlayed(
     }
   }
   return [...byGame.values()].sort((a, b) => b.totalHours - a.totalHours).slice(0, MOST_PLAYED_LIMIT);
+}
+
+/** A row of the year's online section: an online game with its bar width against the top one (0–100). */
+export interface YearOnlineRow extends YearOnlineGame {
+  width: number;
+}
+
+/** The year's online play: its hours, their share of the year's hours (0–1), the rest (runs) and the games. */
+export interface YearOnline {
+  hours: number;
+  share: number;
+  runHours: number;
+  games: YearOnlineRow[];
+}
+
+/**
+ * The year's online section, or null without online play (older APIs included). The hours are the API's
+ * `onlineHours`, or the sum of its games when absent; the share is capped at the whole year.
+ */
+export function yearOnline(summary: Pick<YearSummary, 'totalHours' | 'onlineHours' | 'onlineGames'> | null): YearOnline | null {
+  const games = [...(summary?.onlineGames ?? [])].filter((g) => g.hours > 0).sort((a, b) => b.hours - a.hours);
+  if (!summary || !games.length) return null;
+  const hours = summary.onlineHours || games.reduce((sum, g) => sum + g.hours, 0);
+  const share = summary.totalHours > 0 ? Math.min(1, hours / summary.totalHours) : 1;
+  const max = games[0].hours;
+  return {
+    hours,
+    share,
+    runHours: Math.max(0, summary.totalHours - hours),
+    games: games.map((g) => ({ ...g, width: (g.hours / max) * 100 })),
+  };
 }
 
 const MONTHS: Record<'es' | 'en', readonly string[]> = {
