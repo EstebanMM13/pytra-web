@@ -188,6 +188,15 @@ describe('Years page', () => {
     expect(el.querySelector('[data-year-split]')).toBeNull();
   });
 
+  it("links each most played genre to the library filtered by that genre and year, most hours first", () => {
+    const el = setup(
+      summary({ topGenres: [{ genreId: 3, genreName: 'RPG', gameCount: 2, experienceCount: 2, totalHours: 30 }] }),
+      'detail',
+    );
+    const link = el.querySelector('[data-year-genre]')!;
+    expect(link.getAttribute('href')).toBe('/games?genre=3&year=2025&sort=hours');
+  });
+
   it('shows the empty-year card when the year has nothing', () => {
     const el = setup(summary({ experienceCount: 0, totalHours: 0, completedCount: 0 }));
     expect(el.querySelector('[data-empty-year]')).not.toBeNull();

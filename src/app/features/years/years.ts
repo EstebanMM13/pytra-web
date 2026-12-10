@@ -33,7 +33,7 @@ import { StatsRatings } from '../stats/stats-ratings';
 import { StatsTabs } from '../stats/stats-tabs';
 import { StatsYearPlatforms } from '../stats/stats-year-platforms';
 import { YearSelector } from './year-selector';
-import { percentFormat } from '../stats/stats.logic';
+import { GAMES_LINK, gamesLinkParams, percentFormat } from '../stats/stats.logic';
 import { toastApiError } from '../../shared/utils/api-error';
 import {
   ROLE_TEXT,
@@ -225,6 +225,12 @@ export class Years {
   private readonly percent = computed(() => percentFormat(ratingLocale(this.lang())));
   protected formatPercent(share: number): string {
     return this.percent()(share);
+  }
+
+  protected readonly gamesLink = GAMES_LINK;
+  /** The library filtered by a genre played in the year, most hours first (as the genres page links it). */
+  protected genreLinkParams(genreId: number, year: number) {
+    return gamesLinkParams({ genre: genreId, year, sort: 'hours' });
   }
 
   protected readonly mostPlayedMax = computed(() => Math.max(0, ...this.mostPlayed().map((g) => g.totalHours)));
