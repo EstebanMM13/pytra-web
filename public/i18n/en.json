@@ -1651,30 +1651,12 @@
         "less": "Less",
         "more": "More"
       },
-      "activityHint": "Current streak · record: {{best}}",
-      "activityEmpty": "Log days in the diary to see your streaks",
-      "sagasFigure": "{{count}} sagas",
-      "sagasFigure_one": "{{count}} saga",
-      "platformsHint": "{{hours}} · your main platform",
-      "studiosHint": "{{hours}} · your most played studio",
-      "habits": "Habits",
-      "habitsHint": "median time to finish a run",
       "ratings": "Ratings",
-      "ratingsHint": "average of {{count}} ratings",
-      "ratingsHint_one": "average of {{count}} rating",
-      "hero": {
-        "since": "played since {{year}}",
-        "label": "Summary of your whole history"
-      },
-      "genresHint": "{{percent}} of your hours · your main genre",
       "leaders": "Your number ones",
       "style": "How you play",
       "mostPlayed": "Most played",
-      "mostPlayedHint": "{{hours}} · single player",
       "bestRated": "Best rated",
-      "bestRatedHint": "Rated {{rating}} · your best game",
       "saga": "Saga",
-      "sagaHint": "{{hours}} · your most played saga",
       "genre": "Genre",
       "platform": "Platform",
       "studio": "Studio",
@@ -1737,7 +1719,6 @@
       "openDay": "Open in the diary"
     },
     "platforms": {
-      "subtitle": "Where you play, and how much.",
       "completed": "{{count}} completed",
       "completed_one": "{{count}} completed",
       "tried": "{{count}} tried",
@@ -1748,15 +1729,10 @@
       "unassignedNote": "{{hours}} online from games without a platform.",
       "byYear": "Hours per year",
       "yearTitle": "{{year}}: {{hours}}",
-      "empty": "No hours logged in this period.",
-      "heading": {
-        "lead": "Your",
-        "key": "platforms"
-      }
+      "empty": "No hours logged in this period."
     },
     "studios": {
       "title": "Studios",
-      "subtitle": "Who makes the games you play.",
       "developers": "Developers",
       "publishers": "Publishers",
       "kindDevelopers": "Developers",
@@ -1770,11 +1746,7 @@
       "rated": "{{count}} rated",
       "rated_one": "{{count}} rated",
       "empty": "No games with a studio yet.",
-      "noRated": "No studio reaches the minimum of rated games yet.",
-      "heading": {
-        "lead": "Your",
-        "key": "studios"
-      }
+      "noRated": "No studio reaches the minimum of rated games yet."
     },
     "habits": {
       "completed": "Completed",
@@ -1842,11 +1814,6 @@
       "seeAll": "See all"
     },
     "games": {
-      "subtitle": "Full rankings of your library.",
-      "heading": {
-        "lead": "Your",
-        "key": "games"
-      },
       "mostPlayed": "Most played",
       "topRated": "Top rated",
       "noRated": "You have not rated any game yet.",
@@ -1872,31 +1839,16 @@
       "empty": "There are no games by this studio in your library.",
       "inLibrary": "See its games in your Library"
     },
-    "heading": {
-      "lead": "Your",
-      "key": "stats"
-    },
-    "allTime": "All time",
     "eras": {
       "noDecades": "No games with a release date yet.",
       "undated": "{{count}} games without a release date.",
       "undated_one": "{{count}} game without a release date.",
-      "heading": {
-        "lead": "Your",
-        "key": "eras"
-      },
-      "subtitle": "When the games you play came out.",
       "decades": "Games per release decade",
       "years": "Release years by hours",
       "noYears": "No games with a release year yet.",
       "threshold": "Only decades with at least {{count}} rated games."
     },
     "genres": {
-      "heading": {
-        "lead": "Your",
-        "key": "genres"
-      },
-      "subtitle": "What kind of games you play.",
       "empty": "No games with a genre yet.",
       "abandonedShare": "{{percent}} abandoned",
       "ofTheYear": "Genre of each year",
@@ -1954,21 +1906,11 @@
       "mostPlayedOnline": "Most played online"
     },
     "sagas": {
-      "heading": {
-        "lead": "Your",
-        "key": "sagas"
-      },
-      "subtitle": "The series you keep coming back to.",
       "played": "{{played}} of {{total}} games played",
       "manage": "Manage sagas",
       "empty": "No sagas with data yet."
     },
     "style": {
-      "heading": {
-        "lead": "Your",
-        "key": "style"
-      },
-      "subtitle": "What you finish, what you drop, how long you take and how you rate.",
       "habits": "How you play",
       "ratings": "How you rate",
       "profile": {

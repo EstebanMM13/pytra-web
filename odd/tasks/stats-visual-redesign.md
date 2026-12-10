@@ -20,9 +20,9 @@ The user's brief is quoted whole in L1; each spec is the named section of it, ve
 - [x] T1 (S1, S2) base components: KPI tile and strip, list row, bar list restyled. Inline. 5ff613e
 - [x] T2 (S3) tabs, shared header, period selector in the URL. Inline. 786f3e0
 - [x] T3 (S4) summary. Inline. 3f9bd03
-- [ ] T4 (S5) rankings: control bar, table. Delegated (writer trigger a: parallel with T5, disjoint surfaces; parent owns i18n).
-- [ ] T5 (S6) my style. Delegated (writer trigger a: parallel with T4).
-- [ ] T6 (S7) i18n, removal of orphans, tests, lint, build, visual check. Inline.
+- [x] T4 (S5) rankings: control bar, table. Delegated (writer trigger a: parallel with T5, disjoint surfaces; parent owns i18n). 39aa5a4
+- [x] T5 (S6) my style. Delegated (writer trigger a: parallel with T4). 15b7ca0
+- [x] T6 (S7) i18n, removal of orphans, tests, lint, build, visual check. Inline. (this commit)
 
 ## Log
 
@@ -31,3 +31,6 @@ The user's brief is quoted whole in L1; each spec is the named section of it, ve
 - L3 (2026-12-10), user on hiding vs partial selector on Resumen: "lo que tu mejor veas" → hidden (all time).
 - L4: app-stat-card / app-stat-strip are used outside stats (dashboard, years, sagas, game detail, sync): kept.
 - L5: baseline 141 files / 1419 tests. After T1–T2: 143 / 1432 pass, build ok. No lint configured; prettier is not the repo's format (not run).
+- L6: seam check after T4+T5: 147 files / 1462 tests, build ok. Key clash fixed: stats.rankings.games is the chip label, so the online ranking label is stats.rankings.mostPlayedOnline.
+- L7: T6 removed stats-hub-card, stats-spotlight, stats-hero-games, stats-eyebrow, stats-pill, stats-donut, stats-column-chart and the helpers shareSlices, donutArcs, recentDays, leaderCovers; kept stats-callout + stats-cover-stack (library sagas page), stats-hero (years activity view), app-stat-card/strip (outside stats). 147 files / 1453 tests, build ok (two budget warnings, initial bundle 443.8 kB, smaller than before). Visual check: 9 routes x 360/390/768/1280 x dark/light, no overflow or ellipsis. No lint configured.
+- L8: Data the API does not give: year filter only on /by-platform, /completion, /ratings, /activity; FinishedRun has no platform; rankings have no URL param for rating order ("Ver todos" opens the ranking by hours).

@@ -3,7 +3,6 @@ import {
   NEUTRAL_PLATFORM_COLOR,
   REST_SLICE_COLOR,
   abandonmentRanking,
-  leaderCovers,
   activeDayShare,
   buildHeatmap,
   byDeveloper,
@@ -14,7 +13,6 @@ import {
   developerCovers,
   columnHeights,
   decadeParams,
-  donutArcs,
   finishRate,
   gamesLinkParams,
   percentFormat,
@@ -26,9 +24,7 @@ import {
   shadeLightnesses,
   ratingSpread,
   ratingTemperament,
-  recentDays,
   sagaTeaser,
-  shareSlices,
   shares,
   splitBySample,
   stackLegend,
@@ -304,59 +300,6 @@ describe('gamesLinkParams', () => {
   });
 });
 
-describe('shareSlices', () => {
-  const item = (key: number, value: number) => ({ key, name: `P${key}`, value, color: `#00000${key}` });
-  const other = { name: 'Other', color: 'grey' };
-
-  it('keeps the biggest items, most first, and sums the rest into one slice', () => {
-    const slices = shareSlices([item(1, 10), item(2, 50), item(3, 25), item(4, 15), item(5, 0)], 2, other);
-    expect(slices.map((s) => s.key)).toEqual([2, 3, 'other']);
-    expect(slices.map((s) => s.share)).toEqual([0.5, 0.25, 0.25]);
-    expect(slices[2]).toMatchObject({ name: 'Other', value: 25, color: 'grey' });
-  });
-
-  it('does not fold a single leftover item into "other"', () => {
-    expect(shareSlices([item(1, 3), item(2, 2), item(3, 1)], 2, other).map((s) => s.key)).toEqual([1, 2, 3]);
-  });
-
-  it('is empty without positive values', () => {
-    expect(shareSlices([item(1, 0)], 3, other)).toEqual([]);
-  });
-});
-
-describe('donutArcs', () => {
-  it('lays the shares end to end from the top, each shortened by the gap', () => {
-    const arcs = donutArcs(
-      [
-        { key: 'a', color: 'red', share: 0.75 },
-        { key: 'b', color: 'blue', share: 0.25 },
-      ],
-      0.02,
-    );
-    expect(arcs).toHaveLength(2);
-    expect(arcs[0]).toMatchObject({ key: 'a', start: 0.01 });
-    expect(arcs[0].length).toBeCloseTo(0.73);
-    expect(arcs[1].start).toBeCloseTo(0.76);
-    expect(arcs[1].length).toBeCloseTo(0.23);
-  });
-
-  it('draws a lone slice as the whole circle, with no gap', () => {
-    expect(donutArcs([{ key: 'a', color: 'red', share: 1 }], 0.02)).toEqual([{ key: 'a', color: 'red', start: 0, length: 1 }]);
-  });
-
-  it('drops empty slices and slices thinner than the gap', () => {
-    const arcs = donutArcs(
-      [
-        { key: 'a', color: 'red', share: 0.99 },
-        { key: 'b', color: 'blue', share: 0 },
-        { key: 'c', color: 'green', share: 0.01 },
-      ],
-      0.02,
-    );
-    expect(arcs.map((a) => a.key)).toEqual(['a']);
-  });
-});
-
 describe('finishRate', () => {
   it('is the completed share of the finished and abandoned runs', () => {
     expect(finishRate(12, 3)).toBe(0.8);
@@ -388,43 +331,12 @@ describe('trimEmptyEnds', () => {
   });
 });
 
-describe('recentDays', () => {
-  it('gives the heat level of each day up to today, oldest first, empty days at 0', () => {
-    const days = recentDays(
-      [
-        { date: '2024-02-28', hours: 0.5, gameCount: 1 },
-        { date: '2024-03-01', hours: 8, gameCount: 2 },
-      ],
-      '2024-03-01',
-      3,
-    );
-    // 2024 is a leap year: the 29th sits between them.
-    expect(days).toEqual([
-      { date: '2024-02-28', level: 1 },
-      { date: '2024-02-29', level: 0 },
-      { date: '2024-03-01', level: 4 },
-    ]);
-  });
-});
-
 describe('percentFormat', () => {
   it('rounds to whole points, keeping one decimal under 10%', () => {
     const percent = percentFormat('en-US');
     expect(percent(0.456)).toBe('46%');
     expect(percent(0.034)).toBe('3.4%');
     expect(percent(1)).toBe('100%');
-  });
-});
-
-describe('leaderCovers', () => {
-  const c = (id: number, url: string | null = `${id}.jpg`) => ({ id, name: `G${id}`, url });
-
-  it('takes each section leader once, in order, then fills with the fallback', () => {
-    expect(leaderCovers([c(1), null, c(2), c(1)], [c(1), c(3), c(4)], 4).map((x) => x.id)).toEqual([1, 2, 3, 4]);
-  });
-
-  it('skips leaders without art and stops at the limit', () => {
-    expect(leaderCovers([c(1, null), c(2), c(3)], [c(5)], 2).map((x) => x.id)).toEqual([2, 3]);
   });
 });
 

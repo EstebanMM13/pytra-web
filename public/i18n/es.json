@@ -1651,30 +1651,12 @@
         "less": "Menos",
         "more": "Más"
       },
-      "activityHint": "Racha actual · récord: {{best}}",
-      "activityEmpty": "Apunta días en el diario para ver tus rachas",
-      "sagasFigure": "{{count}} sagas",
-      "sagasFigure_one": "{{count}} saga",
-      "platformsHint": "{{hours}} · tu plataforma principal",
-      "studiosHint": "{{hours}} · tu estudio más jugado",
-      "habits": "Hábitos",
-      "habitsHint": "mediana hasta terminar una partida",
       "ratings": "Notas",
-      "ratingsHint": "nota media de {{count}} valoraciones",
-      "ratingsHint_one": "nota media de {{count}} valoración",
-      "hero": {
-        "since": "jugadas desde {{year}}",
-        "label": "Resumen de todo tu historial"
-      },
-      "genresHint": "{{percent}} de tus horas · tu género principal",
       "leaders": "Tus números uno",
       "style": "Tu forma de jugar",
       "mostPlayed": "Más jugado",
-      "mostPlayedHint": "{{hours}} · un jugador",
       "bestRated": "Mejor nota",
-      "bestRatedHint": "Nota {{rating}} · tu mejor juego",
       "saga": "Saga",
-      "sagaHint": "{{hours}} · tu saga más jugada",
       "genre": "Género",
       "platform": "Plataforma",
       "studio": "Estudio",
@@ -1737,7 +1719,6 @@
       "openDay": "Ver en el diario"
     },
     "platforms": {
-      "subtitle": "Dónde juegas y cuánto.",
       "completed": "{{count}} terminadas",
       "completed_one": "{{count}} terminada",
       "tried": "{{count}} probadas",
@@ -1748,15 +1729,10 @@
       "unassignedNote": "{{hours}} online de juegos sin plataforma asignada.",
       "byYear": "Horas por año",
       "yearTitle": "{{year}}: {{hours}}",
-      "empty": "Sin horas registradas en este periodo.",
-      "heading": {
-        "lead": "Tus",
-        "key": "plataformas"
-      }
+      "empty": "Sin horas registradas en este periodo."
     },
     "studios": {
       "title": "Estudios",
-      "subtitle": "Quién hace los juegos que juegas.",
       "developers": "Desarrolladoras",
       "publishers": "Distribuidoras",
       "kindDevelopers": "Desarrolladoras",
@@ -1770,11 +1746,7 @@
       "rated": "{{count}} valorados",
       "rated_one": "{{count}} valorado",
       "empty": "Aún no hay juegos con estudio.",
-      "noRated": "Ningún estudio llega aún al mínimo de juegos valorados.",
-      "heading": {
-        "lead": "Tus",
-        "key": "estudios"
-      }
+      "noRated": "Ningún estudio llega aún al mínimo de juegos valorados."
     },
     "habits": {
       "completed": "Terminadas",
@@ -1842,11 +1814,6 @@
       "seeAll": "Ver todos"
     },
     "games": {
-      "subtitle": "Rankings completos de tu biblioteca.",
-      "heading": {
-        "lead": "Tus",
-        "key": "juegos"
-      },
       "mostPlayed": "Más jugados",
       "topRated": "Mejor valorados",
       "noRated": "Aún no has valorado ningún juego.",
@@ -1872,31 +1839,16 @@
       "empty": "No hay juegos de este estudio en tu biblioteca.",
       "inLibrary": "Ver sus juegos en tu Biblioteca"
     },
-    "heading": {
-      "lead": "Tus",
-      "key": "estadísticas"
-    },
-    "allTime": "Todo el historial",
     "eras": {
       "noDecades": "Aún no hay juegos con fecha de lanzamiento.",
       "undated": "{{count}} juegos sin fecha de lanzamiento.",
       "undated_one": "{{count}} juego sin fecha de lanzamiento.",
-      "heading": {
-        "lead": "Tus",
-        "key": "épocas"
-      },
-      "subtitle": "De qué época son los juegos que juegas.",
       "decades": "Juegos por década de lanzamiento",
       "years": "Años de lanzamiento por horas",
       "noYears": "Aún no hay juegos con año de lanzamiento.",
       "threshold": "Solo décadas con al menos {{count}} juegos valorados."
     },
     "genres": {
-      "heading": {
-        "lead": "Tus",
-        "key": "géneros"
-      },
-      "subtitle": "Qué tipo de juegos juegas.",
       "empty": "Aún no hay juegos con género.",
       "abandonedShare": "{{percent}} abandonadas",
       "ofTheYear": "Género de cada año",
@@ -1954,21 +1906,11 @@
       "mostPlayedOnline": "Más jugados online"
     },
     "sagas": {
-      "heading": {
-        "lead": "Tus",
-        "key": "sagas"
-      },
-      "subtitle": "Las series a las que más vuelves.",
       "played": "{{played}} de {{total}} juegos jugados",
       "manage": "Gestionar sagas",
       "empty": "Aún no hay sagas con datos."
     },
     "style": {
-      "heading": {
-        "lead": "Tu",
-        "key": "estilo"
-      },
-      "subtitle": "Qué terminas, qué abandonas, cuánto tardas y cómo puntúas.",
       "habits": "Cómo juegas",
       "ratings": "Cómo puntúas",
       "profile": {

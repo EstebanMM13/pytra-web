@@ -7,7 +7,7 @@ import { TranslatePipe } from '@ngx-translate/core';
   imports: [TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    class: 'flex flex-col items-center gap-3 rounded-[14px] border border-card-border card-glass px-6 py-12 text-center',
+    class: 'flex flex-col items-center gap-3 rounded-2xl border border-border bg-surface px-6 py-12 text-center',
   },
   template: `
     <p class="text-sm text-muted">{{ 'stats.loadError' | translate }}</p>
