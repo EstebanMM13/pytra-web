@@ -11,6 +11,7 @@ import { provideTranslateHttpLoader } from '@ngx-translate/http-loader';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { authInterceptor } from './core/interceptors/auth.interceptor';
 import { routes } from './app.routes';
+import { setUpScrollRestoration } from './core/scroll-restoration';
 import { VIEW_TRANSITION_OPTIONS } from './core/view-transitions';
 import { isNativePlatform } from './core/native-platform';
 import { ThemeService } from './core/services/theme.service';
@@ -23,9 +24,11 @@ export const appConfig: ApplicationConfig = {
     provideRouter(
       routes,
       withViewTransitions(VIEW_TRANSITION_OPTIONS),
-      // New pages open at the top; Back restores the previous scroll position.
-      withInMemoryScrolling({ scrollPositionRestoration: 'enabled', anchorScrolling: 'enabled' }),
+      // Scroll positions are restored by `setUpScrollRestoration`, which waits for the page's data.
+      withInMemoryScrolling({ scrollPositionRestoration: 'disabled', anchorScrolling: 'enabled' }),
     ),
+    // New pages open at the top; Back returns to where the page was left, once its content is back.
+    provideAppInitializer(setUpScrollRestoration),
     // Native only, loaded on demand so the web's initial bundle skips it. Not awaited: the
     // deep-link listener registers in the background instead of delaying startup.
     provideAppInitializer(() => {
