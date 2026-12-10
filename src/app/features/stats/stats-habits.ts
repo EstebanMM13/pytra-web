@@ -17,7 +17,7 @@ import { StatsDonut } from './stats-donut';
 import { statsFormat } from './stats-format';
 import { StatsHero } from './stats-hero';
 import { statsLibrary } from './stats-library';
-import { STATS_BRAND, STATS_BRAND_MUTED, STATS_TRIED } from './stats-palette';
+import { STATS_BRAND, STATS_ABANDONED, STATS_TRIED } from './stats-palette';
 import { StatsPill } from './stats-pill';
 import { StatsLoadError } from './stats-load-error';
 import { statsSection } from './stats-section';
@@ -110,7 +110,7 @@ export class StatsHabits {
     if (!c || total === 0) return [];
     return [
       { key: 'completed', color: STATS_BRAND, share: c.completedCount / total },
-      { key: 'abandoned', color: STATS_BRAND_MUTED, share: c.abandonedCount / total },
+      { key: 'abandoned', color: STATS_ABANDONED, share: c.abandonedCount / total },
       ...(tried > 0 ? [{ key: 'tried', color: STATS_TRIED, share: tried / total }] : []),
     ];
   });
@@ -125,7 +125,7 @@ export class StatsHabits {
     const triedHours = c.triedAverageHours ?? null;
     return [
       { key: 'completed', label: 'stats.habits.completed', value: c.completedCount, color: STATS_BRAND },
-      { key: 'abandoned', label: 'stats.habits.abandoned', value: c.abandonedCount, color: STATS_BRAND_MUTED },
+      { key: 'abandoned', label: 'stats.habits.abandoned', value: c.abandonedCount, color: STATS_ABANDONED },
       { key: 'tried', label: 'stats.habits.tried', value: c.triedCount ?? 0, color: STATS_TRIED },
       ...(triedHours !== null
         ? [{ key: 'triedHours', label: 'stats.habits.triedHours', value: this.format.hours(triedHours), color: null, icon: ICONS.circleEye, iconClass: 'text-tried' }]
