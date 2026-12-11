@@ -26,6 +26,8 @@ import {
   activeDayShare,
   buildHeatmap,
   percentFormat,
+  recordDay,
+  yearLongestStreak,
   isoToUtcDate,
   hoursTrend,
   weekdayDate,
@@ -104,6 +106,33 @@ export class StatsActivity {
     const share = this.activeShare();
     return share === null ? null : this.format.text('stats.activity.activeShare', { share: percentFormat(this.format.locale())(share) });
   });
+  /** Only the current year has a live streak; a past year shows its record day in that tile. */
+  protected readonly isCurrentYear = computed(() => this.viewYear() === this.currentYear);
+  /** The year's own best streak: the API's streaks are all-time, the same for every year. */
+  protected readonly yearStreak = computed(() => yearLongestStreak(this.state().data?.days ?? []));
+  protected readonly record = computed(() => recordDay(this.state().data?.days ?? []));
+  /** "4,5 h por día jugado" under the hours tile. */
+  protected readonly perDayHint = computed(() => {
+    const data = this.state().data;
+    if (!data?.activeDays) return null;
+    return this.format.text('stats.activity.perDay', { hours: this.format.hours(data.totalHours / data.activeDays) });
+  });
+  /** "Tu día fuerte: sábado" over the weekday chart (the weekday with the most hours), null without hours. */
+  protected readonly weekdayCaption = computed(() => {
+    const weekdays = this.state().data?.weekdays ?? [];
+    const top = weekdays.reduce<(typeof weekdays)[number] | null>((best, d) => (d.hours > (best?.hours ?? 0) ? d : best), null);
+    if (!top) return null;
+    const day = new Intl.DateTimeFormat(this.format.locale(), { weekday: 'long', timeZone: 'UTC' }).format(weekdayDate(top.dayOfWeek));
+    return this.format.text('stats.activity.topWeekday', { day, hours: this.format.hours(top.hours) });
+  });
+
+  /** "3 mar" (a record day is always inside the viewed year). */
+  protected dayLabel(iso: string): string {
+    return new Intl.DateTimeFormat(this.format.locale(), { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(
+      isoToUtcDate(iso),
+    );
+  }
+
   protected readonly halves = computed(() => {
     const data = this.state().data;
     return data ? HEATMAP_HALVES.map((half) => buildHeatmap(data.year, data.days, half.fromMonth, half.toMonth)) : [];

@@ -5,6 +5,7 @@ import {
   PlatformYear,
   RatingBucket,
   SagaStat,
+  Streak,
 } from '../../core/models/stats.model';
 import { Params } from '@angular/router';
 import { Game } from '../../core/models/game.model';
@@ -709,6 +710,27 @@ export function hoursTrend(days: readonly ActivityDay[], year: number, today: st
   if (year > thisYear) return [];
   const months = monthlyHours(days, year);
   return year === thisYear ? months.slice(0, thisMonth) : months;
+}
+
+/**
+ * The year's longest run of consecutive play days (the API's streaks are all-time): `days` are the year's
+ * play days, oldest first. The earliest wins a tie; an empty streak without days.
+ */
+export function yearLongestStreak(days: readonly ActivityDay[]): Streak {
+  let best: Streak = { length: 0, startDate: null, endDate: null };
+  let start = 0;
+  for (let i = 0; i < days.length; i++) {
+    const follows = i > 0 && isoToUtcDate(days[i].date).getTime() - isoToUtcDate(days[i - 1].date).getTime() === DAY_MS;
+    if (!follows) start = i;
+    const length = i - start + 1;
+    if (length > best.length) best = { length, startDate: days[start].date, endDate: days[i].date };
+  }
+  return best;
+}
+
+/** The play day with the most hours (the earliest on a tie), or null without days. */
+export function recordDay(days: readonly ActivityDay[]): ActivityDay | null {
+  return days.reduce<ActivityDay | null>((best, day) => (!best || day.hours > best.hours ? day : best), null);
 }
 
 /**

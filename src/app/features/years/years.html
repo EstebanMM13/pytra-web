@@ -142,8 +142,8 @@
       @switch (view()) {
         @case ('best') {
           @if (!emptyYear() || noteSummary() || noteHighlights()) {
-            <!-- Stats (8 cards): 4 rows of 2 on phones, 2 rows of 4 on tablet and laptop, one row on wide screens -->
-            <section class="grid grid-cols-2 gap-2 sm:grid-cols-4 md:gap-3 xl:grid-cols-8" [attr.aria-label]="'years.statsLabel' | translate">
+            <!-- Stats (8 cards): 4 rows of 2 on phones, 2 rows of 4 from sm (one row of 8 truncates the labels) -->
+            <section class="grid grid-cols-2 gap-2 sm:grid-cols-4 md:gap-3" [attr.aria-label]="'years.statsLabel' | translate">
               <app-stat-card [icon]="icons.clock" [label]="'years.stats.hours' | translate" [value]="s.totalHours | hours" [trend]="hoursTrend()" />
               <app-stat-card [icon]="icons.play" [label]="'years.stats.runs' | translate" [value]="s.experienceCount" />
               <app-stat-card [icon]="icons.circleCheck" tone="completion" [label]="'years.stats.completed' | translate" [value]="s.completedCount" />
@@ -294,12 +294,6 @@
                       <span class="flex justify-between gap-3">
                         <span class="flex min-w-0 items-baseline gap-2">
                           <span class="min-w-0 wrap-break-word text-text-2" [title]="g.gameName">{{ g.gameName }}</span>
-                          @if (g.online) {
-                            <span class="online-pill shrink-0" data-online-tag>
-                              <svg [lucideIcon]="icons.globe" [size]="11" aria-hidden="true"></svg>
-                              {{ 'years.onlineTag' | translate }}
-                            </span>
-                          }
                         </span>
                         <span class="shrink-0 font-mono">{{ g.totalHours | hours }}</span>
                       </span>
@@ -313,55 +307,6 @@
                 }
               </section>
             </div>
-
-            <!-- Online play of the year: its figures and every online game, most hours first -->
-            @if (online(); as o) {
-              <section
-                class="online-card relative isolate flex flex-col gap-4 overflow-hidden rounded-[14px] border border-card-border card-glass p-[18px] md:gap-5 md:p-[22px]"
-                data-year-online
-              >
-                <span class="online-glow" aria-hidden="true"></span>
-                <h2 class="online-title flex items-center gap-2 text-caption font-semibold tracking-[0.08em] uppercase md:text-label">
-                  <svg [lucideIcon]="icons.globe" [size]="15" aria-hidden="true"></svg>
-                  {{ 'years.online.title' | translate: { year: s.year } }}
-                </h2>
-                <dl class="grid grid-cols-3 gap-2 md:max-w-2xl md:gap-3">
-                  <div class="online-figure">
-                    <dt class="text-caption text-faint md:text-xs">{{ 'years.online.hours' | translate }}</dt>
-                    <dd class="font-display text-title font-bold tracking-[-0.02em] md:text-stat">{{ o.hours | hours }}</dd>
-                  </div>
-                  <div class="online-figure">
-                    <dt class="text-caption text-faint md:text-xs">{{ 'years.online.share' | translate }}</dt>
-                    <dd class="font-display text-title font-bold tracking-[-0.02em] md:text-stat">{{ formatPercent(o.share) }}</dd>
-                  </div>
-                  <div class="online-figure">
-                    <dt class="text-caption text-faint md:text-xs">{{ 'years.online.games' | translatePlural: o.games.length }}</dt>
-                    <dd class="font-display text-title font-bold tracking-[-0.02em] md:text-stat">{{ o.games.length }}</dd>
-                  </div>
-                </dl>
-                <div class="grid grid-cols-1 gap-x-6 md:grid-cols-2">
-                  @for (g of o.games; track g.gameId) {
-                    <a
-                      [routerLink]="['/games', g.gameId]"
-                      class="hover-lift flex items-center gap-3 border-t border-divider py-2.5 text-sm hover:bg-hover"
-                      data-year-online-game
-                    >
-                      <app-game-cover decorative size="xs" [url]="g.coverImageUrl || coverOf(g.gameId)" [name]="g.gameName" />
-                      <span class="flex min-w-0 flex-1 flex-col justify-center">
-                        <span class="flex justify-between gap-3">
-                          <span class="min-w-0 wrap-break-word text-text-2" [title]="g.gameName">{{ g.gameName }}</span>
-                          <span class="shrink-0 font-mono">{{ g.hours | hours }}</span>
-                        </span>
-                        <span class="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-hover">
-                          <span class="online-bar bar-fill block h-full rounded-full" [style.width.%]="g.width"></span>
-                        </span>
-                        <span class="mt-1 text-xs text-faint">{{ 'years.online.days' | translatePlural: g.dayCount }}</span>
-                      </span>
-                    </a>
-                  }
-                </div>
-              </section>
-            }
           }
 
           <!-- Yearly note -->
@@ -422,32 +367,82 @@
           </section>
         }
         @case ('activity') {
-          @if (!emptyYear()) {
-            <section class="flex flex-col md:rounded-[14px] md:border md:border-card-border md:card-glass md:p-[22px]">
-              <app-section-header collapseKey="years.hoursByMonth" class="mb-3 md:mb-[18px]" [label]="'years.hoursByMonth' | translate" />
-              @if (hasMonthHours()) {
-                <div class="hidden md:block">
-                  <app-mini-bar-chart [bars]="monthBars()" [height]="200" topTone="muted" dense expressive />
+          <app-stats-activity [year]="s.year">
+            @if (!emptyYear()) {
+              <section class="flex flex-col rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
+                <app-section-header collapseKey="years.hoursByMonth" class="mb-3 md:mb-[18px]" [label]="'years.hoursByMonth' | translate" />
+                @if (hasMonthHours()) {
+                  <div class="hidden md:block">
+                    <app-mini-bar-chart [bars]="monthBars()" [height]="200" topTone="muted" dense expressive />
+                  </div>
+                  <div class="md:hidden">
+                    <app-mini-bar-chart [bars]="monthBarsMobile()" [height]="90" dense expressive />
+                  </div>
+                } @else {
+                  <p class="py-8 text-center text-sm text-muted">{{ 'years.noMonthHours' | translate }}</p>
+                }
+                @if (s.hoursWithoutMonth > 0) {
+                  <p class="mt-3 text-xs text-faint">
+                    {{ 'years.hoursWithoutMonth' | translate: { hours: (s.hoursWithoutMonth | hours) } }}
+                  </p>
+                }
+                @if (s.onlineHours; as onlineHours) {
+                  <p class="mt-3 text-xs text-faint">
+                    {{ 'years.onlineHours' | translate: { hours: (onlineHours | hours) } }}
+                  </p>
+                }
+              </section>
+            }
+          </app-stats-activity>
+
+          <!-- Online play of the year: its figures and every online game, most hours first -->
+          @if (online(); as o) {
+            <section
+              class="online-card relative isolate flex flex-col gap-4 overflow-hidden rounded-[14px] border border-card-border card-glass p-[18px] md:gap-5 md:p-[22px]"
+              data-year-online
+            >
+              <span class="online-glow" aria-hidden="true"></span>
+              <h2 class="online-title flex items-center gap-2 text-caption font-semibold tracking-[0.08em] uppercase md:text-label">
+                <svg [lucideIcon]="icons.globe" [size]="15" aria-hidden="true"></svg>
+                {{ 'years.online.title' | translate: { year: s.year } }}
+              </h2>
+              <dl class="grid grid-cols-3 gap-2 md:max-w-2xl md:gap-3">
+                <div class="online-figure">
+                  <dt class="text-caption text-faint md:text-xs">{{ 'years.online.hours' | translate }}</dt>
+                  <dd class="font-display text-title font-bold tracking-[-0.02em] md:text-stat">{{ o.hours | hours }}</dd>
                 </div>
-                <div class="md:hidden">
-                  <app-mini-bar-chart [bars]="monthBarsMobile()" [height]="90" dense expressive />
+                <div class="online-figure">
+                  <dt class="text-caption text-faint md:text-xs">{{ 'years.online.share' | translate }}</dt>
+                  <dd class="font-display text-title font-bold tracking-[-0.02em] md:text-stat">{{ formatPercent(o.share) }}</dd>
                 </div>
-              } @else {
-                <p class="py-8 text-center text-sm text-muted">{{ 'years.noMonthHours' | translate }}</p>
-              }
-              @if (s.hoursWithoutMonth > 0) {
-                <p class="mt-3 text-xs text-faint">
-                  {{ 'years.hoursWithoutMonth' | translate: { hours: (s.hoursWithoutMonth | hours) } }}
-                </p>
-              }
-              @if (s.onlineHours; as onlineHours) {
-                <p class="mt-3 text-xs text-faint">
-                  {{ 'years.onlineHours' | translate: { hours: (onlineHours | hours) } }}
-                </p>
-              }
+                <div class="online-figure">
+                  <dt class="text-caption text-faint md:text-xs">{{ 'years.online.games' | translatePlural: o.games.length }}</dt>
+                  <dd class="font-display text-title font-bold tracking-[-0.02em] md:text-stat">{{ o.games.length }}</dd>
+                </div>
+              </dl>
+              <div class="grid grid-cols-1 gap-x-6 md:grid-cols-2">
+                @for (g of o.games; track g.gameId) {
+                  <a
+                    [routerLink]="['/games', g.gameId]"
+                    class="hover-lift flex items-center gap-3 border-t border-divider py-2.5 text-sm hover:bg-hover"
+                    data-year-online-game
+                  >
+                    <app-game-cover decorative size="xs" [url]="g.coverImageUrl || coverOf(g.gameId)" [name]="g.gameName" />
+                    <span class="flex min-w-0 flex-1 flex-col justify-center">
+                      <span class="flex justify-between gap-3">
+                        <span class="min-w-0 wrap-break-word text-text-2" [title]="g.gameName">{{ g.gameName }}</span>
+                        <span class="shrink-0 font-mono">{{ g.hours | hours }}</span>
+                      </span>
+                      <span class="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-hover">
+                        <span class="online-bar bar-fill block h-full rounded-full" [style.width.%]="g.width"></span>
+                      </span>
+                      <span class="mt-1 text-xs text-faint">{{ 'years.online.days' | translatePlural: g.dayCount }}</span>
+                    </span>
+                  </a>
+                }
+              </div>
             </section>
           }
-          <app-stats-activity [year]="s.year" />
         }
         @case ('detail') {
           @if (!emptyYear()) {

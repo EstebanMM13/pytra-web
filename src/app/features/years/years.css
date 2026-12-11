@@ -120,7 +120,7 @@
 
 /*
  * Online play: one cyan of its own, apart from the brand purple of the runs (and from the tried sky blue).
- * The section gets a faint glow from its top right corner and figures on a tinted tile.
+ * The online section (activity view) gets a faint glow from its top right corner and figures on a tinted tile.
  */
 :host {
   --year-online: oklch(0.78 0.12 205);
@@ -160,17 +160,4 @@
   border: 1px solid color-mix(in srgb, var(--year-online) 22%, transparent);
   background: color-mix(in srgb, var(--year-online) 7%, transparent);
   padding: 0.625rem 0.75rem;
-}
-
-.online-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  border-radius: 9999px;
-  border: 1px solid color-mix(in srgb, var(--year-online) 35%, transparent);
-  background: color-mix(in srgb, var(--year-online) 10%, transparent);
-  padding: 0 0.4rem;
-  font-size: 0.6875rem;
-  line-height: 1.125rem;
-  color: var(--year-online);
 }

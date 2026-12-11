@@ -17,7 +17,7 @@ import { Years } from './years';
 class NavbarStub {}
 
 // The stats blocks load their own data (see their specs): here, only that the view shows them.
-@Component({ selector: 'app-stats-activity', template: '{{ year() }}' })
+@Component({ selector: 'app-stats-activity', template: '{{ year() }}<ng-content />' })
 class ActivityStub {
   readonly year = input<number>();
 }
@@ -170,6 +170,7 @@ describe('Years page', () => {
           { gameId: 8, gameName: 'Raid', coverImageUrl: null, hours: 5, dayCount: 2 },
         ],
       }),
+      'activity',
     );
 
     const section = el.querySelector('[data-year-online]')!;
@@ -180,6 +181,19 @@ describe('Years page', () => {
     expect(rows[0].querySelector('img[src="arena.jpg"]')).not.toBeNull();
     expect(section.textContent).toMatch(/40\s?%/);
     expect(el.querySelector('[data-year-hero] [data-year-split]')).not.toBeNull();
+  });
+
+  it('keeps online play out of the best of the year: no online section, no online tag in most played', () => {
+    const el = setup(
+      summary({
+        onlineHours: 20,
+        onlineGames: [{ gameId: 7, gameName: 'Arena', coverImageUrl: null, hours: 20, dayCount: 9 }],
+      }),
+    );
+    expect(el.querySelector('[data-year-online]')).toBeNull();
+    // The online game still ranks by its hours, without a tag.
+    expect(el.textContent).toContain('Arena');
+    expect(el.querySelector('[data-online-tag]')).toBeNull();
   });
 
   it('leaves the online section and the hero split out of a year without online play', () => {
@@ -284,8 +298,10 @@ describe('Years page', () => {
 
   it('shows the hours per month and the calendar in the activity view', () => {
     const el = setup(summary({}), 'activity');
-    expect(el.querySelector('app-mini-bar-chart')).not.toBeNull();
-    expect(el.querySelector('app-stats-activity')!.textContent).toBe('2025');
+    // The month chart goes inside the activity block, next to its weekday chart.
+    const activity = el.querySelector('app-stats-activity')!;
+    expect(activity.querySelector('app-mini-bar-chart')).not.toBeNull();
+    expect(activity.textContent!.startsWith('2025')).toBe(true);
     expect(el.querySelector('#year-note-summary, [data-year-run], app-stats-habits')).toBeNull();
   });
 

@@ -5,6 +5,8 @@ import {
   abandonmentRanking,
   leaderCovers,
   activeDayShare,
+  recordDay,
+  yearLongestStreak,
   buildHeatmap,
   byDeveloper,
   coverMap,
@@ -563,5 +565,41 @@ describe('covers per key', () => {
     expect(releaseYearOf('2001-05-03')).toBe(2001);
     expect(releaseYearOf(null)).toBeNull();
     expect(releaseYearOf('n/a')).toBeNull();
+  });
+});
+
+describe('yearLongestStreak', () => {
+  const day = (date: string, hours = 1) => ({ date, hours, gameCount: 1 });
+
+  it('finds the longest run of consecutive play days inside the year, the earliest on a tie', () => {
+    expect(
+      yearLongestStreak([
+        day('2025-01-01'),
+        day('2025-01-02'),
+        day('2025-02-27'),
+        day('2025-02-28'),
+        day('2025-03-01'),
+        day('2025-06-10'),
+        day('2025-06-11'),
+        day('2025-06-12'),
+      ]),
+    ).toEqual({ length: 3, startDate: '2025-02-27', endDate: '2025-03-01' });
+  });
+
+  it('is an empty streak without play days', () => {
+    expect(yearLongestStreak([])).toEqual({ length: 0, startDate: null, endDate: null });
+    expect(yearLongestStreak([day('2025-05-05')])).toEqual({ length: 1, startDate: '2025-05-05', endDate: '2025-05-05' });
+  });
+});
+
+describe('recordDay', () => {
+  it('is the day with the most hours, the earliest on a tie, or null without days', () => {
+    const days = [
+      { date: '2025-01-03', hours: 2, gameCount: 1 },
+      { date: '2025-04-01', hours: 7.5, gameCount: 2 },
+      { date: '2025-08-01', hours: 7.5, gameCount: 1 },
+    ];
+    expect(recordDay(days)).toEqual(days[1]);
+    expect(recordDay([])).toBeNull();
   });
 });

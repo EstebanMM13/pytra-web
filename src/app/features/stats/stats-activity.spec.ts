@@ -80,6 +80,41 @@ describe('Stats activity block', () => {
     expect(navigate).toHaveBeenCalledWith(['/diary'], { queryParams: { date: expect.stringMatching(/^\d{4}-01-01$/) } });
   });
 
+  it("counts a past year's best streak inside the year and shows its record day instead of the current streak", () => {
+    const { el } = setup(
+      activity({
+        year: 2025,
+        days: [
+          { date: '2025-03-02', hours: 4, gameCount: 1 },
+          { date: '2025-03-03', hours: 6, gameCount: 2 },
+        ],
+        // All-time streaks from the API: neither belongs to 2025.
+        currentStreak: { length: 9, startDate: '2026-12-01', endDate: '2026-12-09' },
+        longestStreak: { length: 40, startDate: '2023-01-01', endDate: '2023-02-09' },
+      }),
+      2025,
+    );
+    expect(el.querySelector('[data-current-streak]')).toBeNull();
+    expect(el.querySelector('[data-year-streak]')!.textContent).toContain('stats.days');
+    const record = el.querySelector('[data-record-day]')!;
+    expect(record.querySelector('a')!.getAttribute('href')).toBe('/diary?date=2025-03-03');
+  });
+
+  it('keeps the current streak in the current year', () => {
+    const year = new Date().getFullYear();
+    const { el } = setup(
+      activity({ year, days: [{ date: `${year}-01-05`, hours: 2, gameCount: 1 }] }),
+      year,
+    );
+    expect(el.querySelector('[data-current-streak]')).not.toBeNull();
+    expect(el.querySelector('[data-record-day]')).toBeNull();
+  });
+
+  it("names the year's strongest weekday over the weekday chart", () => {
+    const { el } = setup(activity());
+    expect(el.querySelector('[data-weekday-caption]')!.textContent).toContain('stats.activity.topWeekday');
+  });
+
   it('sets the heatmap apart as the hero and draws the hours tile trend of a past year', () => {
     const { el } = setup(activity({ year: 2025, days: [{ date: '2025-03-02', hours: 4, gameCount: 1 }] }), 2025);
     expect(el.querySelector('[data-activity-hero] [data-heat-cell]')).not.toBeNull();
