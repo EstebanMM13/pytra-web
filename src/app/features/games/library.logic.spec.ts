@@ -4,6 +4,8 @@ import {
   LibraryQuery,
   withDlcHours,
   countByStatus,
+  LibraryStatusFilter,
+  matchesLibraryStatus,
   filterGames,
   orderLibraryResults,
   isInPostgame,
@@ -639,6 +641,26 @@ describe('DLCs in the library', () => {
 
     const query = { text: 'echoes', status: 'ALL' as const, sort: 'name' as const };
     expect(filterGames(libraryCards(library), query, null, index).map((g) => g.id)).toEqual([10]);
+  });
+
+  it('lists a completed base game as in progress while one of its DLCs is being played', () => {
+    const playing = { ...echoes, experienceCount: 1, lastExperienceStatus: 'EN_CURSO' as const };
+    const index = dlcIndex([outerWilds, playing, otherDlc]);
+    const cards = libraryCards([outerWilds, playing, otherDlc]);
+    const tab = (status: LibraryStatusFilter) =>
+      filterGames(cards, { text: '', status, sort: 'name' }, null, index).map((g) => g.id);
+    expect(tab('EN_CURSO')).toEqual([10]);
+    expect(tab('COMPLETADO')).toEqual([10]);
+    // The DLC's status only adds the in-progress tab: the base game keeps its own.
+    expect(tab('ABANDONADO')).toEqual([]);
+    const counts = countByStatus(cards, (g, status) =>
+      matchesLibraryStatus(g, status, { text: '', status, sort: 'name' }, null, index),
+    );
+    expect(counts.EN_CURSO).toBe(1);
+    expect(counts.COMPLETADO).toBe(1);
+
+    // Without a DLC being played, the base game's own status decides.
+    expect(filterGames(libraryCards(library), { text: '', status: 'EN_CURSO', sort: 'name' }, null, dlcIndex(library))).toEqual([]);
   });
 });
 

@@ -385,7 +385,7 @@ export class Games {
       ? null
       : countByStatus(
           this.cardGames().filter((g) => matchesPanelFilters(g, this.query(), this.playIndex(), this.dlcs())),
-          (g, status) => matchesLibraryStatus(g, status, this.query(), this.playIndex()),
+          (g, status) => matchesLibraryStatus(g, status, this.query(), this.playIndex(), this.dlcs()),
         ),
   );
   protected readonly filtered = computed(() =>

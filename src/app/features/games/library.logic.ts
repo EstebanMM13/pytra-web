@@ -267,8 +267,23 @@ function matchesRuns(
   );
 }
 
-/** The status tab; with filters that pick runs (played year, platform...), a run status is asked of those runs. */
+/**
+ * The status tab; with filters that pick runs (played year, platform...), a run status is asked of those runs.
+ * With `dlcs`, a base game is also in progress while one of its DLCs is (they live inside its card).
+ */
 export function matchesLibraryStatus(
+  game: Game,
+  status: LibraryStatusFilter,
+  query: LibraryQuery,
+  play?: PlayIndex | null,
+  dlcs?: DlcIndex,
+): boolean {
+  const own = matchesOwnStatus(game, status, query, play);
+  if (own || status !== 'EN_CURSO') return own;
+  return (dlcs?.get(game.id) ?? []).some((dlc) => matchesOwnStatus(dlc, status, query, play));
+}
+
+function matchesOwnStatus(
   game: Game,
   status: LibraryStatusFilter,
   query: LibraryQuery,
@@ -453,7 +468,7 @@ export function filterGames(
 ): Game[] {
   return sortGames(
     games.filter(
-      (g) => matchesPanelFilters(g, query, play, dlcs) && matchesLibraryStatus(g, query.status, query, play),
+      (g) => matchesPanelFilters(g, query, play, dlcs) && matchesLibraryStatus(g, query.status, query, play, dlcs),
     ),
     query.sort,
   );
