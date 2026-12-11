@@ -4,6 +4,7 @@ import { Game } from '../../core/models/game.model';
 import { InProgressExperience } from '../../core/models/stats.model';
 import {
   buildMonthGrid,
+  dlcFamilies,
   draftForGame,
   draftFromDay,
   draftTotal,
@@ -19,6 +20,7 @@ import {
   runErrorIndexes,
   searchLibrary,
   shiftMonth,
+  switchDraftGame,
   toDayRequest,
 } from './diary.logic';
 
@@ -321,5 +323,65 @@ describe('online platform of a diary line', () => {
       ),
     ).toEqual([0, 1]);
     expect(platformErrorIndexes(error('DIARY_RUN_REQUIRED', { 'games[0].experienceId': 'x' }))).toBeNull();
+  });
+});
+
+describe('base game or DLC of a diary line', () => {
+  const library = [
+    game(1, 'Elden Ring'),
+    game(2, 'Shadow of the Erdtree', { parentGameId: 1, releaseDate: '2024-06-21' }),
+    game(3, 'Elden Ring Nightreign Pack', { parentGameId: 1, releaseDate: '2023-01-01' }),
+    game(4, 'Pending DLC', { parentGameId: 1, reviewStatus: 'PENDING_REVIEW' }),
+    game(5, 'Hades'),
+  ];
+  const playing = [
+    { experienceId: 20, gameId: 2, runLabel: 'Run DLC', gameName: 'Shadow of the Erdtree', coverImageUrl: null },
+    { experienceId: 50, gameId: 5, runLabel: 'Run 1', gameName: 'Hades', coverImageUrl: null },
+    { experienceId: 51, gameId: 5, runLabel: 'Run 2', gameName: 'Hades', coverImageUrl: null },
+  ] as InProgressExperience[];
+
+  it('offers the base game and its confirmed DLCs, in release order, for each of them', () => {
+    const families = dlcFamilies(library);
+    expect(families.get(1)?.map((g) => g.id)).toEqual([1, 3, 2]);
+    expect(families.get(2)?.map((g) => g.id)).toEqual([1, 3, 2]);
+    expect(families.has(4)).toBe(false);
+    expect(families.has(5)).toBe(false);
+  });
+
+  it('moves a sync-written base line to the DLC, keeping hours and note, on its only run being played', () => {
+    const synced = {
+      ...draftForGame(library[0], '2'),
+      note: 'Boss',
+      experienceId: 10,
+      runLabel: 'Run 1',
+      synced: true,
+      autoSynced: true,
+    };
+    const [row] = switchDraftGame([synced], 0, library[1], playing, 'es');
+    expect(row).toEqual({
+      ...draftForGame(library[1], '2'),
+      note: 'Boss',
+      experienceId: 20,
+      runLabel: 'Run DLC',
+    });
+  });
+
+  it('leaves the run to choose when the game has none or several being played', () => {
+    const [toBase] = switchDraftGame([draftForGame(library[1], '1')], 0, library[0], playing, 'es');
+    expect(toBase.experienceId).toBeNull();
+    const [several] = switchDraftGame([draftForGame(library[1], '1')], 0, library[4], playing, 'es');
+    expect(several.experienceId).toBeNull();
+  });
+
+  it('adds the hours to the row the day already has for that game', () => {
+    const base = { ...draftForGame(library[0], '1,5'), note: 'Synced' };
+    const dlc = { ...draftForGame(library[1], '0,5'), experienceId: 20, runLabel: 'Run DLC', note: 'Boss' };
+    const rows = switchDraftGame([base, dlc], 0, library[1], playing, 'es');
+    expect(rows).toEqual([{ ...dlc, hoursText: '2', note: 'Boss\nSynced' }]);
+  });
+
+  it('changes nothing when the row is already on that game', () => {
+    const rows = [draftForGame(library[0], '1')];
+    expect(switchDraftGame(rows, 0, library[0], playing, 'es')).toBe(rows);
   });
 });

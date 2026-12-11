@@ -43,6 +43,7 @@ import { HOUR_STEPS, bumpHoursDraft } from '../games/experience-detail/inline-ed
 import {
   DiaryDraftGame,
   dayLabel,
+  dlcFamilies,
   draftForGame,
   draftGoesOnline,
   draftFromDay,
@@ -53,6 +54,7 @@ import {
   playingNowGames,
   runErrorIndexes,
   searchLibrary,
+  switchDraftGame,
   toDayRequest,
 } from './diary.logic';
 
@@ -232,6 +234,30 @@ type PlatformOptions = PlatformRef[] | 'loading';
                   </button>
                 </div>
 
+                @if (families().get(game.gameId); as family) {
+                  <label
+                    class="flex flex-col gap-1 rounded-lg border border-border p-2.5 text-sm"
+                    data-dlc-chooser
+                  >
+                    <span class="text-xs text-muted">{{ 'diary.editor.playedWhich' | translate }}</span>
+                    <select
+                      class="rounded-lg border border-border bg-bg px-3 py-2 text-body text-text"
+                      [attr.aria-label]="'diary.editor.playedWhichLabel' | translate: { name: game.gameName }"
+                      (change)="switchGame(i, $any($event.target).value)"
+                    >
+                      @for (member of family; track member.id) {
+                        <option [value]="member.id" [selected]="member.id === game.gameId">
+                          {{
+                            (member.parentGameId == null
+                              ? 'diary.editor.baseGameOption'
+                              : 'diary.editor.dlcOption'
+                            ) | translate: { name: member.name }
+                          }}
+                        </option>
+                      }
+                    </select>
+                  </label>
+                }
                 @if (game.category === 'HYBRID' && !game.autoSynced) {
                   <div
                     role="group"
@@ -478,6 +504,8 @@ export class DiaryDayEditor implements OnInit {
     this.currentDate() ? dayLabel(this.currentDate(), this.locale(), new Date().getFullYear()) : '',
   );
   private readonly pickedIds = computed(() => new Set(this.games().map((g) => g.gameId)));
+  /** Base game and DLCs a row can send its hours to, by game id (games with DLCs only). */
+  protected readonly families = computed(() => dlcFamilies(this.library()));
   protected readonly chips = computed(() => playingNowGames(this.playing(), this.pickedIds()));
   protected readonly results = computed(() =>
     searchLibrary(this.library(), this.query(), this.pickedIds()),
@@ -562,6 +590,19 @@ export class DiaryDayEditor implements OnInit {
     const drop = (ids: ReadonlySet<number>) => new Set([...ids].filter((id) => id !== game.gameId));
     if (online) this.runMissing.update(drop);
     else this.platformMissing.update(drop);
+  }
+
+  /** Sends a row's hours to its base game or one of its DLCs (the day's row for that game, if any). */
+  protected switchGame(index: number, value: string): void {
+    const game = this.games()[index];
+    const target = game ? this.families().get(game.gameId)?.find((g) => g.id === Number(value)) : undefined;
+    if (!game || !target) return;
+    this.games.set([...switchDraftGame(this.games(), index, target, this.playing(), this.lang())]);
+    // Row indexes may shift and the old game left the day: its pending errors no longer apply.
+    this.invalid.set(new Set());
+    const drop = (ids: ReadonlySet<number>) => new Set([...ids].filter((id) => id !== game.gameId));
+    this.runMissing.update(drop);
+    this.platformMissing.update(drop);
   }
 
   /** Online platform a row's hours go to: the picked one, or the only one the game is played on. */

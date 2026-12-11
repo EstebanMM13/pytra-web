@@ -11,6 +11,7 @@ import { Game, GameCategory } from '../../core/models/game.model';
 import { InProgressExperience } from '../../core/models/stats.model';
 import { formatHoursInput, parseDecimal } from '../../shared/utils/decimal-input';
 import { RUN_DATE_MIN, runDateMax } from '../../shared/utils/run-dates';
+import { dlcIndex } from '../games/library.logic';
 
 /** Pure helpers behind the play diary: the month calendar, the day editor's draft and its payload. */
 
@@ -393,6 +394,57 @@ export function playingNowGames(
     chips.push({ id: run.gameId, name: run.gameName, coverImageUrl: run.coverImageUrl });
   }
   return chips;
+}
+
+/**
+ * The games a line's hours can go to when its game has DLCs: the base game and its confirmed DLCs (in release
+ * order), keyed by each of them. Games without DLCs are left out. A synced line names the base game even when a
+ * DLC was played: the platforms do not tell them apart.
+ */
+export function dlcFamilies(library: readonly Game[]): Map<number, Game[]> {
+  const confirmed = library.filter((g) => g.reviewStatus !== 'PENDING_REVIEW');
+  const byId = new Map(confirmed.map((g) => [g.id, g]));
+  const families = new Map<number, Game[]>();
+  for (const [baseId, dlcs] of dlcIndex(confirmed)) {
+    const base = byId.get(baseId);
+    if (!base) continue;
+    const family = [base, ...dlcs];
+    for (const member of family) families.set(member.id, family);
+  }
+  return families;
+}
+
+/**
+ * Moves row `index` to `target` (the base game or one of its DLCs): the hours and note stay, the run is the
+ * target's only run being played (else the API or the user picks it). A day already holding the target gets the
+ * hours added to that row instead. The API then takes the hours out of the old game's run, sync-written or not.
+ */
+export function switchDraftGame(
+  games: readonly DiaryDraftGame[],
+  index: number,
+  target: Pick<Game, 'id' | 'name' | 'coverImageUrl' | 'category'>,
+  playing: readonly InProgressExperience[],
+  lang: string,
+): readonly DiaryDraftGame[] {
+  const row = games[index];
+  if (!row || row.gameId === target.id) return games;
+  const existing = games.findIndex((g) => g.gameId === target.id);
+  if (existing >= 0) {
+    const into = games[existing];
+    const hours = round2((parseDiaryHours(into.hoursText) ?? 0) + (parseDiaryHours(row.hoursText) ?? 0));
+    const note = [into.note.trim(), row.note.trim()].filter(Boolean).join('\n');
+    const merged = { ...into, hoursText: formatHoursInput(hours, lang), note };
+    return games.flatMap((g, i) => (i === index ? [] : i === existing ? [merged] : [g]));
+  }
+  const runs = playing.filter((r) => r.gameId === target.id);
+  const run = runs.length === 1 ? runs[0] : null;
+  const moved: DiaryDraftGame = {
+    ...draftForGame(target, row.hoursText),
+    note: row.note,
+    experienceId: run?.experienceId ?? null,
+    runLabel: run?.runLabel ?? null,
+  };
+  return games.map((g, i) => (i === index ? moved : g));
 }
 
 /** Sum of the valid hours typed in the editor. */

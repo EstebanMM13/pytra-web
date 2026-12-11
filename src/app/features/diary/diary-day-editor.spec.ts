@@ -42,6 +42,21 @@ const library = [
     coverImageUrl: null,
     reviewStatus: 'CONFIRMED',
   },
+  {
+    id: 6,
+    name: 'Elden Ring',
+    category: 'SINGLEPLAYER',
+    coverImageUrl: null,
+    reviewStatus: 'CONFIRMED',
+  },
+  {
+    id: 7,
+    name: 'Shadow of the Erdtree',
+    category: 'SINGLEPLAYER',
+    coverImageUrl: null,
+    reviewStatus: 'CONFIRMED',
+    parentGameId: 6,
+  },
 ] as Game[];
 
 const playing = [
@@ -75,6 +90,7 @@ function setup(
     save?: () => unknown;
     onlinePlatforms?: { id: number; name: string }[];
     linked?: DiaryLinkedGame[];
+    playing?: InProgressExperience[];
   } = {},
 ) {
   const diary = {
@@ -110,7 +126,7 @@ function setup(
       provideRouter([]),
       { provide: DiaryService, useValue: diary },
       { provide: GameService, useValue: { findAll: () => of(library) } },
-      { provide: StatsService, useValue: { getInProgress: () => of(playing) } },
+      { provide: StatsService, useValue: { getInProgress: () => of(options.playing ?? playing) } },
       { provide: ExperienceService, useValue: experiences },
       { provide: OnlinePlaytimeService, useValue: onlinePlaytime },
       { provide: RunFormLauncher, useValue: { saved$: EMPTY, openNewRun: vi.fn() } },
@@ -267,6 +283,55 @@ describe('DiaryDayEditor', () => {
     expect(root().querySelector('[data-synced-tag]')!.textContent).toContain('diary.syncedTag');
     expect(root().querySelector('[data-target-chooser]')).toBeNull();
     expect(root().querySelector('[data-platform-chooser]')).toBeNull();
+  });
+
+  it('moves the hours of a synced base game line to the DLC being played', () => {
+    const { fixture, diary, root } = setup({
+      day: {
+        date: DATE,
+        note: null,
+        totalHours: 2,
+        games: [
+          {
+            gameId: 6,
+            gameName: 'Elden Ring',
+            coverImageUrl: null,
+            experienceId: 61,
+            runLabel: 'Run 1',
+            hours: 2,
+            note: 'Boss',
+            countsHours: false,
+            synced: true,
+            autoSynced: true,
+          },
+        ],
+      },
+      playing: [
+        { experienceId: 71, gameId: 7, gameName: 'Shadow of the Erdtree', runLabel: 'DLC run', coverImageUrl: null },
+      ] as InProgressExperience[],
+    });
+    fixture.detectChanges();
+    const select = root().querySelector<HTMLSelectElement>('[data-dlc-chooser] select')!;
+    expect([...select.options].map((o) => o.value)).toEqual(['6', '7']);
+    expect(select.value).toBe('6');
+
+    select.value = '7';
+    select.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(root().querySelector('[data-game-link]')!.textContent).toContain('Shadow of the Erdtree');
+    expect(root().querySelector('[data-synced-tag]')).toBeNull();
+    expect(root().textContent).toContain('diary.editor.toRun');
+    save(root());
+    expect(diary.saveDay).toHaveBeenCalledWith(DATE, {
+      note: null,
+      games: [{ gameId: 7, experienceId: 71, hours: 2, note: 'Boss' }],
+    });
+  });
+
+  it('offers no base game or DLC choice for a game without DLCs', () => {
+    const { fixture, root } = setup({ day: savedDay() });
+    fixture.detectChanges();
+    expect(root().querySelector('[data-dlc-chooser]')).toBeNull();
   });
 
   it('asks the platform of an online game played on several and saves it', () => {
