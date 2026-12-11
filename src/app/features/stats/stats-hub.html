@@ -93,19 +93,20 @@
               class="grid grid-cols-3 gap-2 lg:grid-cols-1 lg:content-center lg:gap-3 lg:border-l lg:border-divider lg:pl-8"
               data-hub-years-overview
             >
-              <div class="flex flex-col gap-0.5 rounded-xl border border-card-border bg-hover/40 px-3 py-2.5 lg:px-4 lg:py-3">
-                <dt class="order-2 text-caption text-text-3 md:text-xs">{{ 'stats.hub.years.best' | translate: { year: o.best.year } }}</dt>
+              <div class="flex flex-col justify-start gap-1 rounded-xl border border-card-border bg-hover/40 px-3 py-2.5 lg:px-4 lg:py-3">
+                <dt class="order-2 text-caption leading-tight text-text-3 md:text-xs">
+                  {{ 'stats.hub.years.best' | translate: { hours: (o.best.hours | hours) } }}
+                </dt>
                 <dd class="order-1 font-display text-title font-bold tracking-[-0.02em] text-brand-light">
                   <a [routerLink]="['/years', o.best.year]" class="hover:underline">{{ o.best.year }}</a>
-                  <span class="ml-1.5 font-mono text-xs font-medium text-text-3">{{ o.best.hours | hours }}</span>
                 </dd>
               </div>
-              <div class="flex flex-col gap-0.5 rounded-xl border border-card-border bg-hover/40 px-3 py-2.5 lg:px-4 lg:py-3">
-                <dt class="order-2 text-caption text-text-3 md:text-xs">{{ 'stats.hub.years.average' | translate }}</dt>
+              <div class="flex flex-col justify-start gap-1 rounded-xl border border-card-border bg-hover/40 px-3 py-2.5 lg:px-4 lg:py-3">
+                <dt class="order-2 text-caption leading-tight text-text-3 md:text-xs">{{ 'stats.hub.years.average' | translate }}</dt>
                 <dd class="order-1 font-display text-title font-bold tracking-[-0.02em]">{{ o.average | hours }}</dd>
               </div>
-              <div class="flex flex-col gap-0.5 rounded-xl border border-card-border bg-hover/40 px-3 py-2.5 lg:px-4 lg:py-3">
-                <dt class="order-2 text-caption text-text-3 md:text-xs">{{ 'stats.hub.years.count' | translatePlural: o.count }}</dt>
+              <div class="flex flex-col justify-start gap-1 rounded-xl border border-card-border bg-hover/40 px-3 py-2.5 lg:px-4 lg:py-3">
+                <dt class="order-2 text-caption leading-tight text-text-3 md:text-xs">{{ 'stats.hub.years.count' | translatePlural: o.count }}</dt>
                 <dd class="order-1 font-display text-title font-bold tracking-[-0.02em]">{{ o.count }}</dd>
               </div>
             </dl>

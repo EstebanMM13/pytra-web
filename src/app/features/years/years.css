@@ -154,8 +154,9 @@
 
 .online-figure {
   display: flex;
-  flex-direction: column-reverse;
-  gap: 0.125rem;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 0.25rem;
   border-radius: 0.75rem;
   border: 1px solid color-mix(in srgb, var(--year-online) 22%, transparent);
   background: color-mix(in srgb, var(--year-online) 7%, transparent);

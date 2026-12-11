@@ -755,9 +755,9 @@
       "title": "Online in {{year}}",
       "runs": "Runs",
       "hours": "Online hours",
-      "share": "of your hours this year",
-      "games": "online games",
-      "games_one": "online game",
+      "share": "of the year",
+      "games": "games",
+      "games_one": "game",
       "days": "{{count}} days played",
       "days_one": "{{count}} day played"
     },
@@ -1673,7 +1673,7 @@
         "rating": "Average rating"
       },
       "years": {
-        "best": "Best year",
+        "best": "Best year · {{hours}}",
         "average": "Average per year",
         "count": "Years played",
         "count_one": "Year played"

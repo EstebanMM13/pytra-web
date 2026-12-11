@@ -755,9 +755,9 @@
       "title": "Online en {{year}}",
       "runs": "Partidas",
       "hours": "Horas online",
-      "share": "de tus horas del año",
-      "games": "juegos online",
-      "games_one": "juego online",
+      "share": "del año",
+      "games": "juegos",
+      "games_one": "juego",
       "days": "{{count}} días jugando",
       "days_one": "{{count}} día jugando"
     },
@@ -1673,7 +1673,7 @@
         "rating": "Nota media"
       },
       "years": {
-        "best": "Mejor año",
+        "best": "Mejor año · {{hours}}",
         "average": "Media por año",
         "count": "Años jugados",
         "count_one": "Año jugado"
