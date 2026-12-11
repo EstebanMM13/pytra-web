@@ -6,6 +6,7 @@ import {
   RatingBucket,
   SagaStat,
   Streak,
+  YearStat,
 } from '../../core/models/stats.model';
 import { Params } from '@angular/router';
 import { Game } from '../../core/models/game.model';
@@ -726,6 +727,17 @@ export function yearLongestStreak(days: readonly ActivityDay[]): Streak {
     if (length > best.length) best = { length, startDate: days[start].date, endDate: days[i].date };
   }
   return best;
+}
+
+/** The years played at a glance: the year with the most hours, the mean hours of a played year and their count. */
+export function yearsOverview(
+  years: readonly YearStat[],
+): { best: { year: number; hours: number }; average: number; count: number } | null {
+  const played = years.filter((y) => y.totalHours > 0);
+  if (!played.length) return null;
+  const best = played.reduce((top, y) => (y.totalHours > top.totalHours ? y : top));
+  const total = played.reduce((sum, y) => sum + y.totalHours, 0);
+  return { best: { year: best.year, hours: best.totalHours }, average: total / played.length, count: played.length };
 }
 
 /** The play day with the most hours (the earliest on a tie), or null without days. */

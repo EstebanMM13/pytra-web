@@ -25,6 +25,25 @@
           @if (h.since !== null) {
             <p class="mt-1.5 text-sm text-text-3">{{ 'stats.hub.hero.since' | translate: { year: h.since } }}</p>
           }
+          <!-- Where the hours went: runs and online play -->
+          @if (h.split; as sp) {
+            <div class="mt-3 flex max-w-sm flex-col gap-1.5" data-hub-split>
+              <div class="flex h-1.5 gap-0.5 overflow-hidden rounded-full" aria-hidden="true">
+                <span class="h-full rounded-full bg-brand-light" [style.width.%]="(1 - sp.share) * 100"></span>
+                <span class="h-full rounded-full bg-[oklch(0.78_0.12_205)]" [style.width.%]="sp.share * 100"></span>
+              </div>
+              <p class="flex flex-wrap gap-x-4 gap-y-1 text-caption text-text-3">
+                <span class="flex items-center gap-1.5">
+                  <span class="size-2 rounded-full bg-brand-light" aria-hidden="true"></span>
+                  {{ 'stats.hub.hero.runHours' | translate }} <span class="font-mono text-text-2">{{ sp.runs | hours }}</span>
+                </span>
+                <span class="flex items-center gap-1.5">
+                  <span class="size-2 rounded-full bg-[oklch(0.78_0.12_205)]" aria-hidden="true"></span>
+                  {{ 'years.onlineTag' | translate }} <span class="font-mono text-text-2">{{ sp.online | hours }}</span>
+                </span>
+              </p>
+            </div>
+          }
           @if (h.pills.length) {
             <p class="mt-3 flex flex-wrap gap-1.5">
               @for (pill of h.pills; track pill) {
@@ -35,19 +54,68 @@
         </div>
         <app-stats-cover-stack size="md" compactSize="sm" [covers]="h.covers" [pending]="coversPending()" />
       </div>
+      <!-- All-time figures along the bottom of the hero -->
+      @if (h.figures.length) {
+        <dl class="grid grid-cols-2 divide-divider border-t border-divider sm:grid-cols-4 sm:divide-x" data-hub-hero-figures>
+          @for (f of h.figures; track f.key) {
+            <div
+              class="flex flex-col gap-0.5 px-[18px] py-3 md:px-7 md:py-4"
+              data-hub-hero-figure
+            >
+              <dt class="order-2 text-caption text-text-3 md:text-xs">{{ f.label | translate }}</dt>
+              <dd
+                class="order-1 font-display text-title font-bold tracking-[-0.02em] md:text-stat"
+                [class]="f.rating !== undefined ? 'font-mono ' + (f.rating | ratingTone) : ''"
+              >
+                {{ f.value }}
+              </dd>
+            </div>
+          }
+        </dl>
+      }
     </app-stats-hero>
   }
 
+  <!-- Hours by year: a taller chart (the full-width one read flat) beside the years at a glance. -->
   <section class="rounded-[14px] border border-card-border card-glass p-4 md:p-[22px]" data-hub-years>
     <app-section-header class="mb-3 md:mb-[18px]" [label]="'dashboard.hoursByYear' | translate" />
     @if (yearBars(); as bars) {
       @if (bars.length) {
-        <app-recent-bar-chart [bars]="bars" [height]="190" large expressive [title]="'dashboard.hoursByYear' | translate" />
+        <div class="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_15rem] lg:gap-8">
+          <div class="md:hidden">
+            <app-recent-bar-chart [bars]="bars" [height]="220" expressive [title]="'dashboard.hoursByYear' | translate" />
+          </div>
+          <div class="hidden md:block">
+            <app-recent-bar-chart [bars]="bars" [height]="300" large expressive [title]="'dashboard.hoursByYear' | translate" />
+          </div>
+          @if (yearsOverview(); as o) {
+            <dl
+              class="grid grid-cols-3 gap-2 lg:grid-cols-1 lg:content-center lg:gap-3 lg:border-l lg:border-divider lg:pl-8"
+              data-hub-years-overview
+            >
+              <div class="flex flex-col gap-0.5 rounded-xl border border-card-border bg-hover/40 px-3 py-2.5 lg:px-4 lg:py-3">
+                <dt class="order-2 text-caption text-text-3 md:text-xs">{{ 'stats.hub.years.best' | translate: { year: o.best.year } }}</dt>
+                <dd class="order-1 font-display text-title font-bold tracking-[-0.02em] text-brand-light">
+                  <a [routerLink]="['/years', o.best.year]" class="hover:underline">{{ o.best.year }}</a>
+                  <span class="ml-1.5 font-mono text-xs font-medium text-text-3">{{ o.best.hours | hours }}</span>
+                </dd>
+              </div>
+              <div class="flex flex-col gap-0.5 rounded-xl border border-card-border bg-hover/40 px-3 py-2.5 lg:px-4 lg:py-3">
+                <dt class="order-2 text-caption text-text-3 md:text-xs">{{ 'stats.hub.years.average' | translate }}</dt>
+                <dd class="order-1 font-display text-title font-bold tracking-[-0.02em]">{{ o.average | hours }}</dd>
+              </div>
+              <div class="flex flex-col gap-0.5 rounded-xl border border-card-border bg-hover/40 px-3 py-2.5 lg:px-4 lg:py-3">
+                <dt class="order-2 text-caption text-text-3 md:text-xs">{{ 'stats.hub.years.count' | translatePlural: o.count }}</dt>
+                <dd class="order-1 font-display text-title font-bold tracking-[-0.02em]">{{ o.count }}</dd>
+              </div>
+            </dl>
+          }
+        </div>
       } @else {
         <p class="py-8 text-center text-sm text-muted">{{ 'common.noData' | translate }}</p>
       }
     } @else {
-      <app-skeleton class="h-[190px] rounded-lg" />
+      <app-skeleton class="h-[220px] rounded-lg md:h-[300px]" />
     }
   </section>
 

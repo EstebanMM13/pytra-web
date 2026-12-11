@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { NgTemplateOutlet } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -47,6 +48,7 @@ import {
   topCovers,
   percentFormat,
   withArt,
+  yearsOverview,
 } from './stats.logic';
 
 /**
@@ -97,6 +99,12 @@ function teaser<T>(request: () => Observable<T>) {
   );
 }
 
+/** Runs and online hours of the hero's split bar: each part and the online share (0–1). */
+function hoursSplit(runs: number, online: number): { runs: number; online: number; share: number } {
+  const total = runs + online;
+  return { runs, online, share: total > 0 ? online / total : 0 };
+}
+
 /**
  * Stats summary (`/stats`), the stats area's first tab, all time: the total hours, the hours per
  * year (each opens its year), the number one of each ranking and how you play (streak, time to
@@ -107,6 +115,7 @@ function teaser<T>(request: () => Observable<T>) {
   selector: 'app-stats-hub',
   imports: [
     Navbar,
+    RouterLink,
     NgTemplateOutlet,
     Skeleton,
     StatsCoverStack,
@@ -183,8 +192,20 @@ export class StatsHub {
         sagas ? format.plural('stats.hub.sagasFigure', sagas) : null,
       ].filter((pill): pill is string => pill !== null),
       covers: this.heroCovers(),
+      split: summary && summary.totalOnlineHours > 0 ? hoursSplit(summary.totalSingleplayerHours, summary.totalOnlineHours) : null,
+      figures: summary
+        ? [
+            { key: 'runs', label: 'stats.hub.hero.runs', value: String(summary.totalExperiences ?? 0), rating: undefined },
+            { key: 'platinums', label: 'stats.hub.hero.platinums', value: String(summary.totalPlatinums ?? 0), rating: undefined },
+            { key: 'full', label: 'stats.hub.hero.fullCompletions', value: String(summary.totalFullCompletions ?? 0), rating: undefined },
+            { key: 'rating', label: 'stats.hub.hero.rating', value: format.rating(summary.averageRating), rating: summary.averageRating },
+          ]
+        : [],
     };
   });
+
+  /** Best year, mean per year and years played, beside the hours by year chart; null while loading or without years. */
+  protected readonly yearsOverview = computed(() => yearsOverview(this.byYear() ?? []));
 
   /**
    * The hero's covers: the number one of the most played game, genre, saga and studio cards, then

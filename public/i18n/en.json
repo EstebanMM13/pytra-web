@@ -1665,7 +1665,18 @@
       "ratingsHint_one": "average of {{count}} rating",
       "hero": {
         "since": "played since {{year}}",
-        "label": "Summary of your whole history"
+        "label": "Summary of your whole history",
+        "runHours": "Runs",
+        "runs": "Runs",
+        "platinums": "Platinums",
+        "fullCompletions": "100% completions",
+        "rating": "Average rating"
+      },
+      "years": {
+        "best": "Best year",
+        "average": "Average per year",
+        "count": "Years played",
+        "count_one": "Year played"
       },
       "genresHint": "{{percent}} of your hours · your main genre",
       "leaders": "Your number ones",

@@ -1665,7 +1665,18 @@
       "ratingsHint_one": "nota media de {{count}} valoración",
       "hero": {
         "since": "jugadas desde {{year}}",
-        "label": "Resumen de todo tu historial"
+        "label": "Resumen de todo tu historial",
+        "runHours": "Partidas",
+        "runs": "Partidas",
+        "platinums": "Platinos",
+        "fullCompletions": "Completados al 100%",
+        "rating": "Nota media"
+      },
+      "years": {
+        "best": "Mejor año",
+        "average": "Media por año",
+        "count": "Años jugados",
+        "count_one": "Año jugado"
       },
       "genresHint": "{{percent}} de tus horas · tu género principal",
       "leaders": "Tus números uno",

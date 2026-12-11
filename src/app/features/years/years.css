@@ -120,7 +120,7 @@
 
 /*
  * Online play: one cyan of its own, apart from the brand purple of the runs (and from the tried sky blue).
- * The online section (activity view) gets a faint glow from its top right corner and figures on a tinted tile.
+ * The online section (detail view) gets a faint glow from its top right corner and figures on a tinted tile.
  */
 :host {
   --year-online: oklch(0.78 0.12 205);

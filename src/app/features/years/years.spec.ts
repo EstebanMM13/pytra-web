@@ -170,7 +170,7 @@ describe('Years page', () => {
           { gameId: 8, gameName: 'Raid', coverImageUrl: null, hours: 5, dayCount: 2 },
         ],
       }),
-      'activity',
+      'detail',
     );
 
     const section = el.querySelector('[data-year-online]')!;

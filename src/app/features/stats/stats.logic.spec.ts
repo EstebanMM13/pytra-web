@@ -7,6 +7,7 @@ import {
   activeDayShare,
   recordDay,
   yearLongestStreak,
+  yearsOverview,
   buildHeatmap,
   byDeveloper,
   coverMap,
@@ -601,5 +602,23 @@ describe('recordDay', () => {
     ];
     expect(recordDay(days)).toEqual(days[1]);
     expect(recordDay([])).toBeNull();
+  });
+});
+
+describe('yearsOverview', () => {
+  it('gives the best year, the mean hours of the years played and their count, ignoring empty years', () => {
+    expect(
+      yearsOverview([
+        { year: 2023, totalHours: 100, experienceCount: 3, averageRating: null },
+        { year: 2024, totalHours: 0, experienceCount: 0, averageRating: null },
+        { year: 2025, totalHours: 300, experienceCount: 5, averageRating: null },
+        { year: 2026, totalHours: 200, experienceCount: 4, averageRating: null },
+      ]),
+    ).toEqual({ best: { year: 2025, hours: 300 }, average: 200, count: 3 });
+  });
+
+  it('is null without played years', () => {
+    expect(yearsOverview([])).toBeNull();
+    expect(yearsOverview([{ year: 2024, totalHours: 0, experienceCount: 0, averageRating: null }])).toBeNull();
   });
 });

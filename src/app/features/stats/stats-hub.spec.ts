@@ -50,7 +50,8 @@ describe('Stats summary', () => {
               of({ currentStreak: { length: 4 }, longestStreak: { length: 12 }, activeDays: 30 }),
             getByYear: () => of([{ year: 2024, totalHours: 80 }, { year: 2026, totalHours: 12.5 }]),
             // Undated runs and online hours outside the diary: the all-time total is above the years' 92,5 h.
-            getSummary: () => of({ totalSingleplayerHours: 70, totalOnlineHours: 30 }),
+            getSummary: () =>
+              of({ totalSingleplayerHours: 70, totalOnlineHours: 30, totalExperiences: 21, totalPlatinums: 4, totalFullCompletions: 2, averageRating: 7.9 }),
             getBySaga: () => of([{ sagaId: 1, sagaName: 'Zelda', gameCount: 3, totalHours: 90 }]),
             getByPlatform: () =>
               of({
@@ -179,5 +180,26 @@ describe('Stats summary', () => {
     el.saved$.next();
     el.fixture.detectChanges();
     expect(ratingFigure(el)).toBe('9,00');
+  });
+
+  it('adds the runs and online split and the all-time figures to the hero', () => {
+    const el = setup();
+    const hero = el.querySelector('[data-hub-hero]')!;
+    expect(hero.querySelector('[data-hub-split]')).not.toBeNull();
+    const figures = [...hero.querySelectorAll('[data-hub-hero-figure]')].map((f) => f.textContent!.replace(/\s+/g, ' ').trim());
+    expect(figures).toEqual([
+      expect.stringContaining('21'),
+      expect.stringContaining('4'),
+      expect.stringContaining('2'),
+      expect.stringContaining('7,90'),
+    ]);
+  });
+
+  it('sets the best year, the mean per year and the years played beside the hours by year', () => {
+    const el = setup();
+    const aside = el.querySelector('[data-hub-years] [data-hub-years-overview]')!;
+    expect(aside.textContent).toContain('2024');
+    expect(aside.textContent).toContain('stats.hub.years.best');
+    expect(aside.textContent).toContain('stats.hub.years.average');
   });
 });
