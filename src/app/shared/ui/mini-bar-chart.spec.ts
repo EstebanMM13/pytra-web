@@ -46,12 +46,11 @@ describe('MiniBarChart linked, expressive bars', () => {
     link: `/years/${year}`,
   }));
 
-  function render(options: { expressive?: boolean; items?: MiniBar[]; topTone?: 'gold' | 'muted' } = {}) {
+  function render(options: { expressive?: boolean; items?: MiniBar[] } = {}) {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
     const fixture = TestBed.createComponent(MiniBarChart);
     fixture.componentRef.setInput('bars', options.items ?? bars);
     fixture.componentRef.setInput('expressive', options.expressive ?? true);
-    if (options.topTone) fixture.componentRef.setInput('topTone', options.topTone);
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
     const links = () => [...el.querySelectorAll<HTMLAnchorElement>('a[data-bar-link]')];
@@ -119,22 +118,6 @@ describe('MiniBarChart linked, expressive bars', () => {
     expect(items().every((i) => i.querySelector('[data-ratio]')?.className.includes('mbc-bar'))).toBe(true);
     expect(items().some((i) => i.classList.contains('is-accent') || i.classList.contains('is-top'))).toBe(false);
     expect(items().some((i) => i.querySelector(':scope > span')?.className.includes('text-gold'))).toBe(false);
-  });
-
-  it('draws thin columns: the highest one in full colour, the rest dimmed, its cap label in the text colour', () => {
-    const { el, items } = render({ items: bars.map((b) => ({ ...b, topLabel: b.hint })), topTone: 'muted' });
-    const columns = items().map((i) => i.querySelector('[data-ratio]')!);
-    expect(columns.every((c) => c.classList.contains('max-w-6') && c.classList.contains('rounded-t-[4px]'))).toBe(true);
-    expect(columns.map((c) => c.classList.contains('mbc-rest'))).toEqual([true, false, true]);
-    const caps = items().map((i) => i.querySelector('[data-plot] > span:first-child')!);
-    expect(caps.map((c) => c.textContent!.trim())).toEqual(['40 h', '120 h', '60 h']);
-    expect(caps.map((c) => c.classList.contains('text-text'))).toEqual([false, true, false]);
-    expect(el.querySelector('.text-gold')).toBeNull();
-  });
-
-  it('dims no column of a single-bar chart', () => {
-    const { items } = render({ items: [bars[0]] });
-    expect(items()[0].querySelector('[data-ratio]')!.classList.contains('mbc-rest')).toBe(false);
   });
 
   it('keeps the hint inside the plot: capped under its top and hugging the outer edge at the ends', () => {

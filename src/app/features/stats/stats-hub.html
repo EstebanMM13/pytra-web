@@ -83,10 +83,10 @@
       @if (bars.length) {
         <div class="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_15rem] lg:gap-8">
           <div class="md:hidden">
-            <app-recent-bar-chart [bars]="bars" [height]="220" expressive topTone="muted" [title]="'dashboard.hoursByYear' | translate" />
+            <app-recent-bar-chart [bars]="bars" [height]="220" expressive [title]="'dashboard.hoursByYear' | translate" />
           </div>
           <div class="hidden md:block">
-            <app-recent-bar-chart [bars]="bars" [height]="300" large expressive topTone="muted" [title]="'dashboard.hoursByYear' | translate" />
+            <app-recent-bar-chart [bars]="bars" [height]="300" large expressive [title]="'dashboard.hoursByYear' | translate" />
           </div>
           @if (yearsOverview(); as o) {
             <!-- One panel split by hairlines (side column on desktop), like the stat strips. -->
