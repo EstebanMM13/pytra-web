@@ -33,6 +33,7 @@ import { Segmented, SegmentedOption } from '../../shared/ui/segmented';
 import { PytraMark } from '../../shared/ui/pytra-mark';
 import { Skeleton } from '../../shared/ui/skeleton';
 import { StatCard } from '../../shared/ui/stat-card';
+import { StatStrip } from '../../shared/ui/stat-strip';
 import { formatDayMonthYear, todayIso } from '../../shared/utils/run-dates';
 import { Game } from '../../core/models/game.model';
 import { platformDisplayName } from '../../shared/ui/platform-label';
@@ -64,6 +65,7 @@ type DashboardSection = 'playing' | 'summary' | 'byYear' | 'bySaga' | 'topRated'
     RatingPipe,
     RatingTonePipe,
     StatCard,
+    StatStrip,
     SectionHeader,
     RunRow,
     GameCover,

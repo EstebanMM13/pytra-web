@@ -24,7 +24,7 @@ import { RunRow } from '../../shared/ui/run-row';
 import { ScrollParallax } from '../../shared/ui/scroll-parallax';
 import { SectionHeader } from '../../shared/ui/section-header';
 import { Skeleton } from '../../shared/ui/skeleton';
-import { StatCard } from '../../shared/ui/stat-card';
+import { StatCard, figureFontSize } from '../../shared/ui/stat-card';
 import { formatRelativeTime } from '../../shared/utils/relative-time';
 import { Segmented, SegmentedOption } from '../../shared/ui/segmented';
 import { StatsActivity } from '../stats/stats-activity';
@@ -161,6 +161,8 @@ export class Years {
   protected readonly noYears = computed(() => this.year() === null && this.years()?.length === 0);
 
   protected readonly viewOptions = VIEW_OPTIONS;
+  /** Font size that keeps a figure on one line within its cell (see StatCard). */
+  protected readonly figureSize = figureFontSize;
   protected readonly view = toSignal(
     this.route.queryParamMap.pipe(
       map((params) => VIEW_OPTIONS.find((option) => option.value === params.get('view'))?.value ?? VIEW_OPTIONS[0].value),

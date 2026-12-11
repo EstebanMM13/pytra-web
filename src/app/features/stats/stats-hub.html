@@ -83,31 +83,32 @@
       @if (bars.length) {
         <div class="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_15rem] lg:gap-8">
           <div class="md:hidden">
-            <app-recent-bar-chart [bars]="bars" [height]="220" expressive [title]="'dashboard.hoursByYear' | translate" />
+            <app-recent-bar-chart [bars]="bars" [height]="220" expressive topTone="muted" [title]="'dashboard.hoursByYear' | translate" />
           </div>
           <div class="hidden md:block">
-            <app-recent-bar-chart [bars]="bars" [height]="300" large expressive [title]="'dashboard.hoursByYear' | translate" />
+            <app-recent-bar-chart [bars]="bars" [height]="300" large expressive topTone="muted" [title]="'dashboard.hoursByYear' | translate" />
           </div>
           @if (yearsOverview(); as o) {
+            <!-- One panel split by hairlines (side column on desktop), like the stat strips. -->
             <dl
-              class="grid grid-cols-3 gap-2 lg:grid-cols-1 lg:content-center lg:gap-3 lg:border-l lg:border-divider lg:pl-8"
+              class="grid grid-cols-3 divide-x divide-divider overflow-hidden rounded-xl border border-card-border bg-hover/30 lg:grid-cols-1 lg:content-center lg:divide-x-0 lg:divide-y lg:self-center"
               data-hub-years-overview
             >
-              <div class="flex flex-col justify-start gap-1 rounded-xl border border-card-border bg-hover/40 px-3 py-2.5 lg:px-4 lg:py-3">
+              <div class="flex flex-col items-center gap-1 px-2 py-3 text-center lg:items-start lg:px-5 lg:py-4 lg:text-left">
                 <dt class="order-2 text-caption leading-tight text-text-3 md:text-xs">
                   {{ 'stats.hub.years.best' | translate: { hours: (o.best.hours | hours) } }}
                 </dt>
-                <dd class="order-1 font-display text-title font-bold tracking-[-0.02em] text-brand-light">
+                <dd class="order-1 font-display text-title leading-none font-bold tracking-[-0.02em] text-brand-light md:text-stat">
                   <a [routerLink]="['/years', o.best.year]" class="hover:underline">{{ o.best.year }}</a>
                 </dd>
               </div>
-              <div class="flex flex-col justify-start gap-1 rounded-xl border border-card-border bg-hover/40 px-3 py-2.5 lg:px-4 lg:py-3">
+              <div class="flex flex-col items-center gap-1 px-2 py-3 text-center lg:items-start lg:px-5 lg:py-4 lg:text-left">
                 <dt class="order-2 text-caption leading-tight text-text-3 md:text-xs">{{ 'stats.hub.years.average' | translate }}</dt>
-                <dd class="order-1 font-display text-title font-bold tracking-[-0.02em]">{{ o.average | hours }}</dd>
+                <dd class="order-1 font-display text-title leading-none font-bold tracking-[-0.02em] md:text-stat">{{ o.average | hours }}</dd>
               </div>
-              <div class="flex flex-col justify-start gap-1 rounded-xl border border-card-border bg-hover/40 px-3 py-2.5 lg:px-4 lg:py-3">
+              <div class="flex flex-col items-center gap-1 px-2 py-3 text-center lg:items-start lg:px-5 lg:py-4 lg:text-left">
                 <dt class="order-2 text-caption leading-tight text-text-3 md:text-xs">{{ 'stats.hub.years.count' | translatePlural: o.count }}</dt>
-                <dd class="order-1 font-display text-title font-bold tracking-[-0.02em]">{{ o.count }}</dd>
+                <dd class="order-1 font-display text-title leading-none font-bold tracking-[-0.02em] md:text-stat">{{ o.count }}</dd>
               </div>
             </dl>
           }

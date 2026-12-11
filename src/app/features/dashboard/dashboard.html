@@ -25,12 +25,12 @@
         </h1>
         @if (summary() || summaryFailed()) {
           <p
-            class="mt-2 flex max-w-full items-center gap-2 text-sm text-text-2 md:mt-3"
+            class="mt-2 flex max-w-full items-start gap-2 text-sm leading-snug text-text-2 md:mt-3"
             [attr.title]="tagline().key | translatePlural: tagline().count : tagline().params"
             data-tagline
           >
-            <svg [lucideIcon]="icons.sparkles" [size]="14" class="shrink-0 text-text-2" aria-hidden="true"></svg>
-            <span class="truncate">{{ tagline().key | translatePlural: tagline().count : tagline().params }}</span>
+            <svg [lucideIcon]="icons.sparkles" [size]="14" class="mt-[3px] shrink-0 text-gold" aria-hidden="true"></svg>
+            <span class="line-clamp-2 wrap-break-word">{{ tagline().key | translatePlural: tagline().count : tagline().params }}</span>
           </p>
         }
       } @else {
@@ -45,16 +45,18 @@
             routerLink="/diary"
             [queryParams]="diaryToday"
             data-diary-card
-            class="hover-lift flex items-center gap-3 rounded-xl border border-card-border card-glass px-4 py-3.5"
+            class="hover-lift flex items-center gap-3 rounded-xl border border-brand-line bg-brand-tint px-3.5 py-3"
           >
-            <span class="grid size-10 shrink-0 place-items-center rounded-lg bg-brand-tint text-brand-light" aria-hidden="true">
-              <svg [lucideIcon]="icons.notebookPen" [size]="20"></svg>
+            <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-brand text-white shadow-[0_4px_14px_-4px_var(--pt-brand)]" aria-hidden="true">
+              <svg [lucideIcon]="icons.notebookPen" [size]="18"></svg>
             </span>
             <span class="min-w-0 flex-1">
-              <span class="block text-body font-semibold">{{ 'dashboard.diary.title' | translate }}</span>
-              <span class="block text-label text-text-3">{{ 'dashboard.diary.text' | translate }}</span>
+              <span class="block text-body leading-snug font-semibold text-text">{{ 'dashboard.diary.title' | translate }}</span>
+              <span class="block text-label leading-snug text-text-2">{{ 'dashboard.diary.text' | translate }}</span>
             </span>
-            <svg [lucideIcon]="icons.arrowRight" [size]="18" class="shrink-0 text-brand-light" aria-hidden="true"></svg>
+            <span class="grid size-8 shrink-0 place-items-center rounded-full bg-brand/15 text-brand-light" aria-hidden="true">
+              <svg [lucideIcon]="icons.arrowRight" [size]="16"></svg>
+            </span>
           </a>
         }
         @if (pending().count > 0) {
@@ -137,11 +139,12 @@
       </ol>
     </section>
   } @else {
-    <!-- Stats: same 6 cards everywhere (3 x 2 on mobile and tablet, one row on desktop) -->
-    <section class="grid grid-cols-3 gap-2 md:gap-3 lg:grid-cols-6">
+    <!-- Stats: one panel of 6 cells split by hairlines (3 x 2 on mobile and tablet, one row on desktop) -->
+    <section>
       @if (summary(); as s) {
-        <!-- Every card: centred figure plus one line of context under it. -->
+        <!-- Every cell: centred figure plus one line of context under it. -->
         @let h = statLines();
+        <app-stat-strip class="grid-cols-3 lg:grid-cols-6" data-dashboard-stats>
         <app-stat-card
           centered
           [link]="statLinks.games.link"
@@ -201,12 +204,15 @@
           tone="gold-tile"
           [hint]="h?.rating ?? null"
         />
+        </app-stat-strip>
       } @else if (!summaryFailed()) {
-        @for (i of [1, 2, 3, 4, 5, 6]; track i) {
-          <app-skeleton class="h-[84px] rounded-xl md:h-[118px]" />
-        }
+        <div class="grid grid-cols-3 gap-2 md:gap-3 lg:grid-cols-6">
+          @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+            <app-skeleton class="h-[84px] rounded-xl md:h-[118px]" />
+          }
+        </div>
       } @else {
-        <div class="col-span-full"><ng-container *ngTemplateOutlet="sectionError" /></div>
+        <ng-container *ngTemplateOutlet="sectionError" />
       }
     </section>
 
@@ -336,10 +342,10 @@
         @if (yearBars(); as bars) {
           @if (bars.length) {
             <div class="hidden min-h-[200px] flex-1 flex-col md:flex">
-              <app-recent-bar-chart class="flex-1" [bars]="bars" [height]="null" large expressive [title]="'dashboard.hoursByYear' | translate" />
+              <app-recent-bar-chart class="flex-1" [bars]="bars" [height]="null" large expressive topTone="muted" [title]="'dashboard.hoursByYear' | translate" />
             </div>
             <div class="md:hidden">
-              <app-recent-bar-chart [bars]="bars" [height]="190" large expressive [title]="'dashboard.hoursByYear' | translate" />
+              <app-recent-bar-chart [bars]="bars" [height]="190" large expressive topTone="muted" [title]="'dashboard.hoursByYear' | translate" />
             </div>
           } @else {
             @if (failed('byYear')) {

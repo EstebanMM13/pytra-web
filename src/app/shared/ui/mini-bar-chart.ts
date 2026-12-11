@@ -104,13 +104,16 @@ export type BarOrientation = 'vertical' | 'horizontal';
             @if (bar.topLabel) {
               <span
                 class="shrink-0 font-mono leading-none"
-                [class]="(large() ? 'text-label ' : 'text-micro md:text-caption ') + (topTone() === 'gold' ? 'text-gold' : 'text-muted')"
+                [class]="
+                  (large() ? 'text-label ' : 'text-micro md:text-caption ') +
+                  (topTone() === 'gold' ? 'text-gold' : bar.top && expressive() ? 'font-semibold text-text' : 'text-muted')
+                "
               >{{ bar.topLabel }}</span>
             }
             <!-- The bar fills its share of the plot left after the top labels' row. -->
             <div
               class="bar-grow w-full shrink-0"
-              [class]="barClass(bar.top)"
+              [class]="barClass(bar.top, bar.rest)"
               [style.height]="'calc((100% - ' + topReserve() + 'px) * ' + bar.ratio + ')'"
               [style.animation-delay.ms]="i * (expressive() ? 70 : 40)"
               [attr.data-ratio]="bar.ratio"
@@ -190,11 +193,19 @@ export type BarOrientation = 'vertical' | 'horizontal';
     }
     .mbc-bar {
       background-image: linear-gradient(to top, var(--mbc-base), var(--mbc-tip));
+      transition-property: filter, box-shadow, opacity;
       animation-duration: 600ms;
       animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-      transition-property: filter, box-shadow;
       transition-duration: calc(180ms * var(--pt-motion, 1));
       transition-timing-function: ease-out;
+    }
+
+    /* The highest bar carries the story; the others step back until one is highlighted. */
+    .mbc-rest {
+      opacity: 0.45;
+    }
+    .is-active .mbc-rest {
+      opacity: 1;
     }
 
     /* Highlight: the active bar brightens and glows, the others step back. */
@@ -276,13 +287,19 @@ export class MiniBarChart {
     const ratios = barRatios(bars.map((b) => b.value));
     // The highest bar (the best year / month) takes the lighter brand tone when there is a series.
     const highlight = bars.length > 1;
-    return bars.map((bar, i) => ({ ...bar, ratio: ratios[i], top: highlight && ratios[i] === 1 }));
+    return bars.map((bar, i) => {
+      const top = highlight && ratios[i] === 1;
+      return { ...bar, ratio: ratios[i], top, rest: highlight && !top };
+    });
   });
 
-  /** Classes of a vertical bar: the expressive gradient, or flat brand tones (lighter for the top bar). */
-  protected barClass(top: boolean): string {
+  /**
+   * Classes of a vertical bar: the expressive gradient (thin columns, the highest one in full colour and
+   * the rest dimmed), or flat brand tones (lighter for the top bar).
+   */
+  protected barClass(top: boolean, rest: boolean): string {
     if (this.expressive()) {
-      return (this.dense() ? 'rounded-t-[4px] ' : 'rounded-t-md ') + 'mbc-bar';
+      return 'mbc-bar max-w-6 rounded-t-[4px]' + (rest ? ' mbc-rest' : '');
     }
     return (this.dense() ? 'rounded-t-[3px] ' : 'rounded-t ') + (top ? 'bg-brand-light' : 'bg-brand');
   }

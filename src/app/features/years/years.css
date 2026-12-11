@@ -152,13 +152,24 @@
   );
 }
 
-.online-figure {
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-start;
-  gap: 0.25rem;
+.online-figures {
+  overflow: hidden;
   border-radius: 0.75rem;
   border: 1px solid color-mix(in srgb, var(--year-online) 22%, transparent);
   background: color-mix(in srgb, var(--year-online) 7%, transparent);
-  padding: 0.625rem 0.75rem;
+}
+
+.online-figure {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  padding: 0.75rem 0.5rem;
+  text-align: center;
+}
+
+.online-figure + .online-figure {
+  border-left: 1px solid color-mix(in srgb, var(--year-online) 18%, transparent);
 }

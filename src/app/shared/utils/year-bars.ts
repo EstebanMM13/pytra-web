@@ -13,8 +13,8 @@ export function yearHourBars(years: readonly YearStat[], locale: string): MiniBa
         value: y.totalHours,
         label: `'${String(y.year).slice(-2)}`,
         fullLabel: String(y.year),
-        // Whole hours keep the per-year label on one line under narrow bars.
-        subLabel: `${Math.round(y.totalHours)} h`,
+        // On the column's cap; whole hours keep it on one line over a thin column.
+        topLabel: `${Math.round(y.totalHours)} h`,
         title: `${y.year}: ${hours}`,
         hint: hours,
         link: `/years/${y.year}`,
