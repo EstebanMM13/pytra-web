@@ -184,17 +184,22 @@ describe('LibraryFilters', () => {
     const { fixture, el, trigger } = setup();
     trigger.click();
     fixture.detectChanges();
-    const pick = (selector: string, value: string) => {
-      const select = el.querySelector<HTMLSelectElement>(selector)!;
-      select.value = value;
-      select.dispatchEvent(new Event('change'));
+    // The app's themed dropdown (no native <select>): open it, then tap the option.
+    const options = (selector: string) => {
+      el.querySelector<HTMLButtonElement>(`${selector} button[aria-haspopup="listbox"]`)!.click();
+      fixture.detectChanges();
+      return [...el.querySelectorAll<HTMLElement>(`${selector} [role="option"]`)];
+    };
+    const pick = (selector: string, label: string) => {
+      options(selector).find((o) => o.textContent?.trim() === label)!.click();
       fixture.detectChanges();
     };
+    expect(el.querySelector('select')).toBeNull();
     pick('[data-rating-min]', '7');
     expect(fixture.componentInstance.rating()).toEqual({ min: 7, max: null });
     expect(trigger.textContent).toContain('1');
 
-    pick('[data-rating-max]', '8.5');
+    pick('[data-rating-max]', '8,5');
     expect(fixture.componentInstance.rating()).toEqual({ min: 7, max: 8.5 });
 
     pick('[data-rating-max]', '5');
@@ -203,10 +208,10 @@ describe('LibraryFilters', () => {
     pick('[data-rating-min]', '9');
     expect(fixture.componentInstance.rating()).toEqual({ min: 9, max: 9 });
 
-    pick('[data-rating-max]', '');
-    pick('[data-rating-min]', '');
+    pick('[data-rating-max]', 'library.filters.ratingAny');
+    pick('[data-rating-min]', 'library.filters.ratingAny');
     expect(fixture.componentInstance.rating()).toBeNull();
-    expect(el.querySelector<HTMLSelectElement>('[data-rating-min]')!.options).toHaveLength(22);
+    expect(options('[data-rating-min]')).toHaveLength(22);
   });
 
   it('filters by developer and publisher with searchable multi-selects that count as filters', () => {

@@ -19,6 +19,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { PlatformRef } from '../../core/models/platform.model';
 import { platformNameKey } from '../../core/services/platform.logic';
 import { Combobox, ComboboxOption } from '../../shared/ui/combobox';
+import { Dropdown, DropdownOption } from '../../shared/ui/dropdown';
 import { ICONS } from '../../shared/ui/icons';
 import { GAME_CATEGORIES, LIBRARY_SORTS, LibraryCategoryFilter, LibrarySort, RatingRange } from './library.logic';
 import { formatRating, ratingLocale } from '../../shared/utils/rating-format';
@@ -31,7 +32,7 @@ import { formatRating, ratingLocale } from '../../shared/utils/rating-format';
  */
 @Component({
   selector: 'app-library-filters',
-  imports: [TranslatePipe, LucideDynamicIcon, Combobox],
+  imports: [TranslatePipe, LucideDynamicIcon, Combobox, Dropdown],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'relative block',
@@ -134,34 +135,33 @@ import { formatRating, ratingLocale } from '../../shared/utils/rating-format';
             {{ 'library.filters.rating' | translate }}
           </h3>
           <div class="flex gap-2" role="group" aria-labelledby="library-filter-rating">
-            <label class="flex flex-1 flex-col gap-1 text-xs text-text-2">
-              {{ 'library.filters.ratingMin' | translate }}
-              <select
-                class="h-9 rounded-lg border border-border bg-surface px-2 text-label text-text"
+            <div class="flex min-w-0 flex-1 flex-col gap-1">
+              <span class="text-xs text-text-2">{{ 'library.filters.ratingMin' | translate }}</span>
+              <app-dropdown
+                stretch
+                class="w-full"
+                [options]="ratingOptions()"
                 [value]="ratingMinValue()"
-                (change)="setRatingMin($any($event.target).value)"
+                (valueChange)="setRatingMin($event)"
+                [ariaLabel]="'library.filters.ratingMin' | translate"
+                [highlighted]="ratingMinValue() !== ''"
                 data-rating-min
-              >
-                <option value="">{{ 'library.filters.ratingAny' | translate }}</option>
-                @for (value of ratingSteps; track value) {
-                  <option [value]="value" [selected]="ratingMinValue() === String(value)">{{ formatStep(value) }}</option>
-                }
-              </select>
-            </label>
-            <label class="flex flex-1 flex-col gap-1 text-xs text-text-2">
-              {{ 'library.filters.ratingMax' | translate }}
-              <select
-                class="h-9 rounded-lg border border-border bg-surface px-2 text-label text-text"
+              />
+            </div>
+            <div class="flex min-w-0 flex-1 flex-col gap-1">
+              <span class="text-xs text-text-2">{{ 'library.filters.ratingMax' | translate }}</span>
+              <app-dropdown
+                stretch
+                class="w-full"
+                align="end"
+                [options]="ratingOptions()"
                 [value]="ratingMaxValue()"
-                (change)="setRatingMax($any($event.target).value)"
+                (valueChange)="setRatingMax($event)"
+                [ariaLabel]="'library.filters.ratingMax' | translate"
+                [highlighted]="ratingMaxValue() !== ''"
                 data-rating-max
-              >
-                <option value="">{{ 'library.filters.ratingAny' | translate }}</option>
-                @for (value of ratingSteps; track value) {
-                  <option [value]="value" [selected]="ratingMaxValue() === String(value)">{{ formatStep(value) }}</option>
-                }
-              </select>
-            </label>
+              />
+            </div>
           </div>
           <p class="text-xs text-faint">{{ 'library.filters.ratingHint' | translate }}</p>
         </section>
@@ -404,7 +404,11 @@ export class LibraryFilters {
   );
   /** Half points from 0 to 10, the values the rating range can take. */
   protected readonly ratingSteps: readonly number[] = Array.from({ length: 21 }, (_, i) => i / 2);
-  protected readonly String = String;
+  /** "Cualquiera", then every half point, for both ends of the range. */
+  protected readonly ratingOptions = computed<DropdownOption[]>(() => [
+    { value: '', label: 'library.filters.ratingAny' },
+    ...this.ratingSteps.map((value) => ({ value: String(value), label: this.formatStep(value) })),
+  ]);
   private readonly translate = inject(TranslateService);
   protected readonly ratingMinValue = computed(() => {
     const range = this.rating();
