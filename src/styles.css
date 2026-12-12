@@ -330,30 +330,27 @@
 
 /*
  * Route changes between pages (router withViewTransitions; same-page query changes skip it, see
- * core/view-transitions.ts): the old page recedes (fade, slight shrink and blur) and the new one
- * settles in from a soft focus with a short rise.
+ * core/view-transitions.ts): a quick fade with a short rise. Kept short and without `filter: blur`,
+ * which Android WebView paints slowly over the whole screen: the new page is visible almost at once.
  */
 ::view-transition-old(root) {
-  animation: pt-route-out 180ms cubic-bezier(0.4, 0, 1, 1) both;
+  animation: pt-route-out 90ms linear both;
 }
 
 ::view-transition-new(root) {
-  animation: pt-route-in 380ms cubic-bezier(0.22, 1, 0.36, 1) 70ms both;
+  animation: pt-route-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes pt-route-out {
   to {
     opacity: 0;
-    transform: scale(0.985);
-    filter: blur(4px);
   }
 }
 
 @keyframes pt-route-in {
   from {
     opacity: 0;
-    transform: translateY(10px) scale(1.01);
-    filter: blur(6px);
+    transform: translateY(6px);
   }
 }
 
@@ -405,13 +402,13 @@
  * detail hero, and shrinks back on Back, above the page cross-fade.
  */
 ::view-transition-group(game-cover) {
-  animation-duration: 380ms;
+  animation-duration: 260ms;
   animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 ::view-transition-old(game-cover),
 ::view-transition-new(game-cover) {
-  animation-duration: 380ms;
+  animation-duration: 260ms;
   height: 100%;
   object-fit: cover;
 }

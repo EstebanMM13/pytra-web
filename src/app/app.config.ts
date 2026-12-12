@@ -6,7 +6,7 @@ import {
   provideAppInitializer,
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
-import { provideRouter, withInMemoryScrolling, withViewTransitions } from '@angular/router';
+import { provideRouter, withInMemoryScrolling, withPreloading, withViewTransitions } from '@angular/router';
 import { provideTranslateHttpLoader } from '@ngx-translate/http-loader';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { authInterceptor } from './core/interceptors/auth.interceptor';
@@ -14,6 +14,7 @@ import { routes } from './app.routes';
 import { setUpScrollRestoration } from './core/scroll-restoration';
 import { VIEW_TRANSITION_OPTIONS } from './core/view-transitions';
 import { isNativePlatform } from './core/native-platform';
+import { NativePreloading } from './core/native-preloading';
 import { ThemeService } from './core/services/theme.service';
 import { PreferencesService, applyLanguage } from './core/services/preferences.service';
 import { AppUpdateService } from './core/services/app-update.service';
@@ -24,6 +25,8 @@ export const appConfig: ApplicationConfig = {
     provideRouter(
       routes,
       withViewTransitions(VIEW_TRANSITION_OPTIONS),
+      // Android / iOS app: every page's code is loaded ahead, so a tap never waits for it.
+      withPreloading(NativePreloading),
       // Scroll positions are restored by `setUpScrollRestoration`, which waits for the page's data.
       withInMemoryScrolling({ scrollPositionRestoration: 'disabled', anchorScrolling: 'enabled' }),
     ),
