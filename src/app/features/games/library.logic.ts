@@ -56,6 +56,10 @@ export interface LibraryQuery {
   text: string;
   status: LibraryStatusFilter;
   sort: LibrarySort;
+  /** The sort's opposite direction: fewest hours, worst rating, Z–A, oldest played. Missing values stay last. */
+  reverse?: boolean;
+  /** Game rating range (`rating=7-8.5`, `rating=9-`), both ends included; unrated games are left out. */
+  rating?: RatingRange | null;
   /** Catalog platform ids (as text, they live in the URL); a game matches with ANY of them. Empty: all. */
   platforms?: readonly string[];
   /** Genre ids; a game matches when it has ALL of them. Empty: all. */
@@ -313,6 +317,7 @@ export function matchesPanelFilters(
     matchesReleaseYear(game, query.released) &&
     matchesRuns(game, query, play, dlcs) &&
     matchesAchievements(game, query) &&
+    matchesRating(game, query.rating) &&
     family.some((g) => matchesPlatforms(g, query.platforms)) &&
     family.some((g) => matchesGenres(g, query.genres)) &&
     matchesCategory(game, query.category) &&
@@ -328,10 +333,11 @@ export function matchesPanelFilters(
 export function panelFilterCount(
   query: Pick<
     LibraryQuery,
-    'category' | 'platforms' | 'genres' | 'developers' | 'publishers' | 'platinum' | 'fullCompletion' | 'decade' | 'released' | 'play'
+    'category' | 'platforms' | 'genres' | 'developers' | 'publishers' | 'platinum' | 'fullCompletion' | 'decade' | 'released' | 'play' | 'rating'
   >,
 ): number {
   return (
+    (query.rating ? 1 : 0) +
     (query.decade !== null && query.decade !== undefined ? 1 : 0) +
     (query.released !== null && query.released !== undefined ? 1 : 0) +
     playFilterCount(query.play ?? NO_PLAY_FILTERS) +
@@ -414,23 +420,32 @@ export function countByStatus(
 
 const byName = (a: Game, b: Game) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base' });
 
-/** Descending by a nullable number; missing values always go last, ties by name. */
-function byNumberDesc(pick: (g: Game) => number | null | undefined) {
-  return (a: Game, b: Game): number => {
-    const va = pick(a) ?? null;
-    const vb = pick(b) ?? null;
-    if (va === null && vb === null) {
-      return byName(a, b);
-    }
-    if (va === null) {
-      return 1;
-    }
-    if (vb === null) {
-      return -1;
-    }
-    return vb - va || byName(a, b);
-  };
+/**
+ * Missing values (null) always last, whatever the direction; between two present values `compare`
+ * decides, flipped when reversed; ties and two missing values by name.
+ */
+function nullsLast<V>(pick: (g: Game) => V | null | undefined, compare: (a: V, b: V) => number) {
+  return (reverse: boolean) =>
+    (a: Game, b: Game): number => {
+      const va = pick(a) ?? null;
+      const vb = pick(b) ?? null;
+      if (va === null && vb === null) {
+        return byName(a, b);
+      }
+      if (va === null) {
+        return 1;
+      }
+      if (vb === null) {
+        return -1;
+      }
+      const order = compare(va, vb);
+      return reverse ? -order : order;
+    };
 }
+
+/** Descending by a nullable number (ascending when reversed), ties by name. */
+const byNumberDesc = (pick: (g: Game) => number | null | undefined) =>
+  nullsLast(pick, (va: number, vb: number) => vb - va || 0);
 
 /** Sortable `yyyy-MM-dd` for "last played": the exact date, else the end of `lastPlayedYear`. */
 export function lastPlayedKey(game: Game): string | null {
@@ -440,24 +455,32 @@ export function lastPlayedKey(game: Game): string | null {
   return game.lastPlayedYear != null ? `${String(game.lastPlayedYear).padStart(4, '0')}-12-31` : null;
 }
 
-const COMPARATORS: Record<LibrarySort, (a: Game, b: Game) => number> = {
+const recentKey = (g: Game): string | null => lastPlayedKey(g);
+
+const COMPARATORS: Record<LibrarySort, (reverse: boolean) => (a: Game, b: Game) => number> = {
   // Most recent `lastPlayedAt` first; games without it fall back to `lastPlayedYear`
   // (compared as the year's last day), then most recently updated, then name.
-  recent: (a, b) => {
-    const ka = lastPlayedKey(a);
-    const kb = lastPlayedKey(b);
-    if (ka !== kb) {
-      return ka === null ? 1 : kb === null ? -1 : kb.localeCompare(ka);
-    }
-    return (b.updatedAt ?? '').localeCompare(a.updatedAt ?? '') || byName(a, b);
-  },
-  name: byName,
+  recent: nullsLast(recentKey, (ka: string, kb: string) => kb.localeCompare(ka)),
+  name: (reverse) => (a, b) => (reverse ? byName(b, a) : byName(a, b)),
   rating: byNumberDesc(gameRating),
   hours: byNumberDesc((g) => (g.totalHours ? g.totalHours : null)),
 };
 
-export function sortGames(games: readonly Game[], sort: LibrarySort): Game[] {
-  return [...games].sort(COMPARATORS[sort]);
+/** Tie-breaks of the recent sort between two played games with the same day (or year). */
+function recentTieBreak(a: Game, b: Game, reverse: boolean): number {
+  const order = (b.updatedAt ?? '').localeCompare(a.updatedAt ?? '') || byName(a, b);
+  return reverse ? -order : order;
+}
+
+export function sortGames(games: readonly Game[], sort: LibrarySort, reverse = false): Game[] {
+  const compare = COMPARATORS[sort](reverse);
+  return [...games].sort((a, b) => {
+    const order = compare(a, b);
+    if (sort !== 'recent' || order !== 0) return order;
+    const ka = recentKey(a);
+    if (ka === null) return order;
+    return recentTieBreak(a, b, reverse);
+  });
 }
 
 export function filterGames(
@@ -471,6 +494,7 @@ export function filterGames(
       (g) => matchesPanelFilters(g, query, play, dlcs) && matchesLibraryStatus(g, query.status, query, play, dlcs),
     ),
     query.sort,
+    query.reverse ?? false,
   );
 }
 
@@ -493,6 +517,11 @@ export function parseStatusFilter(value: string | null): LibraryStatusFilter {
   return (LIBRARY_STATUS_FILTERS as readonly string[]).includes(value ?? '')
     ? (value as LibraryStatusFilter)
     : 'ALL';
+}
+
+/** `rev=1`: the sort runs the other way. */
+export function parseReverse(value: string | null): boolean {
+  return value === '1';
 }
 
 export function parseSort(value: string | null): LibrarySort {
@@ -656,4 +685,36 @@ export function rowStatus(game: Game): ExperienceStatus | null {
  */
 export function gameRating(game: Pick<Game, 'averageRating' | 'bestRating'>): number | null {
   return game.averageRating ?? game.bestRating ?? null;
+}
+
+/** A game rating range, half points from 0 to 10; `max` null means open-ended. */
+export interface RatingRange {
+  min: number;
+  max: number | null;
+}
+
+const RATING_VALUE = String.raw`(10|\d)(?:\.(0|5))?`;
+const RATING_RANGE = new RegExp(`^${RATING_VALUE}-(?:${RATING_VALUE})?$`);
+
+/** `rating=7-8.5` / `rating=9-`: half points between 0 and 10, `min <= max`; anything else is null. */
+export function parseRatingRange(value: string | null | undefined): RatingRange | null {
+  const match = RATING_RANGE.exec(value ?? '');
+  if (!match) return null;
+  const min = Number(`${match[1]}.${match[2] ?? 0}`);
+  const max = match[3] !== undefined ? Number(`${match[3]}.${match[4] ?? 0}`) : null;
+  if (min > 10 || (max !== null && (max > 10 || max < min))) return null;
+  return { min, max };
+}
+
+/** URL form of a rating range (`7-8.5`, `9-`); null (param removed) when it lets every rating through. */
+export function serializeRatingRange(range: RatingRange | null | undefined): string | null {
+  if (!range || (range.min <= 0 && range.max === null)) return null;
+  return `${range.min}-${range.max ?? ''}`;
+}
+
+/** Inside the rating range (both ends included); with a range set, unrated games are out. */
+export function matchesRating(game: Pick<Game, 'averageRating' | 'bestRating'>, range: RatingRange | null | undefined): boolean {
+  if (!range) return true;
+  const rating = gameRating(game);
+  return rating !== null && rating >= range.min && (range.max === null || rating <= range.max);
 }

@@ -15,12 +15,13 @@ import {
 } from '@angular/core';
 import { CollapseStateService } from '../../core/services/collapse-state.service';
 import { LucideDynamicIcon } from '@lucide/angular';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { PlatformRef } from '../../core/models/platform.model';
 import { platformNameKey } from '../../core/services/platform.logic';
 import { Combobox, ComboboxOption } from '../../shared/ui/combobox';
 import { ICONS } from '../../shared/ui/icons';
-import { GAME_CATEGORIES, LIBRARY_SORTS, LibraryCategoryFilter, LibrarySort } from './library.logic';
+import { GAME_CATEGORIES, LIBRARY_SORTS, LibraryCategoryFilter, LibrarySort, RatingRange } from './library.logic';
+import { formatRating, ratingLocale } from '../../shared/utils/rating-format';
 
 /**
  * "Filtrar y ordenar" button of the library toolbar with its panel: sort, type (category), achievements
@@ -100,14 +101,69 @@ import { GAME_CATEGORIES, LIBRARY_SORTS, LibraryCategoryFilter, LibrarySort } fr
                 type="button"
                 role="radio"
                 [attr.aria-checked]="sort() === option"
+                [attr.aria-label]="
+                  sort() === option
+                    ? ('library.sort.' + option | translate) + ': ' + (directionKey() | translate)
+                    : ('library.sort.' + option | translate)
+                "
                 (click)="sortChange.emit(option)"
-                class="rounded-full border px-3 py-1.5 text-label"
+                class="flex items-center gap-1 rounded-full border px-3 py-1.5 text-label"
                 [class]="sort() === option ? 'border-brand-line bg-brand-tint text-text' : 'border-border text-text-2 hover:border-border-strong'"
+                [attr.data-sort-option]="option"
               >
                 {{ 'library.sort.' + option | translate }}
+                @if (sort() === option) {
+                  <svg
+                    [lucideIcon]="icons.chevronDown"
+                    [size]="14"
+                    class="shrink-0 transition-transform"
+                    [class.rotate-180]="reverse()"
+                    aria-hidden="true"
+                  ></svg>
+                }
               </button>
             }
           </div>
+          <p class="text-xs text-faint" data-sort-direction>
+            {{ directionKey() | translate }} · {{ 'library.filters.sortAgain' | translate }}
+          </p>
+        </section>
+
+        <section class="flex flex-col gap-2 border-t border-divider py-3.5" data-filter-rating>
+          <h3 id="library-filter-rating" class="text-caption font-medium tracking-[0.08em] text-muted uppercase">
+            {{ 'library.filters.rating' | translate }}
+          </h3>
+          <div class="flex gap-2" role="group" aria-labelledby="library-filter-rating">
+            <label class="flex flex-1 flex-col gap-1 text-xs text-text-2">
+              {{ 'library.filters.ratingMin' | translate }}
+              <select
+                class="h-9 rounded-lg border border-border bg-surface px-2 text-label text-text"
+                [value]="ratingMinValue()"
+                (change)="setRatingMin($any($event.target).value)"
+                data-rating-min
+              >
+                <option value="">{{ 'library.filters.ratingAny' | translate }}</option>
+                @for (value of ratingSteps; track value) {
+                  <option [value]="value" [selected]="ratingMinValue() === String(value)">{{ formatStep(value) }}</option>
+                }
+              </select>
+            </label>
+            <label class="flex flex-1 flex-col gap-1 text-xs text-text-2">
+              {{ 'library.filters.ratingMax' | translate }}
+              <select
+                class="h-9 rounded-lg border border-border bg-surface px-2 text-label text-text"
+                [value]="ratingMaxValue()"
+                (change)="setRatingMax($any($event.target).value)"
+                data-rating-max
+              >
+                <option value="">{{ 'library.filters.ratingAny' | translate }}</option>
+                @for (value of ratingSteps; track value) {
+                  <option [value]="value" [selected]="ratingMaxValue() === String(value)">{{ formatStep(value) }}</option>
+                }
+              </select>
+            </label>
+          </div>
+          <p class="text-xs text-faint">{{ 'library.filters.ratingHint' | translate }}</p>
         </section>
 
         <section class="flex flex-col gap-2 border-t border-divider py-3.5">
@@ -299,6 +355,10 @@ export class LibraryFilters {
 
   readonly category = input.required<LibraryCategoryFilter>();
   readonly sort = input<LibrarySort>('recent');
+  /** The sort runs the other way (tapping the chosen sort again flips it). */
+  readonly reverse = input(false);
+  /** Picked game rating range; null: any rating. */
+  readonly rating = input<RatingRange | null>(null);
   readonly platformIds = input.required<readonly string[]>();
   readonly genreIds = input.required<readonly number[]>();
   /** Platforms the library's games were played on. */
@@ -327,6 +387,7 @@ export class LibraryFilters {
   readonly developersChange = output<string[]>();
   readonly publishersChange = output<string[]>();
   readonly sortChange = output<LibrarySort>();
+  readonly ratingChange = output<RatingRange | null>();
   readonly platinumChange = output<boolean>();
   readonly fullCompletionChange = output<boolean>();
   readonly playedYearChange = output<number | null>();
@@ -336,7 +397,23 @@ export class LibraryFilters {
   protected readonly categoryChoices: readonly LibraryCategoryFilter[] = ['ALL', ...GAME_CATEGORIES];
   protected readonly sortChoices = LIBRARY_SORTS;
   /** A sort other than the default: a dot on the button (the count is for filters only). */
-  protected readonly customSort = computed(() => this.sort() !== 'recent');
+  protected readonly customSort = computed(() => this.sort() !== 'recent' || this.reverse());
+  /** Words for the chosen sort and direction ("Menos horas primero"). */
+  protected readonly directionKey = computed(
+    () => `library.sortDirection.${this.sort()}.${this.reverse() ? 'reversed' : 'normal'}`,
+  );
+  /** Half points from 0 to 10, the values the rating range can take. */
+  protected readonly ratingSteps: readonly number[] = Array.from({ length: 21 }, (_, i) => i / 2);
+  protected readonly String = String;
+  private readonly translate = inject(TranslateService);
+  protected readonly ratingMinValue = computed(() => {
+    const range = this.rating();
+    return range && range.min > 0 ? String(range.min) : '';
+  });
+  protected readonly ratingMaxValue = computed(() => {
+    const max = this.rating()?.max;
+    return max !== null && max !== undefined ? String(max) : '';
+  });
   protected readonly open = signal(false);
   protected readonly count = computed(
     () =>
@@ -348,6 +425,7 @@ export class LibraryFilters {
       this.developerNames().length +
       this.publisherNames().length +
       (this.playedYear() !== null ? 1 : 0) +
+      (this.rating() ? 1 : 0) +
       this.linkFilterCount(),
   );
   protected readonly yearChoices = computed<(number | null)[]>(() => [null, ...this.years()]);
@@ -358,6 +436,28 @@ export class LibraryFilters {
   protected readonly publisherIds = computed(() => idsOf(this.publishers(), this.publisherNames()));
   protected readonly namesOf = namesOf;
   protected readonly platformLabel = (name: string): string => platformNameKey(name) ?? name;
+
+  protected formatStep(value: number): string {
+    return formatRating(value, value % 1 ? 1 : 0, ratingLocale(this.translate.getCurrentLang()));
+  }
+
+  /** A new minimum; a maximum below it moves up with it. */
+  protected setRatingMin(value: string): void {
+    const min = value === '' ? 0 : Number(value);
+    const max = this.rating()?.max ?? null;
+    this.emitRating(min, max !== null && max < min ? min : max);
+  }
+
+  /** A new maximum; a minimum above it moves down with it. */
+  protected setRatingMax(value: string): void {
+    const max = value === '' ? null : Number(value);
+    const min = this.rating()?.min ?? 0;
+    this.emitRating(max !== null && min > max ? max : min, max);
+  }
+
+  private emitRating(min: number, max: number | null): void {
+    this.ratingChange.emit(min <= 0 && max === null ? null : { min, max });
+  }
 
   protected isPlatformPicked(id: number): boolean {
     return this.platformIds().includes(String(id));

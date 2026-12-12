@@ -114,6 +114,8 @@
           [platformIds]="query().platforms"
           [genreIds]="query().genres"
           [sort]="query().sort"
+          [reverse]="query().reverse"
+          [rating]="query().rating"
           [platforms]="platforms()"
           [genreOptions]="genreOptions()"
           [developerNames]="query().developers"
@@ -134,6 +136,7 @@
           (platinumChange)="setPlatinum($event)"
           (fullCompletionChange)="setFullCompletion($event)"
           (sortChange)="setSort($event)"
+          (ratingChange)="setRating($event)"
           (cleared)="clearPanelFilters()"
         />
         <div

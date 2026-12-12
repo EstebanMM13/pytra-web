@@ -1,7 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideTranslateService } from '@ngx-translate/core';
-import { LibraryCategoryFilter, LibrarySort } from './library.logic';
+import { LibraryCategoryFilter, LibrarySort, RatingRange } from './library.logic';
 import { LibraryFilters, idsOf, namesOf } from './library-filters';
 
 @Component({
@@ -12,6 +12,9 @@ import { LibraryFilters, idsOf, namesOf } from './library-filters';
     [genreIds]="genres()"
     [sort]="sort()"
     (sortChange)="sort.set($event)"
+    [reverse]="reverse()"
+    [rating]="rating()"
+    (ratingChange)="rating.set($event)"
     [platforms]="platformRefs"
     [genreOptions]="genreOptions"
     (categoryChange)="category.set($event)"
@@ -35,6 +38,8 @@ class Host {
   readonly platforms = signal<readonly string[]>([]);
   readonly genres = signal<readonly number[]>([]);
   readonly sort = signal<LibrarySort>('recent');
+  readonly reverse = signal(false);
+  readonly rating = signal<RatingRange | null>(null);
   readonly platformRefs = [
     { id: 1, name: 'PC', color: '#888' },
     { id: 2, name: 'PS5', color: '#44f' },
@@ -145,6 +150,63 @@ describe('LibraryFilters', () => {
     expect(el.querySelector('[data-sort-dot]')).not.toBeNull();
     expect(trigger.querySelector('.font-mono')).toBeNull();
     expect(button('library.sort.rating').getAttribute('aria-checked')).toBe('true');
+  });
+
+  it('marks the chosen sort with its direction and says how to reverse it', () => {
+    const { fixture, el, trigger, button } = setup();
+    trigger.click();
+    fixture.detectChanges();
+    button('library.sort.hours').click();
+    fixture.detectChanges();
+    const arrow = () => button('library.sort.hours').querySelector('svg');
+    const direction = () => el.querySelector('[data-sort-direction]')!.textContent!;
+    expect(arrow()).not.toBeNull();
+    expect(arrow()!.classList.contains('rotate-180')).toBe(false);
+    expect(button('library.sort.name').querySelector('svg')).toBeNull();
+    expect(direction()).toContain('library.sortDirection.hours.normal');
+    expect(direction()).toContain('library.filters.sortAgain');
+
+    fixture.componentInstance.reverse.set(true);
+    fixture.detectChanges();
+    expect(arrow()!.classList.contains('rotate-180')).toBe(true);
+    expect(direction()).toContain('library.sortDirection.hours.reversed');
+    expect(button('library.sort.hours').getAttribute('aria-label')).toContain('library.sortDirection.hours.reversed');
+  });
+
+  it('shows the custom sort dot for the default sort reversed', () => {
+    const { fixture, el } = setup();
+    fixture.componentInstance.reverse.set(true);
+    fixture.detectChanges();
+    expect(el.querySelector('[data-sort-dot]')).not.toBeNull();
+  });
+
+  it('filters by a rating range that counts as one filter and keeps min <= max', () => {
+    const { fixture, el, trigger } = setup();
+    trigger.click();
+    fixture.detectChanges();
+    const pick = (selector: string, value: string) => {
+      const select = el.querySelector<HTMLSelectElement>(selector)!;
+      select.value = value;
+      select.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+    };
+    pick('[data-rating-min]', '7');
+    expect(fixture.componentInstance.rating()).toEqual({ min: 7, max: null });
+    expect(trigger.textContent).toContain('1');
+
+    pick('[data-rating-max]', '8.5');
+    expect(fixture.componentInstance.rating()).toEqual({ min: 7, max: 8.5 });
+
+    pick('[data-rating-max]', '5');
+    expect(fixture.componentInstance.rating()).toEqual({ min: 5, max: 5 });
+
+    pick('[data-rating-min]', '9');
+    expect(fixture.componentInstance.rating()).toEqual({ min: 9, max: 9 });
+
+    pick('[data-rating-max]', '');
+    pick('[data-rating-min]', '');
+    expect(fixture.componentInstance.rating()).toBeNull();
+    expect(el.querySelector<HTMLSelectElement>('[data-rating-min]')!.options).toHaveLength(22);
   });
 
   it('filters by developer and publisher with searchable multi-selects that count as filters', () => {

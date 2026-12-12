@@ -50,6 +50,10 @@ import {
   dlcIndex,
   dlcCount,
   LIBRARY_STATUS_FILTERS,
+  matchesRating,
+  parseRatingRange,
+  serializeRatingRange,
+  parseReverse,
 } from './library.logic';
 
 const PC = { id: 1, name: 'PC', color: '#8A857C' };
@@ -760,5 +764,86 @@ describe('filters checked on the same run', () => {
     const old = buildPlayIndex({ runs: [{ ...run({}), platinum: undefined }], onlineYears: [] });
     const query: LibraryQuery = { text: '', status: 'ALL', sort: 'name', platinum: true, play: year(2025) };
     expect(filterGames([dawn], query, old)).toHaveLength(1);
+  });
+});
+
+describe('rating filter', () => {
+  const base: LibraryQuery = { text: '', status: 'ALL', sort: 'recent' };
+
+  it('keeps games whose rating is inside the range, both ends included', () => {
+    expect(matchesRating(hollow, { min: 9, max: 9.5 })).toBe(true);
+    expect(matchesRating(pokemon, { min: 8, max: 8 })).toBe(true);
+    expect(matchesRating(celeste, { min: 9.5, max: null })).toBe(false);
+    expect(matchesRating(pokemon, { min: 0, max: 7.5 })).toBe(false);
+    expect(filterGames(all, { ...base, rating: { min: 9, max: null } }).map((g) => g.id)).toEqual([3, 1]);
+  });
+
+  it('leaves out unrated games only while a range is set', () => {
+    expect(matchesRating(unplayed, { min: 0, max: 10 })).toBe(false);
+    expect(matchesRating(unplayed, null)).toBe(true);
+    expect(matchesRating(unplayed, undefined)).toBe(true);
+  });
+
+  it("uses the game's average rating when the API sends it", () => {
+    expect(matchesRating({ ...pokemon, bestRating: 10, averageRating: 7 }, { min: 9, max: null })).toBe(false);
+  });
+
+  it('reads and writes the URL form, half points between 0 and 10', () => {
+    expect(parseRatingRange('7-8.5')).toEqual({ min: 7, max: 8.5 });
+    expect(parseRatingRange('9-')).toEqual({ min: 9, max: null });
+    expect(parseRatingRange('0-5')).toEqual({ min: 0, max: 5 });
+    expect(parseRatingRange('8-7')).toBeNull();
+    expect(parseRatingRange('11-')).toBeNull();
+    expect(parseRatingRange('7.25-8')).toBeNull();
+    expect(parseRatingRange('abc')).toBeNull();
+    expect(parseRatingRange(null)).toBeNull();
+    expect(serializeRatingRange({ min: 7, max: 8.5 })).toBe('7-8.5');
+    expect(serializeRatingRange({ min: 9, max: null })).toBe('9-');
+    expect(serializeRatingRange({ min: 0, max: null })).toBeNull();
+    expect(serializeRatingRange(null)).toBeNull();
+  });
+
+  it('counts as one panel filter', () => {
+    expect(panelFilterCount({ rating: { min: 7, max: null } })).toBe(1);
+    expect(panelFilterCount({ rating: null })).toBe(0);
+  });
+});
+
+describe('reversed sort', () => {
+  it('lists the fewest hours first, games without hours still last', () => {
+    expect(sortGames(all, 'hours', true).map((g) => g.id)).toEqual([3, 1, 2, 4, 5]);
+  });
+
+  it('lists the worst rated first, unrated still last', () => {
+    expect(sortGames(all, 'rating', true).map((g) => g.id)).toEqual([2, 3, 1, 4, 5]);
+  });
+
+  it('sorts names from Z to A', () => {
+    expect(sortGames(all, 'name', true).map((g) => g.name)).toEqual([
+      'Pokémon Rojo',
+      'Hollow Knight',
+      'Celeste',
+      'Bloodborne',
+      'Alan Wake',
+    ]);
+  });
+
+  it('lists the oldest played first, never played still last', () => {
+    expect(sortGames(all, 'recent', true).map((g) => g.id)).toEqual([1, 3, 2, 4, 5]);
+  });
+
+  it('keeps the normal order when not reversed', () => {
+    expect(sortGames(all, 'hours', false)).toEqual(sortGames(all, 'hours'));
+  });
+
+  it('is applied by filterGames from the query', () => {
+    const query: LibraryQuery = { text: '', status: 'ALL', sort: 'hours', reverse: true };
+    expect(filterGames(all, query).map((g) => g.id)).toEqual([3, 1, 2, 4, 5]);
+  });
+
+  it('reads the URL flag', () => {
+    expect(parseReverse('1')).toBe(true);
+    expect(parseReverse(null)).toBe(false);
+    expect(parseReverse('0')).toBe(false);
   });
 });

@@ -3,7 +3,8 @@ import { toObservable, toSignal, takeUntilDestroyed } from '@angular/core/rxjs-i
 import { ActivatedRoute, Params, Router, RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { ICONS } from '../../shared/ui/icons';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { formatRating, ratingLocale } from '../../shared/utils/rating-format';
 import { Subscription, catchError, filter, map, of } from 'rxjs';
 import { Game } from '../../core/models/game.model';
 import { GameService } from '../../core/services/game.service';
@@ -64,6 +65,10 @@ import {
   parseNameList,
   parsePage,
   parseSort,
+  parseReverse,
+  parseRatingRange,
+  serializeRatingRange,
+  RatingRange,
   parseStatusFilter,
   pruneIds,
   pruneNames,
@@ -106,7 +111,8 @@ interface FilterChip {
     | 'decade'
     | 'released'
     | 'days'
-    | 'hours';
+    | 'hours'
+    | 'rating';
   id: string;
   /** Translation key (or plain text), translated with `params`. */
   label: string;
@@ -201,6 +207,8 @@ export class Games {
             text: params.get('q') ?? '',
             status: parseStatusFilter(params.get('status')),
             sort: parseSort(params.get('sort')),
+            reverse: parseReverse(params.get('rev')),
+            rating: parseRatingRange(params.get('rating')),
             platforms: parseIdList(params.get('platform')).map(String),
             genres: parseIdList(params.get('genre')),
             category: parseCategoryFilter(params.get('category')),
@@ -371,8 +379,23 @@ export class Games {
             : 'library.filters.hoursChip';
       chips.push({ kind: 'hours', id: 'hours', label, params: { ...runHours } });
     }
+    if (query.rating) {
+      const { min, max } = query.rating;
+      const label =
+        max === null ? 'library.filters.ratingChipMin' : min <= 0 ? 'library.filters.ratingChipMax' : 'library.filters.ratingChip';
+      chips.push({
+        kind: 'rating',
+        id: 'rating',
+        label,
+        params: { min: this.formatRatingValue(min), max: max === null ? null : this.formatRatingValue(max) },
+      });
+    }
     return chips;
   });
+  private readonly translate = inject(TranslateService);
+  private formatRatingValue(value: number): string {
+    return formatRating(value, value % 1 ? 1 : 0, ratingLocale(this.translate.getCurrentLang()));
+  }
   protected readonly platformLabel = (name: string): string => platformNameKey(name) ?? name;
   protected readonly runCount = computed(() =>
     this.libraryGames().reduce((sum, g) => sum + (g.experienceCount ?? 0), 0),
@@ -518,9 +541,16 @@ export class Games {
     this.updateQuery({ status: status === 'ALL' ? null : status, page: null });
   }
 
+  /** A new sort starts in its normal direction; the chosen sort again flips the direction. */
   protected setSort(sort: string): void {
     const parsed: LibrarySort = parseSort(sort);
-    this.updateQuery({ sort: parsed === 'recent' ? null : parsed, page: null });
+    const { sort: current, reverse } = this.query();
+    const flip = parsed === current ? !reverse : false;
+    this.updateQuery({ sort: parsed === 'recent' ? null : parsed, rev: flip ? '1' : null, page: null });
+  }
+
+  protected setRating(range: RatingRange | null): void {
+    this.updateQuery({ rating: serializeRatingRange(range), page: null });
   }
 
   protected setPlatforms(platforms: readonly string[]): void {
@@ -564,6 +594,7 @@ export class Games {
     else if (chip.kind === 'released') this.updateQuery({ released: null, page: null });
     else if (chip.kind === 'days') this.updateQuery({ days: null, page: null });
     else if (chip.kind === 'hours') this.updateQuery({ hours: null, page: null });
+    else if (chip.kind === 'rating') this.setRating(null);
     else this.setGenres(query.genres.filter((g) => String(g) !== chip.id));
   }
 
@@ -578,6 +609,7 @@ export class Games {
       pub: null,
       platinum: null,
       full: null,
+      rating: null,
       page: null,
     });
   }
@@ -612,6 +644,7 @@ export class Games {
       pub: null,
       platinum: null,
       full: null,
+      rating: null,
       page: null,
     });
   }

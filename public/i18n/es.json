@@ -1118,6 +1118,12 @@
       "rating": "Nota",
       "hours": "Horas"
     },
+    "sortDirection": {
+      "recent": { "normal": "Más reciente primero", "reversed": "Más antiguo primero" },
+      "name": { "normal": "De la A a la Z", "reversed": "De la Z a la A" },
+      "rating": { "normal": "Mejor nota primero", "reversed": "Peor nota primero" },
+      "hours": { "normal": "Más horas primero", "reversed": "Menos horas primero" }
+    },
     "statusLabel": "Filtrar por estado",
     "status": {
       "ALL": "Todos",
@@ -1199,7 +1205,16 @@
       "daysChipOpen": "Terminado en {{min}}+ días",
       "hoursChip": "Partidas de {{min}}–{{max}} h",
       "hoursChipOpen": "Partidas de {{min}}+ h",
-      "hoursChipBelow": "Partidas de menos de {{max}} h"
+      "hoursChipBelow": "Partidas de menos de {{max}} h",
+      "rating": "Nota",
+      "ratingMin": "Mínima",
+      "ratingMax": "Máxima",
+      "ratingAny": "Cualquiera",
+      "ratingHint": "Según la nota media del juego. Los juegos sin nota no salen.",
+      "ratingChip": "Nota {{min}}–{{max}}",
+      "ratingChipMin": "Nota ≥ {{min}}",
+      "ratingChipMax": "Nota ≤ {{max}}",
+      "sortAgain": "Toca otra vez el orden elegido para invertirlo."
     },
     "statusShort": "Estado",
     "playFactsError": "No se pudieron cargar tus partidas para aplicar este filtro.",

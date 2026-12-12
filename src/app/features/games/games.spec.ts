@@ -682,6 +682,56 @@ describe('Games library order', () => {
     expect(listed()).toEqual(['/games/3', '/games/1']);
   });
 
+  it('reverses a chosen sort from the URL', async () => {
+    const short: Game = { ...dated, totalHours: 5 };
+    const long: Game = { ...online, totalHours: 900 };
+    const { listed } = await setup([short, long], { url: '/games?sort=hours&rev=1' });
+    expect(listed()).toEqual(['/games/1', '/games/3']);
+  });
+
+  it('flips the direction when the chosen sort is tapped again, and a new sort starts normal', async () => {
+    const short: Game = { ...dated, totalHours: 5 };
+    const long: Game = { ...online, totalHours: 900 };
+    const { harness, el, listed } = await setup([short, long]);
+    const router = TestBed.inject(Router);
+    el.querySelector<HTMLButtonElement>('button[aria-haspopup="dialog"]')!.click();
+    harness.detectChanges();
+    const sortChip = (option: string) => el.querySelector<HTMLButtonElement>(`[data-sort-option="${option}"]`)!;
+    sortChip('hours').click();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    expect(router.url).toContain('sort=hours');
+    expect(router.url).not.toContain('rev=');
+    expect(listed()).toEqual(['/games/3', '/games/1']);
+
+    sortChip('hours').click();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    expect(router.url).toContain('rev=1');
+    expect(listed()).toEqual(['/games/1', '/games/3']);
+
+    sortChip('name').click();
+    await harness.fixture.whenStable();
+    expect(router.url).toContain('sort=name');
+    expect(router.url).not.toContain('rev=');
+  });
+
+  it('filters by the rating range in the URL and shows a removable chip', async () => {
+    const great: Game = { ...dated, averageRating: 9 };
+    const meh: Game = { ...online, averageRating: 6 };
+    const { harness, el, listed } = await setup([great, meh, undated], { url: '/games?rating=8-' });
+    expect(listed()).toEqual(['/games/1']);
+    const chip = [...el.querySelectorAll('[role="group"] span')]
+      .find((s) => s.textContent?.includes('library.filters.ratingChipMin'))
+      ?.querySelector('button');
+    expect(chip).toBeDefined();
+    chip!.click();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    expect(TestBed.inject(Router).url).not.toContain('rating=');
+    expect(listed()).toEqual(['/games/1', '/games/3', '/games/2']);
+  });
+
   it('pages the desktop table over the ordered results', async () => {
     const { el, listed } = await setup([online, ...many], { wide: true, view: 'list' });
     expect(listed().length).toBe(10);

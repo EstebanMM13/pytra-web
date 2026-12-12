@@ -1118,6 +1118,12 @@
       "rating": "Rating",
       "hours": "Hours"
     },
+    "sortDirection": {
+      "recent": { "normal": "Most recent first", "reversed": "Oldest first" },
+      "name": { "normal": "A to Z", "reversed": "Z to A" },
+      "rating": { "normal": "Best rated first", "reversed": "Worst rated first" },
+      "hours": { "normal": "Most hours first", "reversed": "Fewest hours first" }
+    },
     "statusLabel": "Filter by status",
     "status": {
       "ALL": "All",
@@ -1199,7 +1205,16 @@
       "daysChipOpen": "Finished in {{min}}+ days",
       "hoursChip": "{{min}}–{{max}} h runs",
       "hoursChipOpen": "{{min}}+ h runs",
-      "hoursChipBelow": "Runs under {{max}} h"
+      "hoursChipBelow": "Runs under {{max}} h",
+      "rating": "Rating",
+      "ratingMin": "Minimum",
+      "ratingMax": "Maximum",
+      "ratingAny": "Any",
+      "ratingHint": "By the game's average rating. Unrated games are left out.",
+      "ratingChip": "Rating {{min}}–{{max}}",
+      "ratingChipMin": "Rating ≥ {{min}}",
+      "ratingChipMax": "Rating ≤ {{max}}",
+      "sortAgain": "Tap the chosen sort again to reverse it."
     },
     "statusShort": "Status",
     "playFactsError": "Couldn't load your runs to apply this filter.",
