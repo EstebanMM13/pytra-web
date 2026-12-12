@@ -2,7 +2,7 @@ import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideTranslateService } from '@ngx-translate/core';
 import { LibraryCategoryFilter, LibrarySort, RatingRange } from './library.logic';
-import { LibraryFilters, idsOf, namesOf } from './library-filters';
+import { LibraryFilters, idsOf, namesOf, ratingFilterSteps } from './library-filters';
 
 @Component({
   imports: [LibraryFilters],
@@ -278,5 +278,46 @@ describe('library filter name ids', () => {
     expect(idsOf(names, ['Sega', 'Konami', 'Capcom'])).toEqual([2, 0]);
     expect(namesOf(names, [2, 0, 9, -1])).toEqual(['Sega', 'Capcom']);
     expect(namesOf(names, idsOf(names, ['FromSoftware']))).toEqual(['FromSoftware']);
+  });
+});
+
+describe('ratingFilterSteps', () => {
+  it('offers half points on 0-10 with decimals, whole points without them', () => {
+    expect(ratingFilterSteps('10', 'hundredths')).toHaveLength(21);
+    expect(ratingFilterSteps('10', 'half')).toHaveLength(21);
+    expect(ratingFilterSteps('10', 'integer')).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  });
+
+  it('offers steps of 5 on 0-100 (stored half points)', () => {
+    const steps = ratingFilterSteps('100', 'integer');
+    expect(steps).toHaveLength(21);
+    expect(steps[1]).toBe(0.5);
+  });
+
+  it('follows the precision on 0-5: whole, half or quarter points', () => {
+    expect(ratingFilterSteps('5', 'integer')).toEqual([0, 2, 4, 6, 8, 10]);
+    expect(ratingFilterSteps('5', 'half')).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(ratingFilterSteps('5', 'hundredths')).toHaveLength(21);
+  });
+});
+
+describe('LibraryFilters rating scale', () => {
+  it('shows the rating range on the scale picked in the settings, keeping 0-10 values', () => {
+    localStorage.setItem('pytra_preferences', JSON.stringify({ ratingScale: '100', ratingPrecision: 'integer' }));
+    TestBed.configureTestingModule({ imports: [Host], providers: [provideTranslateService()] });
+    const fixture = TestBed.createComponent(Host);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    el.querySelector<HTMLButtonElement>('button[aria-haspopup="dialog"]')!.click();
+    fixture.detectChanges();
+    el.querySelector<HTMLButtonElement>('[data-rating-min] button[aria-haspopup="listbox"]')!.click();
+    fixture.detectChanges();
+    const labels = [...el.querySelectorAll('[data-rating-min] [role="option"]')].map((o) => o.textContent!.trim());
+    expect(labels.slice(0, 4)).toEqual(['library.filters.ratingAny', '0', '5', '10']);
+    expect(labels.at(-1)).toBe('100');
+    [...el.querySelectorAll<HTMLElement>('[data-rating-min] [role="option"]')].find((o) => o.textContent!.trim() === '85')!.click();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.rating()).toEqual({ min: 8.5, max: null });
+    localStorage.clear();
   });
 });

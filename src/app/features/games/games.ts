@@ -4,7 +4,8 @@ import { ActivatedRoute, Params, Router, RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { ICONS } from '../../shared/ui/icons';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { formatRating, ratingLocale } from '../../shared/utils/rating-format';
+import { formatScaledPoint } from '../../shared/utils/rating-scale';
+import { PreferencesService } from '../../core/services/preferences.service';
 import { Subscription, catchError, filter, map, of } from 'rxjs';
 import { Game } from '../../core/models/game.model';
 import { GameService } from '../../core/services/game.service';
@@ -393,8 +394,10 @@ export class Games {
     return chips;
   });
   private readonly translate = inject(TranslateService);
+  private readonly preferences = inject(PreferencesService);
+  /** A 0–10 filter bound on the rating scale picked in the settings ("85" on 0–100). */
   private formatRatingValue(value: number): string {
-    return formatRating(value, value % 1 ? 1 : 0, ratingLocale(this.translate.getCurrentLang()));
+    return formatScaledPoint(value, this.preferences.ratingScale(), this.translate.getCurrentLang() ?? 'es');
   }
   protected readonly platformLabel = (name: string): string => platformNameKey(name) ?? name;
   protected readonly runCount = computed(() =>

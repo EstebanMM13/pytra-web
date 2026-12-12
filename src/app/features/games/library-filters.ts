@@ -22,7 +22,8 @@ import { Combobox, ComboboxOption } from '../../shared/ui/combobox';
 import { Dropdown, DropdownOption } from '../../shared/ui/dropdown';
 import { ICONS } from '../../shared/ui/icons';
 import { GAME_CATEGORIES, LIBRARY_SORTS, LibraryCategoryFilter, LibrarySort, RatingRange } from './library.logic';
-import { formatRating, ratingLocale } from '../../shared/utils/rating-format';
+import { PreferencesService, RatingPrecision } from '../../core/services/preferences.service';
+import { RatingScale, formatScaledPoint, isValidScaledRating, toRatingScale } from '../../shared/utils/rating-scale';
 
 /**
  * "Filtrar y ordenar" button of the library toolbar with its panel: sort, type (category), achievements
@@ -402,13 +403,25 @@ export class LibraryFilters {
   protected readonly directionKey = computed(
     () => `library.sortDirection.${this.sort()}.${this.reverse() ? 'reversed' : 'normal'}`,
   );
-  /** Half points from 0 to 10, the values the rating range can take. */
-  protected readonly ratingSteps: readonly number[] = Array.from({ length: 21 }, (_, i) => i / 2);
-  /** "Cualquiera", then every half point, for both ends of the range. */
-  protected readonly ratingOptions = computed<DropdownOption[]>(() => [
-    { value: '', label: 'library.filters.ratingAny' },
-    ...this.ratingSteps.map((value) => ({ value: String(value), label: this.formatStep(value) })),
-  ]);
+  private readonly preferences = inject(PreferencesService);
+  /**
+   * "Cualquiera", then the steps of the rating scale and precision picked in the settings (values
+   * stay 0–10, as stored and in the URL). A picked value off those steps (an older link) stays listed.
+   */
+  protected readonly ratingOptions = computed<DropdownOption[]>(() => {
+    const scale = this.preferences.ratingScale();
+    const steps = new Set(ratingFilterSteps(scale, this.preferences.ratingPrecision()));
+    const range = this.rating();
+    if (range && range.min > 0) steps.add(range.min);
+    if (range?.max != null) steps.add(range.max);
+    const lang = this.translate.getCurrentLang() ?? 'es';
+    return [
+      { value: '', label: 'library.filters.ratingAny' },
+      ...[...steps]
+        .sort((a, b) => a - b)
+        .map((value) => ({ value: String(value), label: formatScaledPoint(value, scale, lang) })),
+    ];
+  });
   private readonly translate = inject(TranslateService);
   protected readonly ratingMinValue = computed(() => {
     const range = this.rating();
@@ -440,10 +453,6 @@ export class LibraryFilters {
   protected readonly publisherIds = computed(() => idsOf(this.publishers(), this.publisherNames()));
   protected readonly namesOf = namesOf;
   protected readonly platformLabel = (name: string): string => platformNameKey(name) ?? name;
-
-  protected formatStep(value: number): string {
-    return formatRating(value, value % 1 ? 1 : 0, ratingLocale(this.translate.getCurrentLang()));
-  }
 
   /** A new minimum; a maximum below it moves up with it. */
   protected setRatingMin(value: string): void {
@@ -567,4 +576,15 @@ export function idsOf(names: readonly string[], picked: readonly string[]): numb
 /** Names behind combobox option ids (indexes in `names`), in pick order. */
 export function namesOf(names: readonly string[], ids: readonly number[]): string[] {
   return ids.flatMap((id) => (id >= 0 && id < names.length ? [names[id]] : []));
+}
+
+/**
+ * Stored (0–10) half points the rating filter offers on a scale and precision: those that are a
+ * whole step of the precision on that scale. 0–10: half points (whole without decimals); 0–100:
+ * steps of 5; 0–5: whole, half or quarter points.
+ */
+export function ratingFilterSteps(scale: RatingScale, precision: RatingPrecision): number[] {
+  return Array.from({ length: 21 }, (_, i) => i / 2).filter((stored) =>
+    isValidScaledRating(toRatingScale(stored, scale), scale, precision),
+  );
 }
