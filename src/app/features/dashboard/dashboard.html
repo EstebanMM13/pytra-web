@@ -161,12 +161,10 @@
       <div class="contents md:flex md:min-w-0 md:flex-[999_1_560px] md:flex-col md:gap-5">
         <!-- Playing now -->
         <section class="order-1 rounded-[14px] border border-card-border card-glass p-4 md:p-[22px]" data-playing>
-          <app-section-header
-            class="mb-3 md:mb-[18px]"
-            [label]="playing()?.length ? ('dashboard.playingNowCount' | translate: { count: playing()!.length }) : ('dashboard.playingNow' | translate)"
-          >
+          <div class="flex items-center gap-3 mb-3 md:mb-[18px]">
+            <app-section-header class="min-w-0 flex-1" [label]="playing()?.length ? ('dashboard.playingNowCount' | translate: { count: playing()!.length }) : ('dashboard.playingNow' | translate)" />
             <ng-container *ngTemplateOutlet="cardLink; context: { label: 'dashboard.links.library', link: '/games', params: libraryLinks.playing }" />
-          </app-section-header>
+          </div>
           @if (playing() === null) {
             <div class="flex flex-col gap-2.5">
               <app-skeleton class="h-[150px] rounded-xl" />
@@ -240,7 +238,11 @@
                         [postgame]="!!run.postgame"
                       >
                         @if (daysPlaying(run); as days) {
-                          <span class="shrink-0 font-mono text-caption text-faint">{{ days }}</span>
+                          <span runRowBelow class="mt-1 inline-block font-mono text-caption text-faint sm:hidden">{{ days }}</span>
+                        }
+                        <!-- Separate block: a control-flow block is only routed to a named slot when it has one root -->
+                        @if (daysPlaying(run); as days) {
+                          <span class="hidden shrink-0 font-mono text-caption text-faint sm:block">{{ days }}</span>
                         }
                       </app-run-row>
                     </a>
@@ -279,9 +281,10 @@
 
         <!-- Your week -->
         <section class="order-3 rounded-[14px] border border-card-border card-glass p-4 md:p-[22px]" data-week>
-          <app-section-header class="mb-3 md:mb-4" [label]="'dashboard.week.title' | translate">
+          <div class="flex items-center gap-3 mb-3 md:mb-4">
+            <app-section-header class="min-w-0 flex-1" [label]="'dashboard.week.title' | translate" />
             <ng-container *ngTemplateOutlet="cardLink; context: { label: 'dashboard.links.diary', link: '/diary', params: null }" />
-          </app-section-header>
+          </div>
           @if (week(); as w) {
             @if (w.active) {
               <p class="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
@@ -324,9 +327,10 @@
       <div class="contents md:flex md:min-w-0 md:flex-[1_1_320px] md:flex-col md:gap-5">
         <!-- Your year: the only door to the totals -->
         <section class="order-2 rounded-[14px] border border-gold-line bg-gold-tint/40 p-4 md:p-[22px]" data-year>
-          <app-section-header tone="gold" class="mb-3" [label]="'dashboard.year.title' | translate: { year: currentYear }">
+          <div class="flex items-center gap-3 mb-3">
+            <app-section-header tone="gold" class="min-w-0 flex-1" [label]="'dashboard.year.title' | translate: { year: currentYear }" />
             <ng-container *ngTemplateOutlet="cardLink; context: { label: 'dashboard.links.stats', link: '/stats', params: { year: currentYear } }" />
-          </app-section-header>
+          </div>
           @if (year(); as y) {
             <p class="font-display text-[44px] leading-none font-bold tracking-[-0.03em] text-gold" data-year-hours>{{ y.hours | hours }}</p>
             @if (y.best; as best) {
@@ -359,11 +363,12 @@
 
         <!-- Next achievement -->
         <section class="order-4 rounded-[14px] border border-card-border card-glass p-4 md:p-[22px]" data-next-achievement>
-          <app-section-header tone="gold" class="mb-3" [label]="'dashboard.nextAchievement.title' | translate">
+          <div class="flex items-center gap-3 mb-3">
+            <app-section-header tone="gold" class="min-w-0 flex-1" [label]="'dashboard.nextAchievement.title' | translate" />
             <ng-container
               *ngTemplateOutlet="cardLink; context: { label: 'dashboard.links.achievements', link: '/profile', params: { section: 'achievements' } }"
             />
-          </app-section-header>
+          </div>
           @if (next(); as n) {
             @for (a of newAchievements(); track a.id) {
               <p class="mb-2.5 flex items-center gap-2 rounded-lg bg-gold-tint px-3 py-2 text-label font-medium text-gold-tint-fg" data-new-achievement>
@@ -392,9 +397,10 @@
         <!-- Waiting in your list (hidden without backlog) -->
         @if (waiting().length) {
           <section class="order-5 rounded-[14px] border border-card-border card-glass p-4 md:p-[22px]" data-waiting>
-            <app-section-header class="mb-2" [label]="'dashboard.waiting.title' | translate">
+            <div class="flex items-center gap-3 mb-2">
+              <app-section-header class="min-w-0 flex-1" [label]="'dashboard.waiting.title' | translate" />
               <ng-container *ngTemplateOutlet="cardLink; context: { label: 'dashboard.links.pending', link: '/games', params: libraryLinks.pending }" />
-            </app-section-header>
+            </div>
             <ul>
               @for (g of waiting(); track g.gameId) {
                 <li class="border-t border-divider first:border-t-0">
