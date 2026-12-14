@@ -19,6 +19,7 @@ import {
   DiaryLevel,
   buildMonthGrid,
   dayLabel,
+  diaryGameParam,
   diaryMonthParam,
   gridRange,
   isValidDiaryDate,
@@ -32,7 +33,8 @@ import {
 
 /**
  * The play diary: a month calendar coloured by the hours played each day. Tapping a day opens its
- * editor; `/diary?date=yyyy-mm-dd` opens that day directly (dashboard card, daily reminder).
+ * editor; `/diary?date=yyyy-mm-dd` opens that day directly (dashboard card, daily reminder), and
+ * `&game=<id>` adds that game's line to it (the dashboard's "log session").
  */
 @Component({
   selector: 'app-diary',
@@ -57,6 +59,8 @@ export class Diary {
   protected readonly loadError = signal(false);
   /** Day open in the editor. */
   protected readonly editing = signal<string | null>(null);
+  /** `?game=` with the day: the editor opens with that game's line ready for its hours. */
+  protected readonly presetGame = signal<number | null>(null);
 
   private readonly locale = computed(() => ratingLocale(this.translate.currentLang() ?? 'es'));
   protected readonly weekdays = computed(() => weekdayLabels(this.locale()));
@@ -98,8 +102,10 @@ export class Diary {
         if (month.year !== this.year() || month.month !== this.month() || this.days() === null) {
           this.showMonth(month.year, month.month);
         }
+        this.presetGame.set(diaryGameParam(params.get('game')));
         this.editing.set(date);
       } else {
+        this.presetGame.set(null);
         this.editing.set(null);
         // ?month=YYYY-MM opens that month (the stats month bars link here).
         const month = diaryMonthParam(params.get('month'));

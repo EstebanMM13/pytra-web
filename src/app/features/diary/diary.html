@@ -186,5 +186,5 @@
 </main>
 
 @if (editing(); as date) {
-  <app-diary-day-editor [date]="date" (saved)="onSaved($event.date)" (closed)="closeEditor()" />
+  <app-diary-day-editor [date]="date" [presetGame]="presetGame()" (saved)="onSaved($event.date)" (closed)="closeEditor()" />
 }

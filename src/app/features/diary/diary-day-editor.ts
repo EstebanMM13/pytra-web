@@ -1,7 +1,10 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DOCUMENT,
+  Injector,
   OnInit,
+  afterNextRender,
   computed,
   effect,
   inject,
@@ -52,6 +55,7 @@ import {
   parseDiaryHours,
   platformErrorIndexes,
   playingNowGames,
+  presetGameRow,
   runErrorIndexes,
   searchLibrary,
   switchDraftGame,
@@ -470,6 +474,8 @@ export class DiaryDayEditor implements OnInit {
 
   /** Day opened (`yyyy-mm-dd`). */
   readonly date = input.required<string>();
+  /** Game to log (`?game=`): its line is added (or the existing one focused), ready for the hours. */
+  readonly presetGame = input<number | null>(null);
   /** The day was saved (null: it was left empty or deleted) — `date` is the day's date. */
   readonly saved = output<{ date: string; day: DiaryDay | null }>();
   readonly closed = output<void>();
@@ -495,6 +501,13 @@ export class DiaryDayEditor implements OnInit {
 
   private readonly library = signal<Game[]>([]);
   private readonly playing = signal<InProgressExperience[]>([]);
+  /** The library and the runs in progress arrived (or failed): the preset game can be checked. */
+  private readonly libraryLoaded = signal(false);
+  private readonly playingLoaded = signal(false);
+  /** Preset game already handled, so later edits (removing its line) are kept. */
+  private presetHandled: number | null = null;
+  private readonly document = inject(DOCUMENT);
+  private readonly injector = inject(Injector);
   private readonly lang = computed(() => this.translate.currentLang() ?? 'es');
   private readonly locale = computed(() => ratingLocale(this.lang()));
   /** Game a "new run" was opened for: the created run is picked for it. */
@@ -521,14 +534,20 @@ export class DiaryDayEditor implements OnInit {
         takeUntilDestroyed(),
         catchError(() => of([] as Game[])),
       )
-      .subscribe((games) => this.library.set(games));
+      .subscribe((games) => {
+        this.library.set(games);
+        this.libraryLoaded.set(true);
+      });
     this.statsService
       .getInProgress()
       .pipe(
         takeUntilDestroyed(),
         catchError(() => of([] as InProgressExperience[])),
       )
-      .subscribe((runs) => this.playing.set(runs));
+      .subscribe((runs) => {
+        this.playing.set(runs);
+        this.playingLoaded.set(true);
+      });
     this.diaryService
       .findLinkedGames()
       .pipe(
@@ -559,6 +578,19 @@ export class DiaryDayEditor implements OnInit {
         this.games.update((games) =>
           games.map((g) => (g.category === null ? { ...g, category: categories.get(g.gameId) ?? null } : g)),
         );
+      });
+    });
+    // `?game=`: once the day, the library and the runs in progress are in, add or focus that game's line.
+    effect(() => {
+      const gameId = this.presetGame();
+      if (gameId === null || this.loading() || !this.libraryLoaded() || !this.playingLoaded()) return;
+      untracked(() => {
+        if (this.presetHandled === gameId) return;
+        this.presetHandled = gameId;
+        const preset = presetGameRow(this.games(), this.library(), this.playing(), gameId);
+        if (!preset) return;
+        this.games.set([...preset.games]);
+        this.focusHours(preset.index);
       });
     });
     // Online games (their category may only be known once the library loads) need their platforms.
@@ -854,6 +886,17 @@ export class DiaryDayEditor implements OnInit {
     for (const id of ids) {
       if (!Array.isArray(this.runOptions()[id])) this.loadRuns(id);
     }
+  }
+
+  /** Puts the cursor in a row's hours (the sheet lives in <body>, so it is looked up there). */
+  private focusHours(index: number): void {
+    afterNextRender(
+      () => {
+        const row = this.document.querySelectorAll('[data-diary-row]')[index];
+        row?.querySelector<HTMLInputElement>('app-hours-input input')?.focus();
+      },
+      { injector: this.injector },
+    );
   }
 
   private updateAt(index: number, change: Partial<DiaryDraftGame>): void {

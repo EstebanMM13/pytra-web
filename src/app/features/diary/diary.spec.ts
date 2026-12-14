@@ -1,4 +1,5 @@
 import { Component, input, output } from '@angular/core';
+import { By } from '@angular/platform-browser';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
@@ -16,6 +17,7 @@ class NavbarStub {}
 @Component({ selector: 'app-diary-day-editor', template: '' })
 class EditorStub {
   readonly date = input.required<string>();
+  readonly presetGame = input<number | null>(null);
   readonly saved = output<{ date: string; day: null }>();
   readonly closed = output<void>();
 }
@@ -117,6 +119,20 @@ describe('Diary', () => {
       [],
       expect.objectContaining({ queryParams: { date: today } }),
     );
+  });
+
+  it('hands the game given in the URL to the day editor, ignoring an invalid one', () => {
+    const { fixture, queryParams, today } = setup();
+    const editor = () => fixture.debugElement.query(By.directive(EditorStub)).componentInstance as EditorStub;
+
+    queryParams.next(convertToParamMap({ date: today, game: '7' }));
+    fixture.detectChanges();
+    expect(editor().date()).toBe(today);
+    expect(editor().presetGame()).toBe(7);
+
+    queryParams.next(convertToParamMap({ date: today, game: 'abc' }));
+    fixture.detectChanges();
+    expect(editor().presetGame()).toBeNull();
   });
 
   it('opens the month given in the URL without opening a day', () => {

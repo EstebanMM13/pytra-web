@@ -5,7 +5,9 @@ import { InProgressExperience } from '../../core/models/stats.model';
 import {
   buildMonthGrid,
   dlcFamilies,
+  diaryGameParam,
   draftForGame,
+  presetGameRow,
   draftFromDay,
   draftTotal,
   gridRange,
@@ -395,5 +397,46 @@ describe('base game or DLC of a diary line', () => {
   it('changes nothing when the row is already on that game', () => {
     const rows = [draftForGame(library[0], '1')];
     expect(switchDraftGame(rows, 0, library[0], playing, 'es')).toBe(rows);
+  });
+});
+
+describe('preset game (?game=)', () => {
+  const library = [
+    { id: 1, name: 'Hades', coverImageUrl: null, category: 'SINGLEPLAYER' },
+    { id: 2, name: 'Apex Legends', coverImageUrl: null, category: 'ONLINE' },
+  ] as Game[];
+  const run = (experienceId: number, gameId: number) =>
+    ({ experienceId, gameId, gameName: 'Hades', runLabel: `Run ${experienceId}` }) as InProgressExperience;
+
+  it('adds the game last with its only run in progress, pointing at the new row', () => {
+    const existing = [draftForGame(library[1])];
+    const preset = presetGameRow(existing, library, [run(11, 1)], 1)!;
+    expect(preset.index).toBe(1);
+    expect(preset.games.map((g) => g.gameId)).toEqual([2, 1]);
+    expect(preset.games[1]).toMatchObject({ gameName: 'Hades', experienceId: 11, runLabel: 'Run 11', hoursText: '' });
+  });
+
+  it('leaves the run to choose when the game has several in progress', () => {
+    const preset = presetGameRow([], library, [run(11, 1), run(12, 1)], 1)!;
+    expect(preset.games[0]).toMatchObject({ experienceId: null, runLabel: null });
+  });
+
+  it('points at the existing row without touching the day', () => {
+    const existing = [draftForGame(library[1]), draftForGame(library[0], '1')];
+    const preset = presetGameRow(existing, library, [], 1)!;
+    expect(preset).toEqual({ games: existing, index: 1 });
+  });
+
+  it('is null for a game outside the library', () => {
+    expect(presetGameRow([], library, [], 99)).toBeNull();
+  });
+
+  it('reads only positive whole ids from the param', () => {
+    expect(diaryGameParam('42')).toBe(42);
+    expect(diaryGameParam(null)).toBeNull();
+    expect(diaryGameParam('0')).toBeNull();
+    expect(diaryGameParam('-3')).toBeNull();
+    expect(diaryGameParam('1.5')).toBeNull();
+    expect(diaryGameParam('abc')).toBeNull();
   });
 });

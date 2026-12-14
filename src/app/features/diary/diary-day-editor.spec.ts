@@ -91,6 +91,7 @@ function setup(
     onlinePlatforms?: { id: number; name: string }[];
     linked?: DiaryLinkedGame[];
     playing?: InProgressExperience[];
+    presetGame?: number;
   } = {},
 ) {
   const diary = {
@@ -136,6 +137,7 @@ function setup(
   });
   const fixture = TestBed.createComponent(DiaryDayEditor);
   fixture.componentRef.setInput('date', DATE);
+  if (options.presetGame !== undefined) fixture.componentRef.setInput('presetGame', options.presetGame);
   const saved = vi.fn();
   fixture.componentInstance.saved.subscribe(saved);
   fixture.detectChanges();
@@ -383,6 +385,48 @@ describe('DiaryDayEditor', () => {
     expect(root().querySelectorAll('[data-diary-row]')).toHaveLength(1);
     // The game is in the day: its chip is gone.
     expect(root().querySelector('[data-playing-chips]')).toBeNull();
+  });
+
+  describe('preset game (?game=)', () => {
+    const rowNames = (root: HTMLElement) =>
+      [...root.querySelectorAll('[data-diary-row] [data-game-link]')].map((a) => a.textContent!.trim());
+
+    it('adds the game\'s line with its run in progress and puts the cursor in its hours', async () => {
+      const { fixture, root, saved, diary } = setup({
+        presetGame: 1,
+        playing: [{ experienceId: 11, gameId: 1, gameName: 'Hades', coverImageUrl: null, runLabel: 'Run 1' }] as InProgressExperience[],
+      });
+      await fixture.whenStable();
+
+      expect(rowNames(root())).toEqual(['Hades']);
+      expect(root().querySelector('[data-diary-row]')!.textContent).toContain('diary.editor.toRun');
+      const hours = root().querySelector<HTMLInputElement>('[data-diary-row] app-hours-input input')!;
+      expect(document.activeElement).toBe(hours);
+      // Nothing is saved until the hours are typed.
+      expect(saved).not.toHaveBeenCalled();
+      expect(diary.saveDay).not.toHaveBeenCalled();
+    });
+
+    it('keeps the day\'s lines and focuses the game\'s line when it is already there', async () => {
+      const { fixture, root } = setup({ day: savedDay(), presetGame: 2 });
+      await fixture.whenStable();
+
+      expect(rowNames(root())).toEqual(['Apex Legends']);
+      const hours = root().querySelector<HTMLInputElement>('[data-diary-row] app-hours-input input')!;
+      expect(document.activeElement).toBe(hours);
+    });
+
+    it('adds it after the lines already saved that day', async () => {
+      const { fixture, root } = setup({ day: savedDay(), presetGame: 1 });
+      await fixture.whenStable();
+      expect(rowNames(root())).toEqual(['Apex Legends', 'Hades']);
+    });
+
+    it('ignores a game that is not in the library', async () => {
+      const { fixture, root } = setup({ presetGame: 999 });
+      await fixture.whenStable();
+      expect(root().querySelectorAll('[data-diary-row]')).toHaveLength(0);
+    });
   });
 
   it('adds hours with the quick steps and saves the whole day', () => {

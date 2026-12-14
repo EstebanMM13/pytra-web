@@ -461,3 +461,35 @@ export function switchDraftGame(
 export function draftTotal(games: readonly DiaryDraftGame[]): number {
   return round2(games.reduce((sum, g) => sum + (parseDiaryHours(g.hoursText) ?? 0), 0));
 }
+
+/**
+ * The day's rows with a line for `gameId` ready for its hours (`/diary?date=…&game=…`, the dashboard's
+ * "log session"): the existing line, or a new one added last with the game's run in progress when it has
+ * exactly one. `index` is the row to focus. Null when the game is not in the library (the param is ignored).
+ */
+export function presetGameRow(
+  games: readonly DiaryDraftGame[],
+  library: readonly Pick<Game, 'id' | 'name' | 'coverImageUrl' | 'category'>[],
+  playing: readonly InProgressExperience[],
+  gameId: number,
+): { games: readonly DiaryDraftGame[]; index: number } | null {
+  const existing = games.findIndex((g) => g.gameId === gameId);
+  if (existing >= 0) return { games, index: existing };
+  const game = library.find((g) => g.id === gameId);
+  if (!game) return null;
+  const runs = playing.filter((r) => r.gameId === gameId);
+  const run = runs.length === 1 ? runs[0] : null;
+  const row: DiaryDraftGame = {
+    ...draftForGame(game),
+    experienceId: run?.experienceId ?? null,
+    runLabel: run?.runLabel ?? null,
+  };
+  return { games: [...games, row], index: games.length };
+}
+
+/** The `game` query param of the diary: a positive whole id, or null. */
+export function diaryGameParam(value: string | null): number | null {
+  if (value === null || !/^\d+$/.test(value)) return null;
+  const id = Number(value);
+  return id > 0 && Number.isSafeInteger(id) ? id : null;
+}
