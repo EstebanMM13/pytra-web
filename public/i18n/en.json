@@ -121,7 +121,6 @@
     "playingNowCount": "Playing now · {{count}}",
     "logSession": "Log session",
     "logSessionOf": "Log a session of {{name}}",
-    "viewRun": "View run",
     "suggestion": "Waiting the longest:",
     "context": {
       "playing": "{{count}} runs in progress",
@@ -1224,10 +1223,6 @@
     "tabs": {
       "games": "Games",
       "sagas": "Sagas"
-    },
-    "longestPending": {
-      "title": "Longest in the backlog",
-      "since": "since {{date}}"
     }
   },
   "sagas": {

@@ -121,7 +121,6 @@
     "playingNowCount": "Jugando ahora · {{count}}",
     "logSession": "Apuntar sesión",
     "logSessionOf": "Apuntar sesión de {{name}}",
-    "viewRun": "Ver partida",
     "suggestion": "Lleva más tiempo esperando:",
     "context": {
       "playing": "{{count}} partidas en curso",
@@ -1224,10 +1223,6 @@
     "tabs": {
       "games": "Juegos",
       "sagas": "Sagas"
-    },
-    "longestPending": {
-      "title": "Más tiempo en pendientes",
-      "since": "desde {{date}}"
     }
   },
   "sagas": {

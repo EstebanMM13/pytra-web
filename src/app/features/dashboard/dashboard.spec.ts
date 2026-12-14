@@ -199,6 +199,14 @@ describe('Dashboard', () => {
     expect(el.querySelectorAll('[data-playing-row]')).toHaveLength(1);
   });
 
+  it('opens the run from the whole highlighted card, with log session as its only action', () => {
+    const { el } = setup();
+    const hero = el.querySelector('[data-playing-hero]')!;
+    expect(href(hero.querySelector('[data-playing-hero-link]'))).toBe('/games/1/experiences/10');
+    expect([...hero.querySelectorAll('a')].map(href)).toEqual(['/games/1/experiences/10', `/diary?date=${TODAY}&game=1`]);
+    expect(hero.textContent).not.toContain('dashboard.viewRun');
+  });
+
   it('suggests the game waiting longest when nothing is in progress', () => {
     const { el } = setup({ playing: [] });
     const empty = el.querySelector('[data-nothing-playing]')!;

@@ -221,10 +221,6 @@
       </div>
     }
 
-    @if (query().status === 'PENDIENTE' && !query().text.trim() && !filterCount()) {
-      <app-library-longest-pending />
-    }
-
     @if (loading() || playLoading()) {
       <div class="flex flex-col gap-2">
         @for (i of skeletonRows; track i) {
