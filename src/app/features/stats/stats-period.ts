@@ -1,19 +1,9 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  ElementRef,
-  Signal,
-  afterRenderEffect,
-  computed,
-  inject,
-  input,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, Signal, computed, inject, input } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Params, Router, RouterLink, UrlTree } from '@angular/router';
+import { ActivatedRoute, Params, Router, UrlTree } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { catchError, map, of } from 'rxjs';
 import { StatsService } from '../../core/services/stats.service';
-import { Skeleton } from '../../shared/ui/skeleton';
 
 /** The period query param of every stats page (`?year=2025`); absent for all time. */
 export const PERIOD_PARAM = 'year';
@@ -40,7 +30,7 @@ export interface StatsPeriod {
 /**
  * The stats period, created in a component's injection context: the `?year=` of the current route
  * and the years with data. Every page of the stats area reads it, so switching tab or section keeps
- * the period and switching period keeps the tab (see `StatsPeriodNav`).
+ * the period and switching period keeps the tab (see `StatsPeriodButton`).
  */
 export function statsPeriod(): StatsPeriod {
   const router = inject(Router);
@@ -73,81 +63,8 @@ export function statsPeriod(): StatsPeriod {
 }
 
 /**
- * N1 of the stats area: the period chips (all time, then every year with data, newest first). A
- * chip keeps the page, its section and its other query params, and changes only `?year=`. On
- * phones the row scrolls sideways and brings the active chip into view; from `sm` it wraps.
- */
-@Component({
-  selector: 'app-stats-period',
-  imports: [RouterLink, TranslatePipe, Skeleton],
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'block' },
-  template: `
-    <nav
-      class="-mx-1 flex gap-1.5 overflow-x-auto px-1 py-0.5 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible"
-      [attr.aria-label]="'stats.period.label' | translate"
-      data-stats-period
-    >
-      <a
-        [routerLink]="[]"
-        [queryParams]="{ year: null }"
-        queryParamsHandling="merge"
-        preserveFragment
-        [class]="chip(year() === null)"
-        [attr.aria-current]="year() === null ? 'true' : null"
-        data-period="all"
-        >{{ 'stats.period.all' | translate }}</a
-      >
-      @if (years(); as list) {
-        @for (y of list; track y) {
-          <a
-            [routerLink]="[]"
-            [queryParams]="{ year: y }"
-            queryParamsHandling="merge"
-            preserveFragment
-            [class]="chip(year() === y) + ' font-mono'"
-            [attr.aria-current]="year() === y ? 'true' : null"
-            [attr.data-period]="y"
-            >{{ y }}</a
-          >
-        }
-      } @else {
-        @for (i of [1, 2, 3]; track i) {
-          <app-skeleton class="h-9 w-16 shrink-0 rounded-full" data-period-skeleton />
-        }
-      }
-    </nav>
-  `,
-})
-export class StatsPeriodNav {
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-  /** The year on screen (null: all time) and the years to offer (null while loading). */
-  readonly year = input<number | null>(null);
-  readonly years = input<number[] | null>(null);
-
-  constructor() {
-    // Phones: the active chip into view, without scrolling the page.
-    afterRenderEffect(() => {
-      this.year();
-      this.years();
-      const nav = this.host.nativeElement.querySelector<HTMLElement>('nav');
-      const chip = nav?.querySelector<HTMLElement>('[aria-current]');
-      if (!nav || !chip || nav.scrollWidth <= nav.clientWidth) return;
-      nav.scrollLeft = chip.offsetLeft - (nav.clientWidth - chip.offsetWidth) / 2;
-    });
-  }
-
-  protected chip(active: boolean): string {
-    const base =
-      'flex min-h-9 shrink-0 items-center justify-center rounded-full border px-3 text-label leading-tight font-medium whitespace-nowrap';
-    return active
-      ? `${base} border-brand bg-brand-tint text-brand-lighter`
-      : `${base} border-border bg-bg text-muted hover:text-text-2`;
-  }
-}
-
-/**
- * The period beside a stats page title: the year on a gold tint, all time on the brand tint.
+ * A period pill: the year on a gold tint, all time (or `label`) on the brand tint. The habits page
+ * marks its last-12-months activity with it.
  */
 @Component({
   selector: 'app-stats-period-pill',

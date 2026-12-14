@@ -1873,7 +1873,8 @@
     },
     "heading": {
       "lead": "Tus",
-      "key": "estadísticas"
+      "key": "estadísticas",
+      "year": "Tu"
     },
     "allTime": "Todo el historial",
     "eras": {
@@ -1942,10 +1943,15 @@
     "period": {
       "label": "Periodo",
       "all": "Todo el historial",
-      "invalid": "No hay datos de {{year}}: se muestra todo el historial."
+      "invalid": "No hay datos de {{year}}: se muestra todo el historial.",
+      "short": "Todo",
+      "button": "Periodo: {{period}}",
+      "previous": "Año anterior: {{year}}",
+      "next": "Año siguiente: {{year}}"
     },
     "collection": {
       "label": "Secciones de la colección"
-    }
+    },
+    "subtitleYear": "Tu año de juego, de un vistazo."
   }
 }

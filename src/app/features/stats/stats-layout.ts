@@ -1,32 +1,55 @@
-import { ChangeDetectionStrategy, Component, effect, inject, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  afterNextRender,
+  effect,
+  inject,
+  input,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
 import { Navbar } from '../../shared/navbar/navbar';
 import { ToastService } from '../../shared/toast/toast.service';
-import { PERIOD_PARAM, StatsPeriod, StatsPeriodNav } from './stats-period';
+import { PERIOD_PARAM, StatsPeriod } from './stats-period';
+import { StatsPeriodButton } from './stats-period-button';
 import { StatsPageHeader } from './stats-page-header';
 import { StatsTab, StatsTabs } from './stats-tabs';
 
 /**
- * Shell of every stats page: the navbar, then the period chips (N1) and the topic tabs (N2) kept
- * on screen together while scrolling, the page title with its period pill, and the page's content
- * (projected; its section nav, N3, first). A year without data in the URL falls back to all time
- * with a toast.
+ * Shell of every stats page: the navbar, then one sticky block kept on screen while scrolling (the
+ * topic tabs, N2, beside the period button, N1, and under them the page's section nav, N3, projected
+ * with `statsSubnav`), the page title and the page's content (projected). The sticky block's height
+ * is published as `--stats-sticky-h` on the main element, so anchored sections scroll clear of it.
+ * A year without data in the URL falls back to all time with a toast.
  */
 @Component({
   selector: 'app-stats-layout',
-  imports: [Navbar, StatsPageHeader, StatsPeriodNav, StatsTabs],
+  imports: [Navbar, StatsPageHeader, StatsPeriodButton, StatsTabs],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-navbar />
 
-    <main class="mx-auto flex max-w-7xl flex-col gap-4 px-5 pt-3 pb-8 md:gap-6 md:px-6 md:pt-10 md:pb-12 lg:px-10">
+    <main
+      class="mx-auto flex max-w-7xl flex-col gap-4 px-5 pt-3 pb-8 md:gap-6 md:px-6 md:pt-10 md:pb-12 lg:px-10"
+      [style.--stats-sticky-h.px]="stickyHeight()"
+    >
       <!-- A direct child of main, so it sticks for the whole page. -->
-      <div class="pt-under-top-bar sticky z-20 -mx-5 flex flex-col gap-2 bg-bg/95 px-5 py-2 backdrop-blur-md md:-mx-6 md:px-6 lg:-mx-10 lg:px-10" data-stats-sticky>
-        <app-stats-period [year]="period().year()" [years]="period().years()" />
-        <app-stats-tabs [active]="tab()" [year]="period().year()" />
+      <div
+        #sticky
+        class="pt-under-top-bar sticky z-20 -mx-5 flex flex-col gap-1.5 bg-bg/95 px-5 py-2 backdrop-blur-md md:-mx-6 md:px-6 lg:-mx-10 lg:px-10"
+        data-stats-sticky
+      >
+        <div class="flex items-center gap-2">
+          <app-stats-tabs class="min-w-0 flex-1 md:max-w-xl" [active]="tab()" [year]="period().year()" />
+          <app-stats-period-button class="ml-auto" [year]="period().year()" [years]="period().years()" />
+        </div>
+        <ng-content select="[statsSubnav]" />
       </div>
-      <app-stats-page-header [title]="title()" [highlight]="highlight()" [subtitle]="subtitle()" [period]="period().year()">
+      <app-stats-page-header [title]="title()" [highlight]="highlight()" [subtitle]="subtitle()">
         <ng-content select="[statsHeaderEnd]" />
       </app-stats-page-header>
       <ng-content />
@@ -46,7 +69,22 @@ export class StatsLayout {
   readonly highlight = input<string | number | null>(null);
   readonly subtitle = input<string | null>(null);
 
+  private readonly sticky = viewChild.required<ElementRef<HTMLElement>>('sticky');
+  /** Height of the sticky block (tabs, period and section nav), for the anchors' scroll margin. */
+  protected readonly stickyHeight = signal<number | null>(null);
+
   constructor() {
+    const destroyRef = inject(DestroyRef);
+    afterNextRender(() => {
+      const element = this.sticky().nativeElement;
+      const measure = () => this.stickyHeight.set(Math.round(element.getBoundingClientRect().height));
+      measure();
+      if (typeof ResizeObserver !== 'function') return;
+      const observer = new ResizeObserver(measure);
+      observer.observe(element);
+      destroyRef.onDestroy(() => observer.disconnect());
+    });
+
     // A year without data (or a typo): all time instead, replacing the entry.
     effect(() => {
       const requested = this.period().requested();

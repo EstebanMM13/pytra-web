@@ -35,7 +35,7 @@ describe('Stats platforms page', () => {
         provideTranslateService(),
         { provide: ActivatedRoute, useValue: { queryParamMap, snapshot: { queryParamMap: queryParamMap.value } } },
         { provide: RunFormLauncher, useValue: { saved$: new Subject() } },
-        { provide: StatsService, useValue: { getByPlatform, getYears: () => of([2026, 2024]) } },
+        { provide: StatsService, useValue: { getByPlatform, getByYear: () => of([]), getYears: () => of([2026, 2024]) } },
         // PS5 and PS4 share the family colour in the catalog: the page shades them apart.
         {
           provide: PlatformService,

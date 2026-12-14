@@ -54,7 +54,7 @@ describe('Stats collection page', () => {
           provide: ActivatedRoute,
           useValue: { queryParamMap, paramMap, snapshot: { queryParamMap: queryParamMap.value, paramMap: paramMap.value } },
         },
-        { provide: StatsService, useValue: { getYears: () => of([2026, 2024]) } },
+        { provide: StatsService, useValue: { getByYear: () => of([]), getYears: () => of([2026, 2024]) } },
       ],
     });
     TestBed.overrideComponent(StatsLayout, { remove: { imports: [Navbar] }, add: { imports: [NavbarStub] } });

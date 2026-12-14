@@ -87,7 +87,7 @@ describe('Stats games page', () => {
         {
           provide: StatsService,
           useValue: {
-            getYears: () => of([]),
+            getByYear: () => of([]), getYears: () => of([]),
             getMostPlayedSingleplayer: (limit: number) => {
               limits.push(limit);
               return of([
@@ -153,16 +153,15 @@ describe('Stats games page', () => {
   it('sits in the games tab, all time by default', () => {
     const { el } = setup();
     expect(el.querySelector('[data-stats-tabs] [aria-current="true"]')!.getAttribute('data-stats-tab')).toBe('games');
-    expect(el.querySelector('[data-stats-period] [aria-current="true"]')!.getAttribute('data-period')).toBe('all');
-    expect(el.querySelector('[data-period-pill]')!.getAttribute('data-period-pill')).toBe('all');
+    expect(el.querySelector('[data-period-button]')!.getAttribute('data-period')).toBe('all');
     expect(el.querySelector('[data-all-time-only]')).toBeNull();
   });
 
   it('keeps the picked year in every section and tab link, with the year\'s runs above the ranking', () => {
-    const { el } = setup(null, { getYears: () => of([2026, 2025]), getYearSummary: () => of(YEAR) }, { year: '2025' });
+    const { el } = setup(null, { getByYear: () => of([]), getYears: () => of([2026, 2025]), getYearSummary: () => of(YEAR) }, { year: '2025' });
     expect(el.querySelector('[data-subnav-item="topRated"]')!.getAttribute('href')).toBe('/stats/games?by=topRated&year=2025');
     expect(el.querySelector('[data-stats-tab="habits"]')!.getAttribute('href')).toBe('/stats/habits?year=2025');
-    expect(el.querySelector('[data-period-pill]')!.getAttribute('data-period-pill')).toBe('2025');
+    expect(el.querySelector('[data-period-button]')!.getAttribute('data-period')).toBe('2025');
     expect(el.querySelector('[data-year-runs]')).not.toBeNull();
     // The most played of the year, from its summary.
     expect(rows(el, 'mostPlayed')).toEqual([expect.stringContaining('Hades')]);
@@ -170,12 +169,12 @@ describe('Stats games page', () => {
   });
 
   it("ranks the year's online games and best rated games from its summary", () => {
-    const { el, fixture } = setup(null, { getYears: () => of([2025]), getYearSummary: () => of(YEAR) }, { year: '2025' });
+    const { el, fixture } = setup(null, { getByYear: () => of([]), getYears: () => of([2025]), getYearSummary: () => of(YEAR) }, { year: '2025' });
     el.querySelectorAll<HTMLButtonElement>('[data-play-mode] button')[1].click();
     fixture.detectChanges();
     expect(rows(el, 'mostPlayed')).toEqual([expect.stringContaining('Arena')]);
     TestBed.resetTestingModule();
-    const rated = setup('topRated', { getYears: () => of([2025]), getYearSummary: () => of(YEAR) }, { year: '2025' });
+    const rated = setup('topRated', { getByYear: () => of([]), getYears: () => of([2025]), getYearSummary: () => of(YEAR) }, { year: '2025' });
     expect(links(rated.el, 'topRated')).toEqual(['/games/2']);
   });
 
@@ -187,7 +186,7 @@ describe('Stats games page', () => {
     };
     const { el } = setup(
       'longestRuns',
-      { getYears: () => of([2025]), getYearSummary: () => of(YEAR), getGameRankings } as never,
+      { getByYear: () => of([]), getYears: () => of([2025]), getYearSummary: () => of(YEAR), getGameRankings } as never,
       { year: '2025' },
     );
     expect(asked).toEqual([2025]);

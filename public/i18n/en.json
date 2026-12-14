@@ -1873,7 +1873,8 @@
     },
     "heading": {
       "lead": "Your",
-      "key": "stats"
+      "key": "stats",
+      "year": "Your"
     },
     "allTime": "All time",
     "eras": {
@@ -1942,10 +1943,15 @@
     "period": {
       "label": "Period",
       "all": "All time",
-      "invalid": "No data for {{year}}: showing all time."
+      "invalid": "No data for {{year}}: showing all time.",
+      "short": "All",
+      "button": "Period: {{period}}",
+      "previous": "Previous year: {{year}}",
+      "next": "Next year: {{year}}"
     },
     "collection": {
       "label": "Collection sections"
-    }
+    },
+    "subtitleYear": "Your gaming year, at a glance."
   }
 }

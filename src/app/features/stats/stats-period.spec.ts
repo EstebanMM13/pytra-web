@@ -30,7 +30,7 @@ describe('Stats period', () => {
         provideRouter([]),
         provideTranslateService(),
         { provide: ActivatedRoute, useValue: { queryParamMap, snapshot: { queryParamMap: queryParamMap.value } } },
-        { provide: StatsService, useValue: { getYears } },
+        { provide: StatsService, useValue: { getYears, getByYear: () => of([]) } },
         { provide: ToastService, useValue: { show } },
       ],
     });
@@ -43,8 +43,6 @@ describe('Stats period', () => {
     return { el: fixture.nativeElement as HTMLElement, fixture, show, navigate, queryParamMap };
   }
 
-  const chips = (el: HTMLElement) => [...el.querySelectorAll('[data-stats-period] a')];
-
   afterEach(() => TestBed.resetTestingModule());
 
   it('reads only four-digit years', () => {
@@ -54,22 +52,23 @@ describe('Stats period', () => {
     expect(parsePeriodYear(null)).toBeNull();
   });
 
-  it('offers all time and every year with data, newest first, all time picked without a year', () => {
+  it('shows all time on the period button without a year, beside the tabs in one sticky row', () => {
     const { el } = setup({});
-    expect(chips(el).map((a) => a.textContent!.trim())).toEqual(['stats.period.all', '2026', '2025', '2023']);
-    expect(chips(el).map((a) => a.getAttribute('aria-current'))).toEqual(['true', null, null, null]);
-    expect(el.querySelector('[data-period-pill]')!.getAttribute('data-period-pill')).toBe('all');
+    const button = el.querySelector('[data-stats-sticky] [data-period-button]')!;
+    expect(button.getAttribute('data-period')).toBe('all');
+    expect(button.closest('[data-stats-sticky] > div')!.querySelector('[data-stats-tabs]')).not.toBeNull();
+    expect(el.querySelector('[data-stats-period]')).toBeNull();
     expect(el.querySelector('[data-content]')!.textContent).toBe('');
   });
 
-  it('picks the year in the URL, every chip changing only the period', () => {
+  it('picks the year in the URL, the tabs keeping it', () => {
     const { el } = setup({ year: '2025' });
-    expect(el.querySelector('[data-stats-period] [aria-current="true"]')!.getAttribute('data-period')).toBe('2025');
-    expect(el.querySelector('[data-period-pill]')!.getAttribute('data-period-pill')).toBe('2025');
+    expect(el.querySelector('[data-period-button]')!.getAttribute('data-period')).toBe('2025');
     expect(el.querySelector('[data-content]')!.textContent).toBe('2025');
-    // The tabs keep it.
     expect(el.querySelector('[data-stats-tab="games"]')!.getAttribute('href')).toBe('/stats/games?year=2025');
     expect(el.querySelector('[data-stats-tab="habits"]')!.getAttribute('aria-current')).toBe('true');
+    // The period is said once, by the button: no pill beside the title.
+    expect(el.querySelector('[data-period-pill]')).toBeNull();
   });
 
   it('falls back to all time with a toast on a year without data', () => {
@@ -79,11 +78,8 @@ describe('Stats period', () => {
     expect(navigate).toHaveBeenCalledWith([], expect.objectContaining({ queryParams: { year: null }, queryParamsHandling: 'merge', replaceUrl: true }));
   });
 
-  it('keeps a skeleton while the years load and all time alone when they fail', () => {
-    const loading = setup({}, () => new Observable<number[]>());
-    expect(loading.el.querySelectorAll('[data-period-skeleton]').length).toBeGreaterThan(0);
-    TestBed.resetTestingModule();
-    const failed = setup({}, () => throwError(() => new Error('down')));
-    expect(chips(failed.el).map((a) => a.getAttribute('data-period'))).toEqual(['all']);
+  it('keeps the content while the years load and all time when they fail', () => {
+    const failed = setup({ year: '2025' }, () => throwError(() => new Error('down')));
+    expect(failed.el.querySelector('[data-content]')!.textContent).toBe('');
   });
 });

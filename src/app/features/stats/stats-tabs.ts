@@ -14,7 +14,8 @@ const TABS: readonly { key: StatsTab; link: string }[] = [
 
 /**
  * The four topic tabs of the stats area (N2): summary, games, collection and habits. Every tab
- * keeps the period on screen (`year`). Kept on screen with the period chips by the stats layout.
+ * keeps the period on screen (`year`). Kept on screen beside the period button by the stats layout;
+ * on a 375px phone the four fit beside it with a smaller text and padding.
  */
 @Component({
   selector: 'app-stats-tabs',
@@ -23,7 +24,7 @@ const TABS: readonly { key: StatsTab; link: string }[] = [
   host: { class: 'block' },
   template: `
     <nav
-      class="grid grid-cols-4 gap-0.5 rounded-xl border border-border bg-bg/95 p-1 backdrop-blur-md md:max-w-xl"
+      class="grid grid-cols-4 gap-0.5 rounded-xl border border-border bg-bg/95 p-0.5 backdrop-blur-md sm:p-1"
       [attr.aria-label]="'stats.tabs.label' | translate"
       data-stats-tabs
     >
@@ -31,7 +32,7 @@ const TABS: readonly { key: StatsTab; link: string }[] = [
         <a
           [routerLink]="tab.link"
           [queryParams]="year() === null ? {} : { year: year() }"
-          class="flex min-h-10 min-w-0 items-center justify-center rounded-lg px-1 text-center text-label leading-tight font-medium"
+          class="flex min-h-9 min-w-0 items-center justify-center rounded-lg px-0.5 text-center text-[12.5px] leading-tight font-medium sm:min-h-10 sm:px-1 sm:text-label"
           [class]="tab.key === active() ? 'bg-brand-tint text-brand-lighter' : 'text-muted hover:text-text-2'"
           [attr.aria-current]="tab.key === active() ? 'true' : null"
           [attr.data-stats-tab]="tab.key"

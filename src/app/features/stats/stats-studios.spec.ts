@@ -46,7 +46,7 @@ describe('Stats studios page', () => {
         },
         {
           provide: StatsService,
-          useValue: { getByDeveloper: () => of(developers), getByPublisher: () => of(publishers), getYears: () => of([]) },
+          useValue: { getByDeveloper: () => of(developers), getByPublisher: () => of(publishers), getByYear: () => of([]), getYears: () => of([]) },
         },
       ],
     });

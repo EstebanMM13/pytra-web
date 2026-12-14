@@ -121,7 +121,7 @@ describe('old /years links', () => {
           { path: 'years', component: StatsYearsRedirect },
           ...['stats', 'stats/games', 'stats/habits'].map((path) => ({ path, component: SyncStub })),
         ]),
-        { provide: StatsService, useValue: { getYears: () => of(years) } },
+        { provide: StatsService, useValue: { getByYear: () => of([]), getYears: () => of(years) } },
       ],
     });
     const harness = await RouterTestingHarness.create();

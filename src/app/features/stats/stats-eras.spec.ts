@@ -39,7 +39,7 @@ describe('Stats eras page', () => {
         { provide: ActivatedRoute, useValue: { queryParamMap, snapshot: { queryParamMap: queryParamMap.value } } },
         { provide: RunFormLauncher, useValue: { saved$: new Subject() } },
         { provide: GameService, useValue: { findAll: () => of(library) } },
-        { provide: StatsService, useValue: { getByReleaseEra: () => of(eras), getYears: () => of([]) } },
+        { provide: StatsService, useValue: { getByReleaseEra: () => of(eras), getByYear: () => of([]), getYears: () => of([]) } },
       ],
     });
     const fixture = TestBed.createComponent(StatsEras);
