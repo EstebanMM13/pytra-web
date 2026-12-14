@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, booleanAttribute, Component, computed, input, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Params, RouterLink } from '@angular/router';
 
 export interface MiniBar {
   key: string | number;
@@ -15,8 +15,10 @@ export interface MiniBar {
   subLabel?: string | null;
   /** Accessible description of the bar (also the name of its link). */
   title?: string;
-  /** Route the bar links to (e.g. `/years/2024`); the whole column (or row) becomes the link. */
+  /** Route the bar links to (e.g. `/stats`, with `queryParams`); the whole column (or row) becomes the link. */
   link?: string;
+  /** Query params of `link` (e.g. `{ year: 2024 }`). */
+  queryParams?: Params;
   /** Short value shown over the bar top while it is highlighted (hover, focus or press), e.g. "120,5 h". */
   hint?: string;
 }
@@ -85,7 +87,7 @@ export type BarOrientation = 'vertical' | 'horizontal';
             }
           </span>
           @if (bar.link) {
-            <a class="mbc-link" [routerLink]="bar.link" [attr.aria-label]="bar.title ?? bar.label" data-bar-link></a>
+            <a class="mbc-link" [routerLink]="bar.link" [queryParams]="bar.queryParams" [attr.aria-label]="bar.title ?? bar.label" data-bar-link></a>
           }
         </div>
       }
@@ -148,6 +150,7 @@ export type BarOrientation = 'vertical' | 'horizontal';
             <a
               class="mbc-link"
               [routerLink]="bar.link"
+              [queryParams]="bar.queryParams"
               [attr.aria-label]="bar.title ?? bar.label"
               (focus)="activeKey.set(bar.key)"
               (blur)="release(bar.key)"

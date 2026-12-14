@@ -3,7 +3,8 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { TranslatePipe } from '@ngx-translate/core';
-import { combineLatest, map } from 'rxjs';
+import { combineLatest, map, of } from 'rxjs';
+import { TopRatedGame } from '../../core/models/stats.model';
 import { STATS_RANKING_LIMIT, StatsService } from '../../core/services/stats.service';
 import { SectionHeader } from '../../shared/ui/section-header';
 import { Segmented, SegmentedOption } from '../../shared/ui/segmented';
@@ -17,6 +18,7 @@ import { ICONS } from '../../shared/ui/icons';
 import { StatsLayout } from './stats-layout';
 import { statsPeriod } from './stats-period';
 import { StatsSubnav, StatsSubnavItem } from './stats-subnav';
+import { StatsYearRuns } from './stats-year-runs';
 import { statsSection } from './stats-section';
 import { coverMap, ratingShare, shares } from './stats.logic';
 import { SHORT_GEM_MAX_HOURS, SHORT_GEM_MIN_RATING } from './stats-games.logic';
@@ -72,6 +74,7 @@ interface Ranking {
     StatsLoadError,
     StatsLayout,
     StatsSubnav,
+    StatsYearRuns,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './stats-games.html',
@@ -101,6 +104,15 @@ export class StatsGames {
     ]),
   );
   protected readonly state = this.section.state;
+  /** The picked year's summary (its most played, top rated and online games); null for all time. */
+  private readonly yearSummary = statsSection(
+    (year) => (year === null ? of(null) : this.stats.getYearSummary(year)),
+    this.period.year,
+  ).state;
+  /** Rankings of the picked year; the others are all time until the API filters them by year. */
+  private readonly yearRankings: ReadonlySet<GameRanking> = new Set<GameRanking>(['mostPlayed', 'topRated']);
+  /** A year is picked but the ranking on screen is all time. */
+  protected readonly allTimeOnly = computed(() => this.period.year() !== null && !this.yearRankings.has(this.by()));
   private readonly library = statsLibrary();
   private readonly covers = computed(() => coverMap(this.library() ?? []));
   /** Library games by id, for each row's small line (runs, hours) the rankings do not send. */
@@ -122,11 +134,19 @@ export class StatsGames {
     return { url: this.covers().get(gameId) ?? null, name };
   }
 
-  /** Most played games of the picked mode, by hours. */
+  /** Most played games of the picked mode, by hours (of the picked year's runs and online diary hours). */
   private readonly mostPlayedRows = computed<StatsBar[]>(() => {
     const data = this.state().data;
     if (!data) return [];
-    const games = this.playMode() === 'single' ? data[0] : data[1];
+    const year = this.yearSummary().data;
+    const games =
+      year !== null
+        ? this.playMode() === 'single'
+          ? year.mostPlayed
+          : (year.onlineGames ?? []).map((g) => ({ gameId: g.gameId, gameName: g.gameName, totalHours: g.hours }))
+        : this.playMode() === 'single'
+          ? data[0]
+          : data[1];
     const ratios = shares(games.map((g) => g.totalHours));
     return games.map((g, i) => ({
       key: g.gameId,
@@ -155,11 +175,31 @@ export class StatsGames {
     return hours ? this.format.hours(hours) : null;
   }
 
-  /** The picked ranking; null until the data loads. */
+  /** The picked ranking; null until the data loads (and the picked year's summary, when it needs it). */
   protected readonly ranking = computed<Ranking | null>(() => {
     const by = this.by();
+    if (this.period.year() !== null && this.yearRankings.has(by) && !this.yearSummary().data) return null;
     return this.rankings().find((r) => r.key === by) ?? null;
   });
+
+  /** Best rated games: all time from the ranking, or the picked year's from its summary. */
+  private topRatedRows(allTime: readonly TopRatedGame[]): StatsBar[] {
+    const format = this.format;
+    const year = this.yearSummary().data;
+    const games = year
+      ? year.topRated.map((g) => ({ gameId: g.gameId, gameName: g.gameName, rating: g.avgRating, ratedCount: g.experienceCount }))
+      : allTime;
+    return games.map((g) => ({
+      key: g.gameId,
+      label: g.gameName,
+      share: ratingShare(g.rating),
+      figure: format.rating(g.rating),
+      figureClass: ratingTone(g.rating),
+      sub: subLine(g.ratedCount > 1 ? format.text('stats.games.ratedRuns', { count: g.ratedCount }) : null),
+      link: ['/games', g.gameId],
+      cover: this.cover(g.gameId, g.gameName),
+    }));
+  }
 
   private readonly rankings = computed<Ranking[]>(() => {
     const data = this.state().data;
@@ -185,17 +225,8 @@ export class StatsGames {
         hint: null,
         tone: 'gold',
         empty: format.text('stats.games.noRated'),
-        // One row per game: the mean of its rated runs and online rating.
-        rows: topRated.map((g) => ({
-          key: g.gameId,
-          label: g.gameName,
-          share: ratingShare(g.rating),
-          figure: format.rating(g.rating),
-          figureClass: ratingTone(g.rating),
-          sub: subLine(g.ratedCount > 1 ? format.text('stats.games.ratedRuns', { count: g.ratedCount }) : null),
-          link: ['/games', g.gameId],
-          cover: this.cover(g.gameId, g.gameName),
-        })),
+        // One row per game: the mean of its rated runs and online rating (the year's rated runs, with a year).
+        rows: this.topRatedRows(topRated),
       },
       {
         key: 'mostReplayed',

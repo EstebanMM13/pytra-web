@@ -12,16 +12,6 @@ export function sagasMatcher(segments: UrlSegment[]): UrlMatchResult | null {
     : { consumed: segments };
 }
 
-/** Matches `/years` and `/years/:year` (an invalid year is handled by the page itself). */
-export function yearsMatcher(segments: UrlSegment[]): UrlMatchResult | null {
-  if (segments[0]?.path !== 'years' || segments.length > 2) {
-    return null;
-  }
-  return segments.length === 2
-    ? { consumed: segments, posParams: { year: segments[1] } }
-    : { consumed: segments };
-}
-
 /** Matches `/steam` and any path below it (redirected to /sync). */
 export function steamLegacyMatcher(segments: UrlSegment[]): UrlMatchResult | null {
   return segments[0]?.path === 'steam' ? { consumed: segments } : null;
@@ -36,6 +26,21 @@ function statsMoved(path: string, fragment?: string): RedirectFunction {
     inject(Router).createUrlTree([path], { queryParams, fragment: fragment ?? current ?? undefined });
 }
 
+
+/**
+ * Old year page links (`/years/:year?view=`): the year's summary, its habits' activity or its games,
+ * with the other query params. A year that is not a number lands on the all-time summary.
+ */
+const yearRedirect: RedirectFunction = ({ params, queryParams }) => {
+  const router = inject(Router);
+  const { view, ...rest } = queryParams;
+  const year = /^\d{4}$/.test(String(params['year'])) ? String(params['year']) : null;
+  if (year === null) return router.createUrlTree(['/stats'], { queryParams: rest });
+  const withYear = { ...rest, year };
+  if (view === 'activity') return router.createUrlTree(['/stats/habits'], { queryParams: withYear, fragment: 'activity' });
+  if (view === 'detail') return router.createUrlTree(['/stats/games'], { queryParams: withYear });
+  return router.createUrlTree(['/stats'], { queryParams: withYear });
+};
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
@@ -99,12 +104,13 @@ export const routes: Routes = [
       import('./features/games/experience-detail/experience-detail').then((m) => m.ExperienceDetail),
   },
   {
-    // `/years` and `/years/:year` share one route so the `/years` -> latest-year redirect (and
-    // switching years) reuses the page instead of recreating it and refetching its data.
-    matcher: yearsMatcher,
+    // The old years tab: its parts are now the summary, the games and the habits of a year.
+    path: 'years',
+    pathMatch: 'full',
     canActivate: [authGuard],
-    loadComponent: () => import('./features/years/years').then((m) => m.Years),
+    loadComponent: () => import('./features/stats/stats-years-redirect').then((m) => m.StatsYearsRedirect),
   },
+  { path: 'years/:year', redirectTo: yearRedirect },
   {
     // Stats area: the period is `?year=` on every page (none: all time); the tabs are the summary,
     // the games, the collection (`/stats/collection/<kind>`) and the habits.

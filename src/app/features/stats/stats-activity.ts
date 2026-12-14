@@ -15,7 +15,7 @@ import { StatCard } from '../../shared/ui/stat-card';
 import { StatStrip } from '../../shared/ui/stat-strip';
 import { todayIso } from '../../shared/utils/run-dates';
 import { DIARY_LEVEL_CLASS, DiaryLevel } from '../diary/diary.logic';
-import { monthLabels, monthValueLabel } from '../years/years.logic';
+import { monthLabels, monthValueLabel } from './stats-year.logic';
 import { statsFormat } from './stats-format';
 import { StatsHero } from './stats-hero';
 import { StatsLoadError } from './stats-load-error';

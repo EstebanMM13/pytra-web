@@ -48,7 +48,7 @@ interface EraCallout {
 }
 
 /**
- * Eras section (`/stats/eras`, all time): the release decade you play most as the spotlight
+ * Eras section (`/stats/collection/eras`): the release decade you play most as the spotlight
  * (hours, games, rating, its most played games), a histogram of games per decade with the
  * decades ranked by hours or rating under it, the best rated decade and the oldest and
  * newest releases you played, and the release years ranked by hours. Decades open the library on

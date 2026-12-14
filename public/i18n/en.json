@@ -635,12 +635,10 @@
     "home": "Home",
     "games": "Library",
     "sagas": "Sagas",
-    "years": "Years",
     "stats": "Stats",
     "sync": "Sync",
     "profile": "Profile",
     "search": "Search",
-    "newRun": "Run",
     "newRunAria": "New run",
     "account": "Account",
     "logout": "Log out",
@@ -702,17 +700,8 @@
     "showAll": "Show all"
   },
   "years": {
-    "title": "Years",
-    "tabsLabel": "Years with runs",
-    "pickYear": "Choose year",
-    "prevYear": "Previous year",
-    "nextYear": "Next year",
     "yearLabel": "Year",
     "statsLabel": "Year figures",
-    "empty": {
-      "title": "No years with runs yet",
-      "text": "Once you log runs with dates, each year's summary shows up here."
-    },
     "emptyYear": "No runs logged in {{year}}.",
     "highlight": {
       "mostHours": "Your year with the most hours",
@@ -752,23 +741,13 @@
     "onlineHours": "Includes {{hours}} of online play logged in the diary.",
     "onlineTag": "Online",
     "online": {
-      "title": "Online in {{year}}",
-      "runs": "Runs",
-      "hours": "Online hours",
-      "share": "of the year",
-      "games": "games",
-      "games_one": "game",
-      "days": "{{count}} days played",
-      "days_one": "{{count}} day played"
+      "runs": "Runs"
     },
     "runsOfYear": "Runs of the year",
-    "playedIn": "Played in {{year}}",
     "order": {
       "oldest": "Oldest first",
       "newest": "Newest first"
     },
-    "replays": "Replays",
-    "noReplays": "No replays this year.",
     "ofTotal": "of {{hours}} in total",
     "role": {
       "COMPLETED": "Credits",
@@ -781,8 +760,6 @@
     "showLess": "Show less",
     "topRated": "Top 5 best rated",
     "mostPlayed": "Most played",
-    "topSagas": "Most played sagas",
-    "topGenres": "Most played genres",
     "noCompleted": "No rated runs completed this year.",
     "loadError": "Couldn't load the year summary.",
     "retry": "Retry",
@@ -797,11 +774,6 @@
       "saveError": "Couldn't save the notes.",
       "savedAgo": "Saved {{ago}}",
       "tooLong": "Each text allows at most {{max}} characters."
-    },
-    "view": {
-      "best": "The best",
-      "activity": "Activity",
-      "detail": "Detail"
     }
   },
   "theme": {
@@ -1877,7 +1849,8 @@
       "noGems": "No highly rated game with few hours.",
       "mostDaysPlayed": "Most days played",
       "noDiary": "Log days in the diary to see this ranking.",
-      "orderLabel": "Order by"
+      "orderLabel": "Order by",
+      "yearRuns": "{{year}} runs"
     },
     "showAll": "See all ({{total}})",
     "showLess": "Show less",

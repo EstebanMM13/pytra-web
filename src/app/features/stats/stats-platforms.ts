@@ -28,7 +28,7 @@ import {
 const SHARE_SLICES = 5;
 
 /**
- * Platforms ranking (`/stats/platforms`, all time): a ring of the share of hours per platform (the
+ * Platforms ranking (`/stats/collection/platforms`, all time unless a year is given): a ring of the share of hours per platform (the
  * top one in its hole), then the platforms ranked by hours or by rating (each row opens the library
  * on that platform), and every year's hours stacked by platform (each year links to its summary). Platforms of one family get
  * distinct shades of its colour.

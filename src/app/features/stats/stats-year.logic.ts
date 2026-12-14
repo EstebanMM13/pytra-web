@@ -139,48 +139,9 @@ export function monthHourBars(
   }));
 }
 
-/** Year number from a route param, or null when it is not a plausible year. */
-export function parseYearParam(value: string | null | undefined): number | null {
-  if (!value || !/^\d{4}$/.test(value)) {
-    return null;
-  }
-  const year = Number(value);
-  return year >= 1970 && year <= 9999 ? year : null;
-}
-
 /** Most recent year with data, or null when there is none. */
 export function latestYear(years: readonly number[]): number | null {
   return years.length ? Math.max(...years) : null;
-}
-
-/**
- * Year tabs, most recent first. The year being viewed is included even if it has no data
- * (e.g. typed in the URL) so the active tab is always visible.
- */
-export function yearTabs(years: readonly number[], current: number | null): number[] {
-  const all = new Set(years);
-  if (current !== null) {
-    all.add(current);
-  }
-  return [...all].sort((a, b) => b - a);
-}
-
-/**
- * Neighbours of the viewed year in the tab list (most recent first): `older` is the next tab, `newer`
- * the previous one. Null at either end (or when the year is not in the list).
- */
-export function adjacentYears(
-  tabs: readonly number[],
-  current: number | null,
-): { older: number | null; newer: number | null } {
-  const index = current === null ? -1 : tabs.indexOf(current);
-  if (index === -1) {
-    return { older: null, newer: null };
-  }
-  return {
-    older: index < tabs.length - 1 ? tabs[index + 1] : null,
-    newer: index > 0 ? tabs[index - 1] : null,
-  };
 }
 
 export interface YearHighlight {

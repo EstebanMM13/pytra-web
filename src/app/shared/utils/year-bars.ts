@@ -2,7 +2,7 @@ import { YearStat } from '../../core/models/stats.model';
 import { formatHours } from '../pipes/hours.pipe';
 import { MiniBar } from '../ui/mini-bar-chart';
 
-/** Hours per year as chart bars, oldest first, each linking to its year. */
+/** Hours per year as chart bars, oldest first, each opening the stats summary of its year. */
 export function yearHourBars(years: readonly YearStat[], locale: string): MiniBar[] {
   return [...years]
     .sort((a, b) => a.year - b.year)
@@ -17,7 +17,8 @@ export function yearHourBars(years: readonly YearStat[], locale: string): MiniBa
         subLabel: `${Math.round(y.totalHours)} h`,
         title: `${y.year}: ${hours}`,
         hint: hours,
-        link: `/years/${y.year}`,
+        link: '/stats',
+        queryParams: { year: y.year },
       };
     });
 }

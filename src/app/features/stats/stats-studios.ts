@@ -65,11 +65,11 @@ const KIND_TEXT = {
 const STUDIO_LINK: readonly string[] = ['/stats/studio'];
 
 /**
- * Studios section (`/stats/studios`, all time): developers or publishers (a selector kept in
+ * Studios section (`/stats/collection/studios`): developers or publishers (a selector kept in
  * `?by=`), the first studio of the picked ranking as a hero card (its games' covers and, on wide
  * screens, its most played games), and every studio by hours or by rating (only those with enough
  * rated games). Each studio opens its studio page.
- * Release decades live in their own section (`/stats/eras`).
+ * Release decades live in their own section (`/stats/collection/eras`).
  */
 @Component({
   selector: 'app-stats-studios',

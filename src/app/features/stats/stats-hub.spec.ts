@@ -1,8 +1,8 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
-import { Observable, Subject, of, throwError } from 'rxjs';
+import { BehaviorSubject, Observable, Subject, of, throwError } from 'rxjs';
 import { PlatformService } from '../../core/services/platform.service';
 import { GameService } from '../../core/services/game.service';
 import { RunFormLauncher } from '../../core/services/run-form-launcher.service';
@@ -10,6 +10,7 @@ import { StatsService } from '../../core/services/stats.service';
 import { Navbar } from '../../shared/navbar/navbar';
 import { StatsHub } from './stats-hub';
 import { StatsLayout } from './stats-layout';
+import { yearSummary } from './stats-year.fixtures';
 
 @Component({ selector: 'app-navbar', template: '' })
 class NavbarStub {}
@@ -31,13 +32,16 @@ describe('Stats summary', () => {
   function setup(
     overrides: Record<string, () => Observable<unknown>> = {},
     findAll: () => Observable<unknown> = () => of(LIBRARY),
+    query: Record<string, string> = {},
   ) {
+    const queryParamMap = new BehaviorSubject(convertToParamMap(query));
     const saved$ = new Subject<void>();
     TestBed.configureTestingModule({
       imports: [StatsHub],
       providers: [
         provideRouter([]),
         provideTranslateService(),
+        { provide: ActivatedRoute, useValue: { queryParamMap, snapshot: { queryParamMap: queryParamMap.value } } },
         { provide: RunFormLauncher, useValue: { saved$ } },
         {
           provide: GameService,
@@ -102,6 +106,13 @@ describe('Stats summary', () => {
     expect(links('[data-hub-style]')).toEqual([ACTIVITY, '/stats/habits#play', '/stats/habits#ratings']);
   });
 
+  it('shows the year in review instead of the all-time summary when a year is picked', () => {
+    const el = setup({ getYearSummary: () => of(yearSummary({ year: 2024 })) }, () => of(LIBRARY), { year: '2024' });
+    expect(el.querySelector('app-stats-year-review')).not.toBeNull();
+    expect(el.querySelector('[data-hub-hero]')).toBeNull();
+    expect(el.querySelector('[data-hub-leaders]')).toBeNull();
+  });
+
   it('is the summary tab of the stats area', () => {
     const tabs = [...setup().querySelectorAll('[data-stats-tab]')];
     expect(tabs.map((a) => a.getAttribute('href'))).toEqual(['/stats', '/stats/games', '/stats/collection', '/stats/habits']);
@@ -114,10 +125,10 @@ describe('Stats summary', () => {
     expect(figures).toEqual(['stats.days', 'stats.days', '7,94', 'Elden Ring', 'Witcher 3', 'Zelda', 'RPG', 'PlayStation 5', 'FromSoftware']);
   });
 
-  it('charts the hours of every year, each opening its page', () => {
+  it('charts the hours of every year, each opening the summary of that year', () => {
     const el = setup();
     const links = [...el.querySelectorAll('[data-hub-years] a')].map((a) => a.getAttribute('href'));
-    expect(links).toEqual(expect.arrayContaining(['/years/2024', '/years/2026']));
+    expect(links).toEqual(expect.arrayContaining(['/stats?year=2024', '/stats?year=2026']));
   });
 
   it('draws a small visual of the same data on every card', () => {

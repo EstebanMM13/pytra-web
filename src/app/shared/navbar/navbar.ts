@@ -32,7 +32,7 @@ const WEB_TABS: NavTab[] = [
   { path: '/dashboard', labelKey: 'nav.home', icon: ICONS.house },
   // Sagas are the library's other page, and the years a tab of the stats: their tabs stay lit on them.
   { path: '/games', labelKey: 'nav.games', icon: ICONS.library, also: ['/sagas'] },
-  { path: '/stats', labelKey: 'nav.stats', icon: ICONS.chartColumn, also: ['/years'] },
+  { path: '/stats', labelKey: 'nav.stats', icon: ICONS.chartColumn },
   { path: '/diary', labelKey: 'nav.diary', icon: ICONS.calendarDays },
   { path: '/sync', labelKey: 'nav.sync', icon: ICONS.refreshCw, iconBelowLg: true },
 ];

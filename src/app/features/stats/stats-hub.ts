@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { LucideDynamicIcon } from '@lucide/angular';
 import { NgTemplateOutlet } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -35,6 +34,7 @@ import { STATS_BRAND, STATS_BRAND_MUTED, STATS_GOLD, STATS_TRIED } from './stats
 import { StatsPill } from './stats-pill';
 import { StatsLayout } from './stats-layout';
 import { statsPeriod } from './stats-period';
+import { StatsYearReview } from './stats-year-review';
 import { sagaProgress } from './stats-sagas.logic';
 import {
   CoverRef,
@@ -107,7 +107,8 @@ function hoursSplit(runs: number, online: number): { runs: number; online: numbe
 }
 
 /**
- * Stats summary (`/stats`), the stats area's first tab, all time: the total hours, the hours per
+ * Stats summary (`/stats`), the stats area's first tab. With a year picked, that year in review
+ * (`StatsYearReview`); all time: the total hours, the hours per
  * year (each opens its year), the number one of each ranking and how you play (streak, time to
  * finish, ratings). The teasers come from small cached endpoints fetched in parallel, the same
  * calls (and cache entries) the other pages use.
@@ -115,7 +116,6 @@ function hoursSplit(runs: number, online: number): { runs: number; online: numbe
 @Component({
   selector: 'app-stats-hub',
   imports: [
-    LucideDynamicIcon,
     RouterLink,
     NgTemplateOutlet,
     Skeleton,
@@ -125,6 +125,7 @@ function hoursSplit(runs: number, online: number): { runs: number; online: numbe
     StatsHubCard,
     StatsPill,
     StatsLayout,
+    StatsYearReview,
     RecentBarChart,
     SectionHeader,
     TranslatePipe,

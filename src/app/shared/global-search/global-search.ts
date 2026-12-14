@@ -35,7 +35,6 @@ const PAGES: (SearchPage & { icon: LucideIconInput })[] = [
   { path: '/games', labelKey: 'nav.games', icon: ICONS.library },
   { path: '/stats', labelKey: 'nav.stats', icon: ICONS.chartColumn },
   { path: '/sagas', labelKey: 'nav.sagas', icon: ICONS.sagas },
-  { path: '/years', labelKey: 'nav.years', icon: ICONS.years },
   { path: '/diary', labelKey: 'nav.diary', icon: ICONS.calendarDays },
   { path: '/sync', labelKey: 'nav.sync', icon: ICONS.refreshCw },
   { path: '/profile', labelKey: 'nav.profile', icon: ICONS.user },
@@ -133,7 +132,7 @@ export class GlobalSearch {
 
   protected open(item: SearchItem): void {
     this.close();
-    void this.router.navigate(searchItemLink(item));
+    void this.router.navigateByUrl(searchItemLink(item));
   }
 
   close(): void {

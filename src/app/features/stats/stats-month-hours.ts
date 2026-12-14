@@ -5,7 +5,7 @@ import { HoursPipe } from '../../shared/pipes/hours.pipe';
 import { MiniBar, MiniBarChart } from '../../shared/ui/mini-bar-chart';
 import { SectionHeader } from '../../shared/ui/section-header';
 import { Skeleton } from '../../shared/ui/skeleton';
-import { monthHourBars, monthLabels } from '../years/years.logic';
+import { monthHourBars, monthLabels } from './stats-year.logic';
 import { statsSection } from './stats-section';
 
 /**

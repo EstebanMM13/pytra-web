@@ -11,6 +11,7 @@ import { Navbar } from '../../shared/navbar/navbar';
 import { StatsGames } from './stats-games';
 import { StatsLayout } from './stats-layout';
 import { waitingDays } from './stats-games.logic';
+import { yearSummary } from './stats-year.fixtures';
 
 @Component({ selector: 'app-navbar', template: '' })
 class NavbarStub {}
@@ -41,6 +42,12 @@ const RANKINGS: GameRankings = {
     },
   ],
 };
+
+const YEAR = yearSummary({
+  mostPlayed: [{ gameId: 2, gameName: 'Hades', totalHours: 30 }],
+  topRated: [{ gameId: 2, gameName: 'Hades', avgRating: 9, experienceCount: 1, totalHours: 30 }],
+  onlineGames: [{ gameId: 7, gameName: 'Arena', coverImageUrl: null, hours: 12, dayCount: 4 }],
+});
 
 describe('Stats games page', () => {
   const limits: number[] = [];
@@ -151,11 +158,29 @@ describe('Stats games page', () => {
     expect(el.querySelector('[data-all-time-only]')).toBeNull();
   });
 
-  it('keeps the picked year in every section and tab link, noting the rankings are all time', () => {
-    const { el } = setup(null, { getYears: () => of([2026, 2025]) }, { year: '2025' });
+  it('keeps the picked year in every section and tab link, with the year\'s runs above the ranking', () => {
+    const { el } = setup(null, { getYears: () => of([2026, 2025]), getYearSummary: () => of(YEAR) }, { year: '2025' });
     expect(el.querySelector('[data-subnav-item="topRated"]')!.getAttribute('href')).toBe('/stats/games?by=topRated&year=2025');
     expect(el.querySelector('[data-stats-tab="habits"]')!.getAttribute('href')).toBe('/stats/habits?year=2025');
     expect(el.querySelector('[data-period-pill]')!.getAttribute('data-period-pill')).toBe('2025');
+    expect(el.querySelector('[data-year-runs]')).not.toBeNull();
+    // The most played of the year, from its summary.
+    expect(rows(el, 'mostPlayed')).toEqual([expect.stringContaining('Hades')]);
+    expect(el.querySelector('[data-all-time-only]')).toBeNull();
+  });
+
+  it("ranks the year's online games and best rated games from its summary", () => {
+    const { el, fixture } = setup(null, { getYears: () => of([2025]), getYearSummary: () => of(YEAR) }, { year: '2025' });
+    el.querySelectorAll<HTMLButtonElement>('[data-play-mode] button')[1].click();
+    fixture.detectChanges();
+    expect(rows(el, 'mostPlayed')).toEqual([expect.stringContaining('Arena')]);
+    TestBed.resetTestingModule();
+    const rated = setup('topRated', { getYears: () => of([2025]), getYearSummary: () => of(YEAR) }, { year: '2025' });
+    expect(links(rated.el, 'topRated')).toEqual(['/games/2']);
+  });
+
+  it('notes the rankings that are still all time with a year picked', () => {
+    const { el } = setup('longestRuns', { getYears: () => of([2025]), getYearSummary: () => of(YEAR) }, { year: '2025' });
     expect(el.querySelector('[data-all-time-only]')).not.toBeNull();
   });
 

@@ -5,8 +5,12 @@
   [highlight]="'stats.games.heading.key' | translate"
   [subtitle]="'stats.games.subtitle' | translate"
 >
+  @if (period.year(); as year) {
+    <!-- The year's runs come first; the rankings below are of the same year. -->
+    <app-stats-year-runs [year]="year" />
+  }
   <app-stats-subnav [items]="items()" [active]="by()" label="stats.games.orderLabel" />
-  @if (period.year() !== null) {
+  @if (allTimeOnly()) {
     <p class="-mt-1 flex items-center gap-1.5 text-xs text-faint md:-mt-3" data-all-time-only>
       <svg [lucideIcon]="icons.info" [size]="14" aria-hidden="true"></svg>
       {{ 'stats.allTimeOnly' | translate }}

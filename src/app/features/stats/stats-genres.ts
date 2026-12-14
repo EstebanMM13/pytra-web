@@ -38,7 +38,7 @@ interface GenreCallout {
 }
 
 /**
- * Genres section (`/stats/genres`, all time): the most played one as the spotlight (its share
+ * Genres section (`/stats/collection/genres`): the most played one as the spotlight (its share
  * of all the hours, games and rating), the genres
  * that stand out (best rated, most games), every genre ranked by hours or by rating (only those with
  * enough ratings), and each year's main genre (run hours from `/stats/play-facts` credited

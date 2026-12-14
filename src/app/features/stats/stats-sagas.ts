@@ -20,7 +20,7 @@ import { StatsSpotlight } from './stats-spotlight';
 import { CoverRef, joinParts, ratingShare, shares, topCovers, withArt } from './stats.logic';
 
 /**
- * Sagas ranking (`/stats/sagas`, all time): the first saga of the picked order as the spotlight and
+ * Sagas ranking (`/stats/collection/sagas`): the first saga of the picked order as the spotlight and
  * every saga by hours or by rating, from the library list. Each opens its saga; the sagas
  * themselves are managed in the library (`/sagas`).
  */

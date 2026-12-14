@@ -193,17 +193,17 @@ export function flattenGroups(groups: readonly SearchGroup[]): SearchItem[] {
   return groups.flatMap((group) => group.entries.map((entry) => entry.item));
 }
 
-/** Router commands for a result. */
-export function searchItemLink(item: SearchItem): (string | number)[] {
+/** The URL of a result (a year opens the stats summary of that year). */
+export function searchItemLink(item: SearchItem): string {
   switch (item.kind) {
     case 'page':
-      return [item.page.path];
+      return item.page.path;
     case 'game':
-      return ['/games', item.game.id];
+      return `/games/${item.game.id}`;
     case 'saga':
-      return ['/sagas', item.saga.id];
+      return `/sagas/${item.saga.id}`;
     case 'year':
-      return ['/years', item.year];
+      return `/stats?year=${item.year}`;
   }
 }
 

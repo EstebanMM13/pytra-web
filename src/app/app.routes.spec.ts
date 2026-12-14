@@ -1,8 +1,11 @@
-import { Component, inject } from '@angular/core';
+import { Component } from '@angular/core';
+import { of } from 'rxjs';
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, Router, UrlSegment, provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { routes, steamLegacyMatcher, yearsMatcher } from './app.routes';
+import { routes, steamLegacyMatcher } from './app.routes';
+import { StatsService } from './core/services/stats.service';
+import { StatsYearsRedirect } from './features/stats/stats-years-redirect';
 import { collectionKindGuard } from './features/stats/stats-collection-kinds';
 
 @Component({ template: 'sync' })
@@ -109,41 +112,41 @@ describe('/stats/collection/:kind', () => {
   });
 });
 
-@Component({ template: 'years' })
-class YearsStub {
-  static instances = 0;
-  readonly route = inject(ActivatedRoute);
-  constructor() {
-    YearsStub.instances++;
-  }
-}
-
-describe('/years route', () => {
-  beforeEach(() => {
-    YearsStub.instances = 0;
+describe('old /years links', () => {
+  async function navigate(url: string, years: number[] = [2026, 2025]): Promise<string> {
     TestBed.configureTestingModule({
-      providers: [provideRouter([{ matcher: yearsMatcher, component: YearsStub }])],
+      providers: [
+        provideRouter([
+          ...routes.filter((route) => route.path === 'years/:year'),
+          { path: 'years', component: StatsYearsRedirect },
+          ...['stats', 'stats/games', 'stats/habits'].map((path) => ({ path, component: SyncStub })),
+        ]),
+        { provide: StatsService, useValue: { getYears: () => of(years) } },
+      ],
     });
-  });
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl(url);
+    await harness.fixture.whenStable();
+    return TestBed.inject(Router).url;
+  }
 
   afterEach(() => TestBed.resetTestingModule());
 
-  it('keeps one page instance from /years to /years/:year and across years', async () => {
-    const harness = await RouterTestingHarness.create();
-    const page = await harness.navigateByUrl('/years', YearsStub);
-    expect(page.route.snapshot.paramMap.get('year')).toBeNull();
+  for (const [from, to] of [
+    ['/years/2024', '/stats?year=2024'],
+    ['/years/2024?view=best', '/stats?year=2024'],
+    ['/years/2024?view=activity', '/stats/habits?year=2024#activity'],
+    ['/years/2024?view=detail', '/stats/games?year=2024'],
+    ['/years/nope', '/stats'],
+  ]) {
+    it(`sends ${from} to ${to}`, async () => {
+      expect(await navigate(from)).toBe(to);
+    });
+  }
 
-    expect(await harness.navigateByUrl('/years/2026', YearsStub)).toBe(page);
-    expect(page.route.snapshot.paramMap.get('year')).toBe('2026');
-    await harness.navigateByUrl('/years/2025');
-    expect(page.route.snapshot.paramMap.get('year')).toBe('2025');
-    expect(YearsStub.instances).toBe(1);
-  });
-
-  it('does not match other paths', () => {
-    const match = (path: string) =>
-      yearsMatcher(path.split('/').map((p) => new UrlSegment(p, {})));
-    expect(match('years/2026/extra')).toBeNull();
-    expect(match('yearsx')).toBeNull();
+  it('sends /years to the most recent year with data, or to all time without any', async () => {
+    expect(await navigate('/years')).toBe('/stats?year=2026');
+    TestBed.resetTestingModule();
+    expect(await navigate('/years', [])).toBe('/stats');
   });
 });

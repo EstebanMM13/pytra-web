@@ -122,10 +122,10 @@ describe('buildSearchGroups', () => {
 
 describe('searchItemLink', () => {
   it('maps every kind to its route', () => {
-    expect(searchItemLink({ kind: 'game', game: game(7, 'X') })).toEqual(['/games', 7]);
-    expect(searchItemLink({ kind: 'saga', saga: saga(3, 'S') })).toEqual(['/sagas', 3]);
-    expect(searchItemLink({ kind: 'year', year: 2023 })).toEqual(['/years', 2023]);
-    expect(searchItemLink({ kind: 'page', ...PAGES[1] })).toEqual(['/games']);
+    expect(searchItemLink({ kind: 'game', game: game(7, 'X') })).toBe('/games/7');
+    expect(searchItemLink({ kind: 'saga', saga: saga(3, 'S') })).toBe('/sagas/3');
+    expect(searchItemLink({ kind: 'year', year: 2023 })).toBe('/stats?year=2023');
+    expect(searchItemLink({ kind: 'page', ...PAGES[1] })).toBe('/games');
   });
 });
 
