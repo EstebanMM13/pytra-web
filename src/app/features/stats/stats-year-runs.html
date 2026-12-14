@@ -1,6 +1,13 @@
 @if (summary(); as s) {
-  <section class="flex flex-col rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]" data-year-runs>
-    <app-section-header collapseKey="years.runsOfYear" class="mb-2" [label]="'stats.games.yearRuns' | translate: { year: s.year }">
+  <section
+    class="flex flex-col rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]"
+    data-year-runs
+  >
+    <app-section-header
+      collapseKey="years.runsOfYear"
+      class="mb-2"
+      [label]="'stats.games.yearRuns' | translate: { year: s.year }"
+    >
       <!-- In the order they were played; one tap flips it -->
       <button
         type="button"
@@ -13,10 +20,14 @@
         {{ (runsNewestFirst() ? 'years.order.newest' : 'years.order.oldest') | translate }}
       </button>
     </app-section-header>
-    <!-- Web: about six rows, then internal scroll (the list holds the 10-run preview, or all of them). -->
-    <div class="flex flex-1 flex-col gap-2 md:scroll-list md:max-h-[496px]">
+    <!-- In the page's flow: the 10-run preview, or all of them. -->
+    <div class="flex flex-1 flex-col gap-2">
       @for (run of visibleRuns(); track run.experienceId) {
-        <a [routerLink]="['/games', run.gameId, 'experiences', run.experienceId]" class="block rounded-[10px]" data-year-run>
+        <a
+          [routerLink]="['/games', run.gameId, 'experiences', run.experienceId]"
+          class="block rounded-[10px]"
+          data-year-run
+        >
           <app-run-row
             class="year-run hover-lift"
             [title]="run.gameName"
@@ -31,23 +42,44 @@
           >
             <!-- What the run was this year: credits, abandonment, postgame or still playing -->
             @let role = runRole(run);
-            <span runRowBelow class="mt-1 block text-xs sm:hidden" [class]="roleText[role]">{{ 'years.role.' + role | translate }}</span>
-            <span class="hidden shrink-0 text-xs whitespace-nowrap sm:block" [class]="roleText[role]" data-year-role>
+            <span runRowBelow class="mt-1 block text-xs sm:hidden" [class]="roleText[role]">{{
+              'years.role.' + role | translate
+            }}</span>
+            <span
+              class="hidden shrink-0 text-xs whitespace-nowrap sm:block"
+              [class]="roleText[role]"
+              data-year-role
+            >
               {{ 'years.role.' + role | translate }}
             </span>
           </app-run-row>
         </a>
       } @empty {
-        <p class="border-t border-divider pt-3 text-sm text-muted">{{ 'common.noData' | translate }}</p>
+        <p class="border-t border-divider pt-3 text-sm text-muted">
+          {{ 'common.noData' | translate }}
+        </p>
       }
     </div>
     @if (hiddenRuns() > 0) {
+      <!-- The same toggle as the other lists of the stats area -->
       <button
         type="button"
         (click)="showAllRuns.set(!showAllRuns())"
-        class="tap-area mt-2 text-label text-brand-light hover:underline"
+        [attr.aria-expanded]="showAllRuns()"
+        class="mt-2 flex w-full items-center justify-center gap-1.5 rounded-lg border border-border py-2.5 text-label text-text-2 hover:border-border-strong"
+        data-runs-toggle
       >
-        {{ (showAllRuns() ? 'years.showLess' : 'years.showAll') | translate: { count: s.experiences.length } }}
+        {{
+          (showAllRuns() ? 'years.showLess' : 'years.showAll')
+            | translate: { count: s.experiences.length }
+        }}
+        <svg
+          [lucideIcon]="icons.chevronDown"
+          [size]="16"
+          class="transition-transform"
+          [class.rotate-180]="showAllRuns()"
+          aria-hidden="true"
+        ></svg>
       </button>
     }
   </section>

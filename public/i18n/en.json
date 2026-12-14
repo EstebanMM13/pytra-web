@@ -1849,7 +1849,8 @@
       "mostDaysPlayed": "Most days played",
       "noDiary": "Log days in the diary to see this ranking.",
       "orderLabel": "Order by",
-      "yearRuns": "{{year}} runs"
+      "yearRuns": "{{year}} runs",
+      "runs": "Runs"
     },
     "showAll": "See all ({{total}})",
     "showLess": "Show less",

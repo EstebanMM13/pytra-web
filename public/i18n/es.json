@@ -1849,7 +1849,8 @@
       "mostDaysPlayed": "Más días jugados",
       "noDiary": "Apunta días en el diario para ver este ranking.",
       "orderLabel": "Ordenar por",
-      "yearRuns": "Partidas de {{year}}"
+      "yearRuns": "Partidas de {{year}}",
+      "runs": "Partidas"
     },
     "showAll": "Ver todos ({{total}})",
     "showLess": "Ver menos",

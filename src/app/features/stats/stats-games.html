@@ -5,20 +5,29 @@
   [highlight]="'stats.games.heading.key' | translate"
   [subtitle]="'stats.games.subtitle' | translate"
 >
-  @if (period.year(); as year) {
-    <!-- The year's runs come first; the rankings below are of the same year. -->
-    <app-stats-year-runs [year]="year" />
-  }
   <app-stats-subnav [items]="items()" [active]="by()" label="stats.games.orderLabel" />
 
   @let s = state();
-  @if (ranking(); as r) {
-    <section class="rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]" [attr.data-ranking]="r.key">
+  @let year = period.year();
+  @if (by() === 'runs' && year !== null) {
+    <!-- The year's runs, the last section with a year picked -->
+    <app-stats-year-runs [year]="year" />
+  } @else if (ranking(); as r) {
+    <section
+      class="rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]"
+      [attr.data-ranking]="r.key"
+    >
       <!-- Phones: the dropdown already names the ranking; its switch or hint shares the order button's line. -->
       <h2 class="sr-only sm:hidden">{{ r.title }}</h2>
       <app-section-header class="mb-3 min-h-7 max-sm:hidden" [label]="r.title">
         @if (r.key === 'mostPlayed') {
-          <app-segmented size="sm" tone="neutral" [options]="playModeOptions" [(value)]="playMode" data-play-mode />
+          <app-segmented
+            size="sm"
+            tone="neutral"
+            [options]="playModeOptions"
+            [(value)]="playMode"
+            data-play-mode
+          />
         } @else if (r.hint) {
           <span class="shrink-0 text-xs text-faint" data-ranking-hint>{{ r.hint }}</span>
         }
@@ -26,7 +35,13 @@
       <app-stats-bar-list [bars]="r.rows" [limit]="preview" [tone]="r.tone" ranked>
         <div barListStart class="min-w-0 sm:hidden">
           @if (r.key === 'mostPlayed') {
-            <app-segmented size="sm" tone="neutral" [options]="playModeOptions" [(value)]="playMode" data-play-mode-phone />
+            <app-segmented
+              size="sm"
+              tone="neutral"
+              [options]="playModeOptions"
+              [(value)]="playMode"
+              data-play-mode-phone
+            />
           } @else if (r.hint) {
             <span class="text-xs text-faint">{{ r.hint }}</span>
           }

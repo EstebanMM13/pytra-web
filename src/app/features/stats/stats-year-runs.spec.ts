@@ -70,6 +70,9 @@ describe('Stats year runs', () => {
     TestBed.resetTestingModule();
     const many = setup(summary({ experiences: Array.from({ length: 12 }, (_, i) => run(i + 1, `Game ${i + 1}`, null)) }));
     expect(many.querySelectorAll('[data-year-run]')).toHaveLength(10);
+    // In the page's flow: no box with its own scroll.
+    expect(many.querySelector('[data-year-runs] .scroll-list, [data-year-runs] [class*="max-h-"]')).toBeNull();
+    expect(many.querySelector('[data-runs-toggle]')!.getAttribute('aria-expanded')).toBe('false');
     [...many.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent!.includes('years.showAll'))!.click();
     many.fixture.detectChanges();
     expect(many.querySelectorAll('[data-year-run]')).toHaveLength(12);
