@@ -134,7 +134,11 @@
           data-hub-hero-figures
         >
           @for (f of h.figures; track f.key) {
-            <div class="flex flex-col gap-0.5 px-[18px] py-3 md:px-7 md:py-4" data-hub-hero-figure>
+            <!-- A year's second row of four gets its own hairline on top. -->
+            <div
+              class="flex flex-col gap-0.5 border-divider px-[18px] py-3 sm:[&:nth-child(n+5)]:border-t md:px-7 md:py-4"
+              data-hub-hero-figure
+            >
               <dt class="order-2 text-caption text-text-3 md:text-xs">{{ f.label | translate }}</dt>
               <dd
                 class="order-1 font-display text-title font-bold tracking-[-0.02em] md:text-stat"

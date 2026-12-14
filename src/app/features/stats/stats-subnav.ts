@@ -30,7 +30,7 @@ export interface StatsSubnavItem {
   template: `
     <app-dropdown
       stretch
-      class="flex sm:hidden"
+      class="flex w-full sm:hidden"
       [options]="options()"
       [value]="active()"
       (valueChange)="open($event)"

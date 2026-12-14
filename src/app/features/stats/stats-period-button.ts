@@ -99,13 +99,12 @@ const FOCUSABLE = 'button:not([disabled])';
               (click)="pick(option.year)"
               [attr.data-period-option]="option.key"
             >
-              <svg
-                [lucideIcon]="icons.check"
-                [size]="16"
-                class="shrink-0 text-brand-light"
-                [class.invisible]="option.year !== year()"
-                aria-hidden="true"
-              ></svg>
+              <!-- The check keeps its room on every option, so the names line up. -->
+              <span class="flex size-4 shrink-0 text-brand-light" aria-hidden="true">
+                @if (option.year === year()) {
+                  <svg [lucideIcon]="icons.check" [size]="16" data-period-check></svg>
+                }
+              </span>
               @if (option.year === null) {
                 <span class="min-w-0 flex-1 truncate">{{ 'stats.period.all' | translate }}</span>
               } @else {

@@ -77,6 +77,8 @@ describe('StatsPeriodButton', () => {
     expect(hours[1]).not.toBeNull();
     expect(hours[3]).toBeNull(); // no hours known for 2023
     expect(popover.querySelector('[aria-current="true"]')!.getAttribute('data-period-option')).toBe('2025');
+    expect(popover.querySelectorAll('[data-period-check]')).toHaveLength(1);
+    expect(popover.querySelector('[aria-current="true"] [data-period-check]')).not.toBeNull();
     expect(document.querySelector('app-modal-sheet')).toBeNull();
   });
 
