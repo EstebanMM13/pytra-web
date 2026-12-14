@@ -64,7 +64,7 @@ export class UpcomingBadge {
   );
 }
 
-/** "+N DLC" mark of a base game's library card: its DLCs live inside it instead of having their own cards. */
+/** "N DLC" mark of a base game's library card, or, without a count, the "DLC" mark of a DLC's own card. */
 @Component({
   selector: 'app-dlc-badge',
   imports: [TranslatePipe],
@@ -73,8 +73,8 @@ export class UpcomingBadge {
     class:
       'inline-flex shrink-0 items-center rounded-full border border-border px-1.5 py-px text-caption leading-4 font-medium whitespace-nowrap text-text-3',
   },
-  template: `{{ 'library.dlcCount' | translate: { count: count() } }}`,
+  template: `{{ count() ? ('library.dlcCount' | translate: { count: count() }) : ('library.dlc' | translate) }}`,
 })
 export class DlcBadge {
-  readonly count = input.required<number>();
+  readonly count = input(0);
 }

@@ -2,7 +2,6 @@ import { buildPlayIndex } from './play-filters.logic';
 import { Game } from '../../core/models/game.model';
 import {
   LibraryQuery,
-  withDlcHours,
   countByStatus,
   LibraryStatusFilter,
   matchesLibraryStatus,
@@ -46,7 +45,6 @@ import {
   serializeNameList,
   gameRating,
   isDlc,
-  libraryCards,
   dlcIndex,
   dlcCount,
   LIBRARY_STATUS_FILTERS,
@@ -618,14 +616,9 @@ describe('DLCs in the library', () => {
     expect(isDlc({ ...outerWilds, parentGameId: undefined })).toBe(false);
   });
 
-  it('shows no DLC as its own card while its base game is listed; normal games stay', () => {
-    expect(libraryCards(library).map((g) => g.id)).toEqual([10, 1, 14]);
-  });
-
   it('keeps the pending rule untouched: a pending game is still not a library game', () => {
     expect(isLibraryGame(pending)).toBe(false);
     expect(isLibraryGame(echoes)).toBe(true);
-    expect(libraryCards([outerWilds, pending].filter(isLibraryGame)).map((g) => g.id)).toEqual([10]);
   });
 
   it('groups DLCs by base game, in release order', () => {
@@ -636,52 +629,11 @@ describe('DLCs in the library', () => {
     expect(dlcCount(hollow, index)).toBe(0);
   });
 
-  it("finds a base game by its DLC's name, and still by its own name", () => {
-    const index = dlcIndex(library);
-    expect(matchesText(outerWilds, 'echoes', index.get(10))).toBe(true);
-    expect(matchesText(outerWilds, 'outer', index.get(10))).toBe(true);
-    expect(matchesText(outerWilds, 'echoes')).toBe(false);
-    expect(matchesText(hollow, 'echoes', index.get(1))).toBe(false);
-
-    const query = { text: 'echoes', status: 'ALL' as const, sort: 'name' as const };
-    expect(filterGames(libraryCards(library), query, null, index).map((g) => g.id)).toEqual([10]);
-  });
-
-  it('lists a completed base game as in progress while one of its DLCs is being played', () => {
+  it('lists a DLC on its own: the search and the status tabs match it, not its base game', () => {
     const playing = { ...echoes, experienceCount: 1, lastExperienceStatus: 'EN_CURSO' as const };
-    const index = dlcIndex([outerWilds, playing, otherDlc]);
-    const cards = libraryCards([outerWilds, playing, otherDlc]);
-    const tab = (status: LibraryStatusFilter) =>
-      filterGames(cards, { text: '', status, sort: 'name' }, null, index).map((g) => g.id);
-    expect(tab('EN_CURSO')).toEqual([10]);
-    expect(tab('COMPLETADO')).toEqual([10]);
-    // The DLC's status only adds the in-progress tab: the base game keeps its own.
-    expect(tab('ABANDONADO')).toEqual([]);
-    const counts = countByStatus(cards, (g, status) =>
-      matchesLibraryStatus(g, status, { text: '', status, sort: 'name' }, null, index),
-    );
-    expect(counts.EN_CURSO).toBe(1);
-    expect(counts.COMPLETADO).toBe(1);
-
-    // Without a DLC being played, the base game's own status decides.
-    expect(filterGames(libraryCards(library), { text: '', status: 'EN_CURSO', sort: 'name' }, null, dlcIndex(library))).toEqual([]);
-  });
-});
-
-describe('withDlcHours', () => {
-  it("adds each DLC's hours to its base game's card hours", () => {
-    const base = game({ id: 1, name: 'Outer Wilds', totalHours: 20 });
-    const dlc = game({ id: 2, name: 'Echoes of the Eye', totalHours: 8.5, parentGameId: 1 });
-    const solo = game({ id: 3, name: 'Hades', totalHours: 40 });
-    const unplayedBase = game({ id: 4, name: 'Hollow Knight: Silksong', totalHours: null });
-    const unplayedDlc = game({ id: 5, name: 'Sea of Sorrow', totalHours: null, parentGameId: 4 });
-
-    const cards = withDlcHours([base, solo, unplayedBase], dlcIndex([base, dlc, solo, unplayedBase, unplayedDlc]));
-
-    expect(cards.map((g) => g.totalHours)).toEqual([28.5, 40, null]);
-    // A standalone game keeps its object: nothing to add.
-    expect(cards[1]).toBe(solo);
-    expect(base.totalHours).toBe(20);
+    const cards = [outerWilds, playing, otherDlc];
+    expect(filterGames(cards, { text: 'echoes', status: 'ALL', sort: 'name' }).map((g) => g.id)).toEqual([11]);
+    expect(filterGames(cards, { text: '', status: 'EN_CURSO', sort: 'name' }).map((g) => g.id)).toEqual([11]);
   });
 });
 
@@ -709,8 +661,8 @@ describe('filters checked on the same run', () => {
       { gameId: 6, platformIds: [1], platinum: false, fullCompletion: false },
     ],
   });
-  const found = (game: Game, over: Partial<LibraryQuery>, dlcs?: ReadonlyMap<number, readonly Game[]>) =>
-    filterGames([game], { text: '', status: 'ALL', sort: 'name', ...over }, play, dlcs).length === 1;
+  const found = (game: Game, over: Partial<LibraryQuery>) =>
+    filterGames([game], { text: '', status: 'ALL', sort: 'name', ...over }, play).length === 1;
   const year = (y: number) => ({ year: y, days: null, runHours: null });
 
   it('asks the platinum and the 100% of a run of the played year', () => {
@@ -747,17 +699,6 @@ describe('filters checked on the same run', () => {
     expect(found(online(5), { platinum: true, platforms: ['1'] })).toBe(true);
     expect(found(online(6), { platinum: true, platforms: ['1'] })).toBe(false);
     expect(found(online(5), { status: 'COMPLETADO', play: year(2025) })).toBe(false);
-  });
-
-  it('finds a base game by the play, platform, genre and studio of its DLC, but not by its achievements', () => {
-    const dlc = { ...dawn, id: 9, parentGameId: 1, developer: 'Other', genres: [{ id: 7, name: 'RPG' }], platformRefs: [{ ...PC, id: 3 }] } as Game;
-    const dlcs = new Map([[1, [dlc]]]);
-    expect(found(dawn, { play: year(2024) })).toBe(false);
-    expect(found(dawn, { play: year(2024) }, dlcs)).toBe(true);
-    expect(found(dawn, { play: year(2024), platinum: true }, dlcs)).toBe(false);
-    expect(found(dawn, { platforms: ['3'] }, dlcs)).toBe(true);
-    expect(found(dawn, { genres: [7] }, dlcs)).toBe(true);
-    expect(found(dawn, { developers: ['Other'] }, dlcs)).toBe(true);
   });
 
   it('keeps the game achievements when the API sends none per run', () => {

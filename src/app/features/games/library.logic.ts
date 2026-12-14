@@ -116,26 +116,6 @@ export function dlcCount(game: Game, index: DlcIndex): number {
   return index.get(game.id)?.length ?? 0;
 }
 
-/**
- * Card copies of `games` whose hours include their DLCs' hours (the DLCs have no card of their own).
- * Games without DLC hours are returned as they are.
- */
-export function withDlcHours(games: readonly Game[], index: DlcIndex): Game[] {
-  return games.map((game) => {
-    const dlcHours = (index.get(game.id) ?? []).reduce((sum, dlc) => sum + (dlc.totalHours ?? 0), 0);
-    return dlcHours > 0 ? { ...game, totalHours: (game.totalHours ?? 0) + dlcHours } : game;
-  });
-}
-
-/**
- * Games that get their own library card: every game but the DLCs, which live inside their base game.
- * A DLC whose base game is not in the list keeps its card, so it never disappears.
- */
-export function libraryCards(games: readonly Game[]): Game[] {
-  const ids = new Set(games.map((g) => g.id));
-  return games.filter((g) => g.parentGameId == null || !ids.has(g.parentGameId));
-}
-
 /** Integration the library's pending games were imported from; `mixed` when both or unknown. */
 export type PendingSource = 'steam' | 'psn' | 'mixed';
 
@@ -250,44 +230,22 @@ function runStatus(status: LibraryStatusFilter): ExperienceStatus | null {
   return status === 'ALL' || status === 'PENDIENTE' || status === 'ONLINE' ? null : status;
 }
 
-/**
- * The run filters, with the achievements and `status` on the same run. The DLCs live inside their
- * base game's card, so playing one counts as playing it; status and achievements are the base's own.
- */
+/** The run filters, with the achievements and `status` on the same run. */
 function matchesRuns(
   game: Game,
   query: LibraryQuery,
   play: PlayIndex | null | undefined,
-  dlcs: DlcIndex | undefined,
   status: ExperienceStatus | null = null,
 ): boolean {
   const filters = query.play ?? NO_PLAY_FILTERS;
   // Platforms only and no facts (loading failed): the game's own data decides.
   if (!play && !hasPlayFilters(filters)) return true;
   const traits: RunTraits = { status, platinum: query.platinum, fullCompletion: query.fullCompletion };
-  const own = !!status || !!query.platinum || !!query.fullCompletion;
-  return (own ? [game] : [game, ...(dlcs?.get(game.id) ?? [])]).some((g) =>
-    matchesPlay(play?.get(g.id), filters, query.platforms, traits),
-  );
+  return matchesPlay(play?.get(game.id), filters, query.platforms, traits);
 }
 
-/**
- * The status tab; with filters that pick runs (played year, platform...), a run status is asked of those runs.
- * With `dlcs`, a base game is also in progress while one of its DLCs is (they live inside its card).
- */
+/** The status tab; with filters that pick runs (played year, platform...), a run status is asked of those runs. */
 export function matchesLibraryStatus(
-  game: Game,
-  status: LibraryStatusFilter,
-  query: LibraryQuery,
-  play?: PlayIndex | null,
-  dlcs?: DlcIndex,
-): boolean {
-  const own = matchesOwnStatus(game, status, query, play);
-  if (own || status !== 'EN_CURSO') return own;
-  return (dlcs?.get(game.id) ?? []).some((dlc) => matchesOwnStatus(dlc, status, query, play));
-}
-
-function matchesOwnStatus(
   game: Game,
   status: LibraryStatusFilter,
   query: LibraryQuery,
@@ -295,34 +253,27 @@ function matchesOwnStatus(
 ): boolean {
   const ofRun = runStatus(status);
   return ofRun && play && picksRuns(query.play, query.platforms)
-    ? matchesRuns(game, query, play, undefined, ofRun)
+    ? matchesRuns(game, query, play, ofRun)
     : matchesStatus(game, status);
 }
 
 /**
  * Text, platform, genre, category, developer, publisher, achievement, release decade and run filters:
  * everything except the status tab. Active run filters need `play` (a game missing from it fails).
- * With `dlcs`, the text, platform, genre and studio filters also look at the game's DLCs.
  */
-export function matchesPanelFilters(
-  game: Game,
-  query: LibraryQuery,
-  play?: PlayIndex | null,
-  dlcs?: DlcIndex,
-): boolean {
-  const family = [game, ...(dlcs?.get(game.id) ?? [])];
+export function matchesPanelFilters(game: Game, query: LibraryQuery, play?: PlayIndex | null): boolean {
   return (
-    matchesText(game, query.text, dlcs?.get(game.id)) &&
+    matchesText(game, query.text) &&
     matchesDecade(game, query.decade) &&
     matchesReleaseYear(game, query.released) &&
-    matchesRuns(game, query, play, dlcs) &&
+    matchesRuns(game, query, play) &&
     matchesAchievements(game, query) &&
     matchesRating(game, query.rating) &&
-    family.some((g) => matchesPlatforms(g, query.platforms)) &&
-    family.some((g) => matchesGenres(g, query.genres)) &&
+    matchesPlatforms(game, query.platforms) &&
+    matchesGenres(game, query.genres) &&
     matchesCategory(game, query.category) &&
-    family.some((g) => matchesName(g.developer, query.developers)) &&
-    family.some((g) => matchesName(g.publisher, query.publishers))
+    matchesName(game.developer, query.developers) &&
+    matchesName(game.publisher, query.publishers)
   );
 }
 
@@ -388,12 +339,12 @@ export function isUpcoming(game: Pick<Game, 'releaseDate'>, today: string = toda
   return !!game.releaseDate && game.releaseDate.slice(0, 10) > today;
 }
 
-/** The search box matches the game's name, developer or publisher, or the name of one of its `dlcs`. */
-export function matchesText(game: Game, text: string, dlcs: readonly Game[] = []): boolean {
+/** The search box matches the game's name, developer or publisher. */
+export function matchesText(game: Game, text: string): boolean {
   const needle = normalizeText(text);
   return (
     !needle ||
-    [game.name, game.developer, game.publisher, ...dlcs.map((d) => d.name)].some(
+    [game.name, game.developer, game.publisher].some(
       (value) => !!value && normalizeText(value).includes(needle),
     )
   );
@@ -487,12 +438,9 @@ export function filterGames(
   games: readonly Game[],
   query: LibraryQuery,
   play?: PlayIndex | null,
-  dlcs?: DlcIndex,
 ): Game[] {
   return sortGames(
-    games.filter(
-      (g) => matchesPanelFilters(g, query, play, dlcs) && matchesLibraryStatus(g, query.status, query, play, dlcs),
-    ),
+    games.filter((g) => matchesPanelFilters(g, query, play) && matchesLibraryStatus(g, query.status, query, play)),
     query.sort,
     query.reverse ?? false,
   );

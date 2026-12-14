@@ -46,8 +46,7 @@ import {
   isLibraryGame,
   dlcCount,
   dlcIndex,
-  libraryCards,
-  withDlcHours,
+  isDlc,
   PENDING_BANNER_KEYS,
   pendingSource,
   LIBRARY_VIEW_KEY,
@@ -291,11 +290,12 @@ export class Games {
   });
   /** Confirmed games, DLCs included (filter options and run count). */
   protected readonly libraryGames = computed(() => (this.allGames() ?? []).filter(isLibraryGame));
-  /** DLCs of each base game: shown as a mark on the base game's card and matched by the search. */
+  /** DLCs of each base game: shown as a mark on the base game's card. */
   private readonly dlcs = computed(() => dlcIndex(this.libraryGames()));
-  /** Games with their own card: every library game but the DLCs (they live inside their base game), whose hours add up on it. */
-  protected readonly cardGames = computed(() => withDlcHours(libraryCards(this.libraryGames()), this.dlcs()));
+  /** Every library game has its own card, DLCs included (a DLC is a game of its own). */
+  protected readonly cardGames = this.libraryGames;
   protected readonly dlcCount = (game: Game): number => dlcCount(game, this.dlcs());
+  protected readonly isDlc = isDlc;
   /** Games imported by Steam or PSN still waiting for review (not part of the library yet). */
   private readonly pendingGames = computed(() => (this.allGames() ?? []).filter((g) => !isLibraryGame(g)));
   protected readonly pendingReviewCount = computed(() => this.pendingGames().length);
@@ -410,13 +410,13 @@ export class Games {
     this.playLoading() || (this.hasPlayFilters() && !this.playIndex())
       ? null
       : countByStatus(
-          this.cardGames().filter((g) => matchesPanelFilters(g, this.query(), this.playIndex(), this.dlcs())),
-          (g, status) => matchesLibraryStatus(g, status, this.query(), this.playIndex(), this.dlcs()),
+          this.cardGames().filter((g) => matchesPanelFilters(g, this.query(), this.playIndex())),
+          (g, status) => matchesLibraryStatus(g, status, this.query(), this.playIndex()),
         ),
   );
   protected readonly filtered = computed(() =>
     orderLibraryResults(
-      filterGames(this.cardGames(), this.query(), this.playIndex(), this.dlcs()),
+      filterGames(this.cardGames(), this.query(), this.playIndex()),
       this.query().sort,
     ),
   );

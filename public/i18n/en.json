@@ -900,7 +900,7 @@
       "parentGame": "DLC of…",
       "noParentGame": "Not a DLC",
       "parentGamePlaceholder": "Search the base game…",
-      "parentGameHint": "Optional. The DLC keeps its own page and its hours count toward the base game.",
+      "parentGameHint": "Optional. The DLC keeps its own page and counts as a game of its own in the stats.",
       "hasDlcs": "This game has DLC, so it cannot be a DLC of another game."
     },
     "createTitle": "Add game",
@@ -934,7 +934,6 @@
     "dlc": {
       "title": "DLC",
       "of": "DLC of {{name}}",
-      "baseGame": "Base game",
       "add": {
         "action": "Add DLC",
         "title": "Add a DLC to {{name}}",
@@ -1143,6 +1142,7 @@
     "online": "Online",
     "noRuns": "No runs",
     "backlog": "Backlog",
+    "dlc": "DLC",
     "dlcCount": "+{{count}} DLC",
     "showing": "Showing {{shown}} of {{total}}",
     "runsCount": "{{count}} runs",

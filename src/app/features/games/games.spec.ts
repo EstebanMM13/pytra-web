@@ -875,27 +875,28 @@ describe('Games library DLCs', () => {
     return { harness, el, listed, badge };
   }
 
-  it('lists no DLC card and marks the base game card with its DLC count, in every layout', async () => {
+  it('lists each DLC with its own card marked DLC, and the base game card with its DLC count, in every layout', async () => {
     for (const [view, wide] of [['grid', false], ['list', false], ['list', true]] as const) {
       const { listed, badge } = await setup(view, { wide });
-      expect(listed().sort()).toEqual(['/games/1', '/games/3']);
+      expect(listed().sort()).toEqual(['/games/1', '/games/2', '/games/3']);
       expect(badge(1)?.textContent).toContain('library.dlcCount');
+      expect(badge(2)?.textContent?.trim()).toBe('library.dlc');
       expect(badge(3)).toBeNull();
       TestBed.resetTestingModule();
     }
   });
 
-  it("finds the base game when searching a DLC's name", async () => {
+  it("finds the DLC itself when searching its name", async () => {
     const { listed } = await setup('grid', { url: '/games?q=echoes' });
-    expect(listed()).toEqual(['/games/1']);
+    expect(listed()).toEqual(['/games/2']);
   });
 
-  it('counts base games only in the header, while the runs still include DLC runs', async () => {
+  it('counts DLCs as games in the header', async () => {
     const { el, harness } = await setup('grid');
     const translate = TestBed.inject(TranslateService);
     translate.setTranslation('xx', { common: { games: '{{count}} games' }, library: { runsCount: '{{count}} runs' } });
     translate.use('xx');
     harness.detectChanges();
-    expect(el.querySelector('h1')?.parentElement?.textContent).toContain('2 games · 2 runs');
+    expect(el.querySelector('h1')?.parentElement?.textContent).toContain('3 games · 2 runs');
   });
 });
