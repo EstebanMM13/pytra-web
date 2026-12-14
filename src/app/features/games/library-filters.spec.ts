@@ -302,6 +302,13 @@ describe('ratingFilterSteps', () => {
 });
 
 describe('LibraryFilters rating scale', () => {
+  // The preferences service saves its state again while the module is torn down: clear afterwards,
+  // or the 'integer' precision leaks into the specs that run next in this worker.
+  afterEach(() => {
+    TestBed.resetTestingModule();
+    localStorage.removeItem('pytra_preferences');
+  });
+
   it('shows the rating range on the scale picked in the settings, keeping 0-10 values', () => {
     localStorage.setItem('pytra_preferences', JSON.stringify({ ratingScale: '100', ratingPrecision: 'integer' }));
     TestBed.configureTestingModule({ imports: [Host], providers: [provideTranslateService()] });
@@ -318,6 +325,5 @@ describe('LibraryFilters rating scale', () => {
     [...el.querySelectorAll<HTMLElement>('[data-rating-min] [role="option"]')].find((o) => o.textContent!.trim() === '85')!.click();
     fixture.detectChanges();
     expect(fixture.componentInstance.rating()).toEqual({ min: 8.5, max: null });
-    localStorage.clear();
   });
 });
