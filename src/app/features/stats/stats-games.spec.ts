@@ -163,7 +163,7 @@ describe('Stats games page', () => {
     expect(el.querySelector('[data-period-button]')!.getAttribute('data-period')).toBe('all');
   });
 
-  it('keeps the picked year in every section and tab link, the rankings first', () => {
+  it('keeps the picked year in every section and tab link, the runs first', () => {
     const { el } = setup(
       null,
       { getByYear: () => of([]), getYears: () => of([2026, 2025]), getYearSummary: () => of(YEAR) },
@@ -176,13 +176,23 @@ describe('Stats games page', () => {
       '/stats/habits?year=2025',
     );
     expect(el.querySelector('[data-period-button]')!.getAttribute('data-period')).toBe('2025');
-    // No runs above the ranking: they are the last section.
-    expect(el.querySelector('[data-year-runs]')).toBeNull();
-    // The most played of the year, from its summary.
-    expect(rows(el, 'mostPlayed')).toEqual([expect.stringContaining('Hades')]);
+    // A year opens on its runs.
+    expect(el.querySelector('[data-year-runs]')).not.toBeNull();
+    expect(el.querySelector('[data-ranking]')).toBeNull();
+    TestBed.resetTestingModule();
+    // The most played of the year, from its summary (single player and online mixed by default).
+    const mostPlayed = setup(
+      'mostPlayed',
+      { getByYear: () => of([]), getYears: () => of([2025]), getYearSummary: () => of(YEAR) },
+      { year: '2025' },
+    );
+    expect(rows(mostPlayed.el, 'mostPlayed')).toEqual([
+      expect.stringContaining('Hades'),
+      expect.stringContaining('Arena'),
+    ]);
   });
 
-  it("offers the year's runs as the last section, only with a year", () => {
+  it("offers the year's runs as the first section, only with a year", () => {
     const year = setup(
       null,
       { getByYear: () => of([]), getYears: () => of([2025]), getYearSummary: () => of(YEAR) },
@@ -192,9 +202,13 @@ describe('Stats games page', () => {
       [...el.querySelectorAll('nav [data-subnav-item]')].map((a) =>
         a.getAttribute('data-subnav-item'),
       );
-    expect(keys(year.el).at(-1)).toBe('runs');
+    expect(keys(year.el)[0]).toBe('runs');
     expect(year.el.querySelector('[data-subnav-item="runs"]')!.getAttribute('href')).toBe(
-      '/stats/games?by=runs&year=2025',
+      '/stats/games?year=2025',
+    );
+    // The most played moves to ?by= once it is not the first section.
+    expect(year.el.querySelector('[data-subnav-item="mostPlayed"]')!.getAttribute('href')).toBe(
+      '/stats/games?by=mostPlayed&year=2025',
     );
     TestBed.resetTestingModule();
     expect(keys(setup().el)).not.toContain('runs');
@@ -221,11 +235,11 @@ describe('Stats games page', () => {
 
   it("ranks the year's online games and best rated games from its summary", () => {
     const { el, fixture } = setup(
-      null,
+      'mostPlayed',
       { getByYear: () => of([]), getYears: () => of([2025]), getYearSummary: () => of(YEAR) },
       { year: '2025' },
     );
-    el.querySelectorAll<HTMLButtonElement>('[data-play-mode] button')[1].click();
+    el.querySelectorAll<HTMLButtonElement>('[data-play-mode] button')[2].click();
     fixture.detectChanges();
     expect(rows(el, 'mostPlayed')).toEqual([expect.stringContaining('Arena')]);
     TestBed.resetTestingModule();
@@ -287,10 +301,10 @@ describe('Stats games page', () => {
 
   it('keeps the play mode switch when the picked mode has no games', () => {
     const { fixture, el } = setup(null, { getMostPlayedOnline: () => of([]) });
-    el.querySelectorAll<HTMLButtonElement>('[data-play-mode-phone] button')[1].click();
+    el.querySelectorAll<HTMLButtonElement>('[data-play-mode-phone] button')[2].click();
     fixture.detectChanges();
     expect(el.querySelector('[data-ranking-empty]')).not.toBeNull();
-    el.querySelectorAll<HTMLButtonElement>('[data-play-mode-phone] button')[0].click();
+    el.querySelectorAll<HTMLButtonElement>('[data-play-mode-phone] button')[1].click();
     fixture.detectChanges();
     expect(rows(el, 'mostPlayed')).toHaveLength(2);
   });
@@ -300,15 +314,30 @@ describe('Stats games page', () => {
     expect(el.querySelector('[data-ranking]')!.getAttribute('data-ranking')).toBe('mostPlayed');
   });
 
-  it('switches the most played ranking between single player and online', () => {
+  it('switches the most played ranking between all, single player and online', () => {
     const { fixture, el } = setup();
+    const modes = () => el.querySelectorAll<HTMLButtonElement>('[data-play-mode] button');
+    expect([...modes()].map((b) => b.textContent!.trim())).toEqual([
+      'stats.games.all',
+      'stats.games.single',
+      'stats.games.online',
+    ]);
+    // All, by default: both lists mixed by hours, the online game tagged as online.
+    expect(rows(el, 'mostPlayed')).toEqual([
+      expect.stringContaining('Fortnite'),
+      expect.stringContaining('Elden Ring'),
+      expect.stringContaining('Hades'),
+    ]);
+    expect(rows(el, 'mostPlayed')[0]).toContain('stats.games.online');
+    modes()[1].click();
+    fixture.detectChanges();
     expect(rows(el, 'mostPlayed')).toEqual([
       expect.stringContaining('Elden Ring'),
       expect.stringContaining('Hades'),
     ]);
     // The run count from the library.
     expect(rows(el, 'mostPlayed')[0]).toContain('stats.runs');
-    el.querySelectorAll<HTMLButtonElement>('[data-play-mode] button')[1].click();
+    modes()[2].click();
     fixture.detectChanges();
     expect(rows(el, 'mostPlayed')).toEqual([expect.stringContaining('Fortnite')]);
   });

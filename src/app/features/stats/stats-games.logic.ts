@@ -14,3 +14,4 @@ export function waitingDays(since: string, now: Date): number {
   if (Number.isNaN(start.getTime())) return 0;
   return Math.max(0, Math.floor((now.getTime() - start.getTime()) / DAY_MS));
 }
+

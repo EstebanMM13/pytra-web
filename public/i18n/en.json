@@ -118,6 +118,7 @@
     "topRated": "Top rated",
     "mostPlayed": "Most played",
     "bySaga": "By saga",
+    "all": "All",
     "single": "Single",
     "online": "Online",
     "sectionError": "Couldn't load this section.",
@@ -1834,6 +1835,7 @@
         "key": "games"
       },
       "mostPlayed": "Most played",
+      "all": "All",
       "single": "Single player",
       "online": "Online",
       "topRated": "Top rated",

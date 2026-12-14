@@ -45,8 +45,9 @@ import { applyStoredUnlocks, computeAchievements, topUnlocked } from '../../shar
 import { AchievementService } from '../../core/services/achievement.service';
 import { UnlockedAchievement } from '../../core/models/achievement.model';
 import { pickTagline, STAT_LINKS, statHints } from './dashboard.logic';
+import { mergePlayModes } from '../../shared/utils/play-modes';
 
-type PlayMode = 'single' | 'online';
+type PlayMode = 'all' | 'single' | 'online';
 
 const RANKING_SIZE = 5;
 
@@ -130,8 +131,10 @@ export class Dashboard {
   /** Runs with status EN_CURSO (`/stats/in-progress`); `null` while loading. */
   readonly playing = signal<InProgressExperience[] | null>(null);
 
-  protected readonly playMode = signal<PlayMode>('single');
+  protected readonly playMode = signal<PlayMode>('all');
+  /** All mixes single player, hybrid and online hours (each game once); it comes first. */
   protected readonly playModeOptions: SegmentedOption<PlayMode>[] = [
+    { value: 'all', label: 'dashboard.all' },
     { value: 'single', label: 'dashboard.single' },
     { value: 'online', label: 'dashboard.online' },
   ];
@@ -217,9 +220,19 @@ export class Dashboard {
     return years === null ? null : yearHourBars(years, ratingLocale(this.translate.currentLang()));
   });
 
-  protected readonly mostPlayed = computed(() =>
-    this.playMode() === 'single' ? this.mostPlayedSingleplayer() : this.mostPlayedOnline(),
-  );
+  protected readonly mostPlayed = computed(() => {
+    const single = this.mostPlayedSingleplayer();
+    const online = this.mostPlayedOnline();
+    switch (this.playMode()) {
+      case 'single':
+        return single;
+      case 'online':
+        return online;
+      default:
+        // Both lists are needed; until then the skeleton stays.
+        return single === null || online === null ? null : mergePlayModes(single, online).slice(0, RANKING_SIZE);
+    }
+  });
   protected readonly mostPlayedMax = computed(() =>
     Math.max(0, ...(this.mostPlayed() ?? []).map((g) => g.totalHours)),
   );

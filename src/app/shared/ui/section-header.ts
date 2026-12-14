@@ -22,10 +22,11 @@ let nextRegionId = 0;
   selector: 'app-section-header',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [TranslatePipe, LucideDynamicIcon],
-  host: { class: 'flex items-center gap-3' },
+  // Wraps instead of overflowing: controls that do not fit next to the label go to their own line.
+  host: { class: 'flex flex-wrap items-center gap-x-3 gap-y-2' },
   template: `
     <h2
-      class="shrink-0 text-xs font-semibold tracking-[0.08em] uppercase md:text-label"
+      class="max-w-full shrink-0 text-xs font-semibold tracking-[0.08em] uppercase md:text-label"
       [class]="tone() === 'gold' ? 'text-gold' : 'text-text-2'"
     >
       {{ label() }}
@@ -35,7 +36,13 @@ let nextRegionId = 0;
       [class]="tone() === 'gold' ? 'bg-linear-to-r from-gold-line to-transparent' : 'bg-divider'"
       aria-hidden="true"
     ></span>
-    <ng-content />
+    <!-- The right slot. Several controls keep some room between them. On phones they always take
+         their own full-width line under the label (after the collapse toggle), each one stretched. -->
+    <div
+      class="flex flex-wrap items-center gap-x-4 gap-y-2 empty:hidden max-sm:order-last max-sm:w-full max-sm:*:grow max-sm:[&_button]:flex-1"
+    >
+      <ng-content />
+    </div>
     @if (collapseKey()) {
       <button
         type="button"

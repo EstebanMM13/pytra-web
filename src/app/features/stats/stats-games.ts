@@ -20,8 +20,9 @@ import { StatsYearRuns } from './stats-year-runs';
 import { statsSection } from './stats-section';
 import { coverMap, ratingShare, shares } from './stats.logic';
 import { SHORT_GEM_MAX_HOURS, SHORT_GEM_MIN_RATING } from './stats-games.logic';
+import { mergePlayModes } from '../../shared/utils/play-modes';
 
-type PlayMode = 'single' | 'online';
+type PlayMode = 'all' | 'single' | 'online';
 
 /**
  * Every row keeps its small line, a blank one when there is nothing to say, so all the rows (and
@@ -31,7 +32,9 @@ function subLine(text: string | null | undefined): string {
   return text || ' ';
 }
 
+/** All mixes single player, hybrid and online hours (each game once); it comes first. */
 const PLAY_MODE_OPTIONS: readonly SegmentedOption<PlayMode>[] = [
+  { value: 'all', label: 'stats.games.all' },
   { value: 'single', label: 'stats.games.single' },
   { value: 'online', label: 'stats.games.online' },
 ];
@@ -42,7 +45,7 @@ const RANKING_PREVIEW = 10;
 /** The rankings to pick from, in order; the picked one is in `?by=` (the first one without it). */
 const GAME_RANKINGS = ['mostPlayed', 'topRated', 'mostReplayed', 'longestRuns', 'shortGems', 'mostDaysPlayed'] as const;
 type GameRanking = (typeof GAME_RANKINGS)[number];
-/** The year's runs, the last section with a year picked (`?by=runs`); without one it falls back to the first ranking. */
+/** The year's runs, the first section with a year picked (no `?by=`, or `?by=runs`); none without a year. */
 const YEAR_RUNS = 'runs';
 type GamesView = GameRanking | typeof YEAR_RUNS;
 /** Rankings that read the picked year's summary; the others come from the year's game rankings. */
@@ -86,22 +89,20 @@ export class StatsGames {
   private readonly stats = inject(StatsService);
   private readonly format = statsFormat();
   protected readonly preview = RANKING_PREVIEW;
-  private readonly requestedBy = toSignal(
-    inject(ActivatedRoute).queryParamMap.pipe(
-      map((params): GamesView => {
-        const by = params.get('by');
-        return by === YEAR_RUNS ? YEAR_RUNS : (GAME_RANKINGS.find((key) => key === by) ?? GAME_RANKINGS[0]);
-      }),
-    ),
-    { initialValue: GAME_RANKINGS[0] as GamesView },
+  private readonly requestedBy = toSignal(inject(ActivatedRoute).queryParamMap.pipe(map((params) => params.get('by'))), {
+    initialValue: null,
+  });
+  /** The sections of the period, in order: a year's runs first, then the rankings. */
+  private readonly views = computed<GamesView[]>(() =>
+    this.period.year() === null ? [...GAME_RANKINGS] : [YEAR_RUNS, ...GAME_RANKINGS],
   );
-  /** The section on screen: a ranking, or the year's runs (only with a year). */
+  /** The section on screen: the one in `?by=`, else the period's first (an unknown one too). */
   protected readonly by = computed<GamesView>(() => {
     const by = this.requestedBy();
-    return by === YEAR_RUNS && this.period.year() === null ? GAME_RANKINGS[0] : by;
+    return this.views().find((view) => view === by) ?? this.views()[0];
   });
   protected readonly playModeOptions = PLAY_MODE_OPTIONS;
-  protected readonly playMode = signal<PlayMode>('single');
+  protected readonly playMode = signal<PlayMode>('all');
 
   // Most played and top rated are all time here; with a year they come from the year summary below.
   protected readonly section = statsSection(
@@ -127,10 +128,9 @@ export class StatsGames {
     () => new Map((this.library() ?? []).map((game) => [game.id, game])),
   );
 
-  /** The rankings as sections (N3), the first one without `?by=`, then the year's runs with a year; each keeps the period. */
+  /** The sections (N3), the first one without `?by=`; each keeps the period. */
   protected readonly items = computed<StatsSubnavItem[]>(() => {
-    const views: GamesView[] = this.period.year() === null ? [...GAME_RANKINGS] : [...GAME_RANKINGS, YEAR_RUNS];
-    return views.map((key, i) => ({
+    return this.views().map((key, i) => ({
       key,
       label: `stats.games.${key}`,
       link: '/stats/games',
@@ -147,14 +147,12 @@ export class StatsGames {
     const data = this.state().data;
     if (!data) return [];
     const year = this.yearSummary().data;
-    const games =
-      year !== null
-        ? this.playMode() === 'single'
-          ? year.mostPlayed
-          : (year.onlineGames ?? []).map((g) => ({ gameId: g.gameId, gameName: g.gameName, totalHours: g.hours }))
-        : this.playMode() === 'single'
-          ? data[0]
-          : data[1];
+    const single = year !== null ? year.mostPlayed : data[0];
+    const online =
+      year !== null ? (year.onlineGames ?? []).map((g) => ({ gameId: g.gameId, gameName: g.gameName, totalHours: g.hours })) : data[1];
+    const mode = this.playMode();
+    const games = mode === 'single' ? single : mode === 'online' ? online : mergePlayModes(single, online);
+    const onlineIds = new Set(online.map((g) => g.gameId));
     const ratios = shares(games.map((g) => g.totalHours));
     return games.map((g, i) => ({
       key: g.gameId,
@@ -162,7 +160,7 @@ export class StatsGames {
       share: ratios[i],
       figure: this.format.hours(g.totalHours),
       sub: subLine(
-        this.playMode() === 'online'
+        mode === 'online' || (mode === 'all' && !this.runsOf(g.gameId) && onlineIds.has(g.gameId))
           ? this.format.text('stats.games.online')
           : this.runsOf(g.gameId),
       ),

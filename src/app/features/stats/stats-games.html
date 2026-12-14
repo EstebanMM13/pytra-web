@@ -10,7 +10,7 @@
   @let s = state();
   @let year = period.year();
   @if (by() === 'runs' && year !== null) {
-    <!-- The year's runs, the last section with a year picked -->
+    <!-- The year's runs, the first section with a year picked -->
     <app-stats-year-runs [year]="year" />
   } @else if (ranking(); as r) {
     <section

@@ -21,17 +21,15 @@
   <section class="rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
     <!-- Developers or publishers (kept in ?by=) and the order: the list's own controls. -->
     <app-section-header class="mb-3" [label]="'stats.rankings.studios' | translate">
-      <div class="flex flex-wrap justify-end gap-1.5">
-        <app-segmented
-          size="sm"
-          tone="neutral"
-          [options]="kindOptions"
-          [value]="kind()"
-          (valueChange)="setKind($event)"
-          data-studio-kind
-        />
-        <app-segmented size="sm" tone="neutral" [options]="rankingOptions" [(value)]="ranking" data-ranking />
-      </div>
+      <app-segmented
+        size="sm"
+        tone="neutral"
+        [options]="kindOptions"
+        [value]="kind()"
+        (valueChange)="setKind($event)"
+        data-studio-kind
+      />
+      <app-segmented size="sm" tone="neutral" [options]="rankingOptions" [(value)]="ranking" data-ranking />
     </app-section-header>
     @if (ranking() === 'rating') {
       <p class="mb-2 text-xs text-faint" data-threshold>

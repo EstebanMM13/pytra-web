@@ -118,6 +118,7 @@
     "topRated": "Mejor valorados",
     "mostPlayed": "Más jugados",
     "bySaga": "Por saga",
+    "all": "Todo",
     "single": "Un jugador",
     "online": "Online",
     "sectionError": "No se pudo cargar esta sección.",
@@ -1834,6 +1835,7 @@
         "key": "juegos"
       },
       "mostPlayed": "Más jugados",
+      "all": "Todo",
       "single": "Un jugador",
       "online": "Online",
       "topRated": "Mejor valorados",
