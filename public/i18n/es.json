@@ -87,42 +87,11 @@
   },
   "dashboard": {
     "greetingHello": "Hola,",
-    "stats": {
-      "games": "Juegos",
-      "sagas": "Sagas",
-      "runs": "Partidas",
-      "singleHours": "Horas un jugador",
-      "onlineHours": "Horas online",
-      "avgRating": "Nota media",
-      "hours": "Horas",
-      "avg": "Media",
-      "platinums": "Platinos",
-      "replays": "Replays",
-      "singleHoursShort": "Un jugador",
-      "onlineHoursShort": "Online",
-      "avgRatingShort": "Media",
-      "hint": {
-        "inProgress": "{{count}} en curso",
-        "topSaga": "Más jugada: {{name}}",
-        "completed": "{{count}} completadas",
-        "completed_one": "{{count}} completada",
-        "shareOfTotal": "{{percent}} % del total",
-        "rated": "{{count}} valoradas",
-        "rated_one": "{{count}} valorada"
-      }
-    },
     "playingNow": "Jugando ahora",
     "nothingPlaying": "Nada en curso",
     "startRun": "Empieza una partida",
     "hoursByYear": "Horas por año",
-    "topRated": "Mejor valorados",
-    "mostPlayed": "Más jugados",
-    "bySaga": "Por saga",
-    "all": "Todo",
-    "single": "Un jugador",
-    "online": "Online",
     "sectionError": "No se pudo cargar esta sección.",
-    "sectionLoading": "Cargando…",
     "retry": "Reintentar",
     "playingToday": "Hoy",
     "playingDays": "{{count}} días",
@@ -143,23 +112,76 @@
       "action": "Instalar",
       "dismiss": "Descartar"
     },
-    "tagline": {
-      "longRun": "Llevas {{days}} días con {{game}}",
-      "bestYear": "{{year}}: tu año con más horas",
-      "platinums": "{{count}} platinos y contando 🏆",
-      "platinums_one": "{{count}} platino y contando 🏆",
-      "bestRating": "Tu juego mejor valorado: {{game}}, con {{rating}}",
-      "thisYear": "Has jugado {{hours}} este año",
-      "fallback": "¿A qué jugamos hoy?"
-    },
-    "achievements": "Logros",
-    "achievementsAll": "Ver todos",
-    "achievementsCount": "{{unlocked}} de {{total}}",
-    "seeAll": "Ver todos",
-    "topRatedOnline": "Online",
     "diary": {
       "title": "¿A qué has jugado hoy?",
-      "text": "Apunta tus horas en el diario"
+      "text": "Apunta tus horas en el diario",
+      "logged": "Hoy: {{hours}}",
+      "edit": "Editar"
+    },
+    "playingNowCount": "Jugando ahora · {{count}}",
+    "logSession": "Apuntar sesión",
+    "logSessionOf": "Apuntar sesión de {{name}}",
+    "viewRun": "Ver partida",
+    "suggestion": "Lleva más tiempo esperando:",
+    "context": {
+      "playing": "{{count}} partidas en curso",
+      "playing_one": "{{count}} partida en curso",
+      "hours": "{{hours}} en {{year}}"
+    },
+    "links": {
+      "library": "Biblioteca",
+      "diary": "Diario",
+      "stats": "Ver en Estadísticas",
+      "achievements": "Logros",
+      "pending": "Pendientes"
+    },
+    "week": {
+      "title": "Tu semana",
+      "total": "{{hours}} esta semana",
+      "previous": "frente a {{hours}} la anterior",
+      "empty": "Apunta lo que juegas cada día y verás aquí tu semana.",
+      "emptyAction": "Abrir el diario",
+      "streak": "Racha actual",
+      "record": "Récord"
+    },
+    "year": {
+      "title": "Tu {{year}}",
+      "progress": "Progreso frente a tu mejor año",
+      "behind": "A {{hours}} de tu mejor año ({{year}} · {{best}})",
+      "best": "Tu mejor año hasta ahora"
+    },
+    "nextAchievement": {
+      "title": "Próximo logro",
+      "all": "Los tienes todos 🏆",
+      "count": "{{unlocked}} de {{total}} desbloqueados",
+      "new": "Nuevo: {{name}}",
+      "left": {
+        "games": "Te quedan {{count}} juegos",
+        "games_one": "Te queda {{count}} juego",
+        "runs": "Te quedan {{count}} partidas",
+        "runs_one": "Te queda {{count}} partida",
+        "completed": "Te quedan {{count}} partidas por completar",
+        "completed_one": "Te queda {{count}} partida por completar",
+        "replays": "Te quedan {{count}} rejugadas",
+        "replays_one": "Te queda {{count}} rejugada",
+        "hours": "Te quedan {{hours}}",
+        "rated": "Te quedan {{count}} juegos por puntuar",
+        "rated_one": "Te queda {{count}} juego por puntuar",
+        "platinums": "Te quedan {{count}} platinos",
+        "platinums_one": "Te queda {{count}} platino",
+        "fullCompletions": "Te quedan {{count}} 100 %",
+        "fullCompletions_one": "Te queda {{count}} 100 %",
+        "platforms": "Te quedan {{count}} plataformas",
+        "platforms_one": "Te queda {{count}} plataforma",
+        "years": "Te quedan {{count}} años",
+        "years_one": "Te queda {{count}} año",
+        "achievements": "Te quedan {{count}} logros",
+        "achievements_one": "Te queda {{count}} logro"
+      }
+    },
+    "waiting": {
+      "title": "Esperando en tu lista",
+      "since": "esperando desde {{date}}"
     }
   },
   "profile": {

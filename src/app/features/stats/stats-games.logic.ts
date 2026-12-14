@@ -15,3 +15,28 @@ export function waitingDays(since: string, now: Date): number {
   return Math.max(0, Math.floor((now.getTime() - start.getTime()) / DAY_MS));
 }
 
+/** A game of the backlog with how long it has waited. */
+export interface WaitingGame {
+  gameId: number;
+  gameName: string;
+  pendingSince: string;
+  days: number;
+}
+
+/**
+ * The games waiting longest in the backlog (the API sends them oldest first), with their waiting days:
+ * the library's "longest pending" card and the dashboard's "Waiting in your list". `limit` keeps the first ones.
+ */
+export function longestWaiting(
+  pending: readonly { gameId: number; gameName: string; pendingSince: string }[],
+  now: Date,
+  limit = Infinity,
+): WaitingGame[] {
+  return pending.slice(0, limit).map((g) => ({
+    gameId: g.gameId,
+    gameName: g.gameName,
+    pendingSince: g.pendingSince,
+    days: waitingDays(g.pendingSince, now),
+  }));
+}
+

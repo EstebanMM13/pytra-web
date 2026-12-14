@@ -6,9 +6,11 @@ import { ICONS } from '../../shared/ui/icons';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable, catchError, of } from 'rxjs';
-import { InProgressExperience, MostPlayedGame, SagaStat, StatsSummary, TopRatedGame, YearStat } from '../../core/models/stats.model';
+import { ActivityStats, GameRankings, InProgressExperience, StatsSummary, YearStat } from '../../core/models/stats.model';
+import { DiaryDay } from '../../core/models/diary.model';
 import { RunFormLauncher } from '../../core/services/run-form-launcher.service';
 import { StatsService } from '../../core/services/stats.service';
+import { DiaryService } from '../../core/services/diary.service';
 import { PsnService } from '../../core/services/psn.service';
 import { SteamService } from '../../core/services/steam.service';
 import { PENDING_BANNER_KEYS, pendingSummary } from '../games/library.logic';
@@ -16,24 +18,14 @@ import { UserService } from '../../core/services/user.service';
 import { InstallPromptService } from '../../core/services/install-prompt.service';
 import { Navbar } from '../../shared/navbar/navbar';
 import { HoursPipe, formatHours } from '../../shared/pipes/hours.pipe';
-import { RatingPipe } from '../../shared/pipes/rating.pipe';
-import { yearHourBars } from '../../shared/utils/year-bars';
 import { ratingLocale } from '../../shared/utils/rating-format';
-import { formatScaledRating } from '../../shared/utils/rating-scale';
-import { PreferencesService } from '../../core/services/preferences.service';
-import { RatingTonePipe } from '../../shared/pipes/rating-tone.pipe';
 import { TranslatePluralPipe } from '../../shared/pipes/translate-plural.pipe';
 import { translatePlural } from '../../shared/utils/plural';
-import { MiniBar } from '../../shared/ui/mini-bar-chart';
-import { RecentBarChart } from '../../shared/ui/recent-bar-chart';
 import { GameCover } from '../../shared/ui/game-cover';
 import { RunRow } from '../../shared/ui/run-row';
 import { SectionHeader } from '../../shared/ui/section-header';
-import { Segmented, SegmentedOption } from '../../shared/ui/segmented';
 import { PytraMark } from '../../shared/ui/pytra-mark';
 import { Skeleton } from '../../shared/ui/skeleton';
-import { StatCard } from '../../shared/ui/stat-card';
-import { StatStrip } from '../../shared/ui/stat-strip';
 import { formatDayMonthYear, todayIso } from '../../shared/utils/run-dates';
 import { Game } from '../../core/models/game.model';
 import { platformDisplayName } from '../../shared/ui/platform-label';
@@ -41,19 +33,36 @@ import { Saga } from '../../core/models/saga.model';
 import { GameService } from '../../core/services/game.service';
 import { SagaService } from '../../core/services/saga.service';
 import { AchievementBadge } from '../../shared/achievements/achievement-badge';
-import { applyStoredUnlocks, computeAchievements, topUnlocked } from '../../shared/achievements/achievements';
+import { applyStoredUnlocks, computeAchievements } from '../../shared/achievements/achievements';
 import { AchievementService } from '../../core/services/achievement.service';
 import { UnlockedAchievement } from '../../core/models/achievement.model';
-import { pickTagline, STAT_LINKS, statHints } from './dashboard.logic';
-import { mergePlayModes } from '../../shared/utils/play-modes';
+import { weekdayLabels } from '../diary/diary.logic';
+import { coverMap } from '../stats/stats.logic';
+import { longestWaiting } from '../stats/stats-games.logic';
+import {
+  LIBRARY_LINKS,
+  contextLine,
+  daysSince,
+  nextAchievement,
+  shortList,
+  weekSummary,
+  yearProgress,
+} from './dashboard.logic';
 
-type PlayMode = 'all' | 'single' | 'online';
-
-const RANKING_SIZE = 5;
+/** Games shown in "Waiting in your list". */
+const WAITING_SIZE = 3;
 
 /** Sections that show an inline error (with retry) when their request fails. */
-type DashboardSection = 'playing' | 'summary' | 'byYear' | 'bySaga' | 'topRated' | 'mostPlayed';
+type DashboardSection = 'playing' | 'week' | 'year' | 'achievements';
 
+/** Today's diary day: loading, logged (the day) or not logged yet (also when it fails). */
+type TodayDiary = 'loading' | DiaryDay | null;
+
+/**
+ * Home: today and what comes next. Whether today is logged, the runs in progress (log a session in two
+ * taps), this week and this year, the next achievement and the backlog. The totals live in Stats; only
+ * "Your {year}" links there.
+ */
 @Component({
   selector: 'app-dashboard',
   imports: [
@@ -63,15 +72,9 @@ type DashboardSection = 'playing' | 'summary' | 'byYear' | 'bySaga' | 'topRated'
     TranslatePipe,
     TranslatePluralPipe,
     HoursPipe,
-    RatingPipe,
-    RatingTonePipe,
-    StatCard,
-    StatStrip,
     SectionHeader,
     RunRow,
     GameCover,
-    Segmented,
-    RecentBarChart,
     Skeleton,
     LucideDynamicIcon,
     AchievementBadge,
@@ -82,12 +85,15 @@ type DashboardSection = 'playing' | 'summary' | 'byYear' | 'bySaga' | 'topRated'
 })
 export class Dashboard {
   protected readonly icons = ICONS;
-  protected readonly statLinks = STAT_LINKS;
-  /** Today's diary day, opened by the "What did you play today?" card. */
-  protected readonly diaryToday = { date: todayIso() };
+  protected readonly libraryLinks = LIBRARY_LINKS;
+  protected readonly todayDate = todayIso();
+  protected readonly currentYear = new Date().getFullYear();
+  /** Today's diary day, opened by the diary card. */
+  protected readonly diaryToday = { date: this.todayDate };
 
   protected readonly installPrompt = inject(InstallPromptService);
   private readonly statsService = inject(StatsService);
+  private readonly diaryService = inject(DiaryService);
   private readonly steamService = inject(SteamService);
   private readonly psnService = inject(PsnService);
   private readonly translate = inject(TranslateService);
@@ -96,48 +102,34 @@ export class Dashboard {
   private readonly sagaService = inject(SagaService);
   private readonly achievementService = inject(AchievementService);
   protected readonly displayName = inject(UserService).displayName;
-  private readonly preferences = inject(PreferencesService);
 
-  protected readonly statIcons = {
-    games: ICONS.gamepad2,
-    sagas: ICONS.sagas,
-    runs: ICONS.play,
-    single: ICONS.singlePlayer,
-    online: ICONS.wifi,
-    rating: ICONS.star,
-    steam: ICONS.import,
-    addGame: ICONS.plus,
-  };
+  protected readonly onboardingIcons = { steam: ICONS.import, addGame: ICONS.plus, runs: ICONS.play };
 
+  /** Only for the achievements and the empty-library check: its totals are not shown here. */
   readonly summary = signal<StatsSummary | null>(null);
-  readonly summaryFailed = signal(false);
   protected readonly failedSections = signal<ReadonlySet<DashboardSection>>(new Set());
   readonly byYear = signal<YearStat[] | null>(null);
-  readonly bySaga = signal<SagaStat[] | null>(null);
-  readonly topRated = signal<TopRatedGame[] | null>(null);
-  readonly mostPlayedSingleplayer = signal<MostPlayedGame[] | null>(null);
-  readonly mostPlayedOnline = signal<MostPlayedGame[] | null>(null);
+  readonly activity = signal<ActivityStats | null>(null);
+  /** Backlog games, oldest first (`longestPending` of the all-time rankings); empty when unavailable. */
+  private readonly rankings = signal<GameRankings | null>(null);
+  readonly todayDiary = signal<TodayDiary>('loading');
   private readonly steamPending = signal<readonly Game[]>([]);
   private readonly psnPending = signal<readonly Game[]>([]);
   /** Steam and PSN games waiting for review, together, and the copy naming their source. */
   protected readonly pending = computed(() => pendingSummary(this.steamPending(), this.psnPending()));
   protected readonly pendingBannerKey = computed(() => PENDING_BANNER_KEYS[this.pending().source]);
-  /** Library and sagas, only for achievements; `null` while loading (badges stay hidden). */
+  /** Library and sagas, for achievements and covers; `null` while loading. */
   readonly games = signal<Game[] | null>(null);
   readonly sagas = signal<Saga[] | null>(null);
   /** Unlocks the API keeps (they never lock again); `null` while loading, empty when unavailable. */
   private readonly storedAchievements = signal<UnlockedAchievement[] | null>(null);
+  /** Ids the API stored during this visit ("New: …"). */
+  protected readonly justUnlocked = signal<readonly string[]>([]);
 
   /** Runs with status EN_CURSO (`/stats/in-progress`); `null` while loading. */
   readonly playing = signal<InProgressExperience[] | null>(null);
 
-  protected readonly playMode = signal<PlayMode>('all');
-  /** All mixes single player, hybrid and online hours (each game once); it comes first. */
-  protected readonly playModeOptions: SegmentedOption<PlayMode>[] = [
-    { value: 'all', label: 'dashboard.all' },
-    { value: 'single', label: 'dashboard.single' },
-    { value: 'online', label: 'dashboard.online' },
-  ];
+  private readonly locale = computed(() => ratingLocale(this.translate.currentLang()));
 
   protected readonly today = computed(() => {
     const locale = this.translate.currentLang() === 'en' ? 'en-US' : 'es-ES';
@@ -149,41 +141,61 @@ export class Dashboard {
     return text.charAt(0).toUpperCase() + text.slice(1);
   });
 
-  /** Contextual line under the greeting, rotating daily among the ones the data supports. */
-  protected readonly tagline = computed(() => {
-    const locale = ratingLocale(this.translate.currentLang());
-    const t = pickTagline({
-      playing: this.playing(),
-      byYear: this.byYear(),
-      summary: this.summary(),
-      topRated: this.topRated(),
-      today: new Date(),
-    });
-    const params: Record<string, string | number> = { ...t.params };
-    if (typeof params['rating'] === 'number') {
-      params['rating'] = formatScaledRating(params['rating'], this.preferences.ratingScale(), this.preferences.ratingPrecision(), locale);
-    }
-    if (typeof params['hours'] === 'number') params['hours'] = formatHours(params['hours'], locale);
-    const count = typeof params['count'] === 'number' ? params['count'] : null;
-    return { key: `dashboard.tagline.${t.key}`, params, count };
+  /** This year's hours against the best earlier year; null while loading. */
+  protected readonly year = computed(() => {
+    const years = this.byYear();
+    return years === null ? null : yearProgress(years, this.currentYear);
   });
 
-  /** Line under each stat card ("4 en curso", "64 % del total"...); null while the summary loads. */
-  protected readonly statLines = computed(() => {
-    const summary = this.summary();
-    if (!summary) return null;
+  /** "5 runs in progress · 394 h in 2026": the parts the data has, null without either (or while loading). */
+  protected readonly context = computed(() => {
+    const playing = this.playing();
+    const year = this.year();
+    if (playing === null || year === null) return null;
+    const line = contextLine(playing.length, year.hours);
+    if (!line) return null;
     this.translate.currentLang();
-    const h = statHints(summary, this.games(), this.bySaga());
-    const plural = (key: string, count: number) => translatePlural(this.translate, `dashboard.stats.hint.${key}`, count);
-    const shareOf = (percent: number | null) =>
-      percent === null ? null : (this.translate.instant('dashboard.stats.hint.shareOfTotal', { percent }) as string);
+    const parts: string[] = [];
+    if (line.playing !== null) parts.push(translatePlural(this.translate, 'dashboard.context.playing', line.playing));
+    if (line.hours !== null) {
+      parts.push(
+        this.translate.instant('dashboard.context.hours', {
+          hours: formatHours(line.hours, this.locale()),
+          year: this.currentYear,
+        }) as string,
+      );
+    }
+    return parts.join(' · ');
+  });
+
+  /** Today's diary card when logged: its hours and up to two game names ("+N" for the rest). */
+  protected readonly todayLogged = computed(() => {
+    const day = this.todayDiary();
+    if (day === 'loading' || day === null) return null;
+    const names = day.games.map((g) => g.gameName ?? '').filter(Boolean);
+    return { hours: formatHours(day.totalHours, this.locale()), ...shortList(names) };
+  });
+
+  /** "Your week": Monday-first bars with their share of the busiest day; null while loading. */
+  protected readonly week = computed(() => {
+    const activity = this.activity();
+    if (activity === null) return null;
+    const summary = weekSummary(activity.days, new Date());
+    const max = Math.max(0, ...summary.days.map((d) => d.hours));
+    const labels = weekdayLabels(this.locale());
     return {
-      games: plural('inProgress', h.inProgress),
-      sagas: h.topSaga ? (this.translate.instant('dashboard.stats.hint.topSaga', { name: h.topSaga }) as string) : null,
-      runs: plural('completed', h.completed),
-      singleHours: shareOf(h.singleShare),
-      onlineHours: shareOf(h.onlineShare),
-      rating: h.rated === null ? null : plural('rated', h.rated),
+      ...summary,
+      totalText: formatHours(summary.total, this.locale()),
+      previousText: formatHours(summary.previousTotal, this.locale()),
+      bars: summary.days.map((d, i) => ({
+        ...d,
+        label: labels[i],
+        percent: max > 0 ? (d.hours / max) * 100 : 0,
+        title: `${labels[i]} · ${formatHours(d.hours, this.locale())}`,
+        today: d.date === this.todayDate,
+      })),
+      currentStreak: activity.currentStreak.length,
+      longestStreak: activity.longestStreak.length,
     };
   });
 
@@ -196,95 +208,84 @@ export class Dashboard {
     return applyStoredUnlocks(computeAchievements({ games, sagas, summary, years: this.byYear() }), this.storedAchievements() ?? []);
   });
 
-  /** Unlocked / total achievements for the section header ("35 de 48"); null until they load. */
-  protected readonly achievementCount = computed(() => {
+  /** The closest locked achievement, what it still needs and the unlocked count; null until they load. */
+  protected readonly next = computed(() => {
     const list = this.achievements();
-    return list ? { unlocked: list.filter((a) => a.unlocked).length, total: list.length } : null;
+    if (!list) return null;
+    const next = nextAchievement(list);
+    this.translate.currentLang();
+    let left: string | null = null;
+    if (next.left) {
+      left =
+        next.left.unit === 'hours'
+          ? (this.translate.instant('dashboard.nextAchievement.left.hours', { hours: formatHours(next.left.count, this.locale()) }) as string)
+          : translatePlural(this.translate, `dashboard.nextAchievement.left.${next.left.unit}`, next.left.count);
+    }
+    return { ...next, leftText: left };
   });
 
-  /** Most impressive unlocked badges (max 4); empty until games, sagas and summary load. */
-  protected readonly topBadges = computed(() => topUnlocked(this.achievements() ?? [], 4));
+  /** Achievements unlocked during this visit, for "New: …". */
+  protected readonly newAchievements = computed(() => {
+    const ids = new Set(this.justUnlocked());
+    return (this.achievements() ?? []).filter((a) => ids.has(a.id));
+  });
 
-  /** New account (no games yet): show the onboarding card instead of empty stats. */
+  /** The backlog games waiting longest, with their covers; empty while loading or when unavailable. */
+  protected readonly waiting = computed(() => {
+    const pending = this.rankings()?.longestPending ?? [];
+    const covers = coverMap(this.games() ?? []);
+    return longestWaiting(pending, new Date(), WAITING_SIZE).map((g) => ({
+      ...g,
+      coverUrl: covers.get(g.gameId) ?? null,
+      since: formatDayMonthYear(g.pendingSince.slice(0, 10)),
+    }));
+  });
+
+  /** New account (no games yet): show the onboarding card instead of everything else. */
   protected readonly isEmptyLibrary = computed(() => this.summary()?.totalGames === 0);
-
-  /** True when the three ranking lists have different lengths (loading lists count as full). */
-  protected readonly listsUneven = computed(() => {
-    const lengths = [this.topRated(), this.mostPlayed(), this.topSagas()].map((l) => l?.length ?? 5);
-    return lengths.some((n) => n !== lengths[0]);
-  });
-
-  /** Every year, oldest first; the chart shows the last few and the rest behind "Ver todos". */
-  protected readonly yearBars = computed<MiniBar[] | null>(() => {
-    const years = this.byYear();
-    return years === null ? null : yearHourBars(years, ratingLocale(this.translate.currentLang()));
-  });
-
-  protected readonly mostPlayed = computed(() => {
-    const single = this.mostPlayedSingleplayer();
-    const online = this.mostPlayedOnline();
-    switch (this.playMode()) {
-      case 'single':
-        return single;
-      case 'online':
-        return online;
-      default:
-        // Both lists are needed; until then the skeleton stays.
-        return single === null || online === null ? null : mergePlayModes(single, online).slice(0, RANKING_SIZE);
-    }
-  });
-  protected readonly mostPlayedMax = computed(() =>
-    Math.max(0, ...(this.mostPlayed() ?? []).map((g) => g.totalHours)),
-  );
-
-  protected readonly topSagas = computed(() => {
-    const sagas = this.bySaga();
-    if (sagas === null) {
-      return null;
-    }
-    return sagas
-      .filter((s) => s.sagaId !== null)
-      .sort((a, b) => b.totalHours - a.totalHours)
-      .slice(0, RANKING_SIZE);
-  });
 
   constructor() {
     this.load();
-    // A run created/edited from the form changes the totals and "Jugando ahora".
+    // A run created/edited from the form changes "Playing now", the week and the year.
     this.runFormLauncher.saved$.pipe(takeUntilDestroyed()).subscribe(() => this.load());
     // Saves the unlocks computed here that are not stored yet (once; a failure retries on a later load).
     effect(() => {
       const list = this.achievements();
       const stored = this.storedAchievements();
       if (!list || !stored) return;
-      untracked(() => this.achievementService.recordNew(list, stored).subscribe((s) => this.storedAchievements.set(s)));
+      untracked(() =>
+        this.achievementService.recordNew(list, stored).subscribe((saved) => {
+          const before = new Set(stored.map((s) => s.id));
+          const fresh = saved.map((s) => s.id).filter((id) => !before.has(id));
+          if (fresh.length) this.justUnlocked.update((ids) => [...new Set([...ids, ...fresh])]);
+          this.storedAchievements.set(saved);
+        }),
+      );
     });
   }
 
   private load(): void {
-    this.summaryFailed.set(false);
     this.failedSections.set(new Set());
     this.orEmpty('playing', this.statsService.getInProgress()).subscribe((runs) => this.playing.set(runs));
     this.statsService.getSummary().subscribe({
       next: (s) => this.summary.set(s),
-      error: () => {
-        this.summaryFailed.set(true);
-        this.markFailed('summary');
-      },
+      error: () => this.markFailed('achievements'),
     });
-    this.orEmpty('byYear', this.statsService.getByYear()).subscribe((s) => this.byYear.set(s));
-    this.orEmpty('bySaga', this.statsService.getBySaga()).subscribe((s) => this.bySaga.set(s));
-    // One entry per game: its rated runs and online rating averaged.
-    this.orEmpty('topRated', this.statsService.getTopRatedGames(RANKING_SIZE)).subscribe((s) =>
-      this.topRated.set(s),
-    );
-    this.orEmpty('mostPlayed', this.statsService.getMostPlayedSingleplayer(RANKING_SIZE)).subscribe((s) =>
-      this.mostPlayedSingleplayer.set(s),
-    );
-    this.orEmpty('mostPlayed', this.statsService.getMostPlayedOnline(RANKING_SIZE)).subscribe((s) =>
-      this.mostPlayedOnline.set(s),
-    );
-    // Achievements are a bonus: on failure simply hide them.
+    this.orEmpty('year', this.statsService.getByYear()).subscribe((s) => this.byYear.set(s));
+    this.statsService.getRecentActivity().subscribe({
+      next: (a) => this.activity.set(a),
+      error: () => this.markFailed('week'),
+    });
+    // The backlog card is an extra: on failure it simply does not show.
+    this.statsService
+      .getGameRankings()
+      .pipe(catchError(() => of(null)))
+      .subscribe((r) => this.rankings.set(r));
+    // A day without entry answers 404; any failure shows the "not logged" card.
+    this.diaryService
+      .findDay(this.todayDate)
+      .pipe(catchError(() => of(null)))
+      .subscribe((day) => this.todayDiary.set(day && day.games.length > 0 ? day : null));
     this.gameService
       .findAll()
       .pipe(catchError(() => of(null)))
@@ -313,10 +314,8 @@ export class Dashboard {
     this.summary.set(null);
     this.playing.set(null);
     this.byYear.set(null);
-    this.bySaga.set(null);
-    this.topRated.set(null);
-    this.mostPlayedSingleplayer.set(null);
-    this.mostPlayedOnline.set(null);
+    this.activity.set(null);
+    this.todayDiary.set('loading');
     this.load();
   }
 
@@ -338,6 +337,11 @@ export class Dashboard {
     );
   }
 
+  /** The diary link that logs a session of `gameId` today: its line ready in the day editor. */
+  protected logSession(gameId: number): { date: string; game: number } {
+    return { date: this.todayDate, game: gameId };
+  }
+
   protected playingMeta(run: InProgressExperience): string {
     const parts = [run.runLabel, platformDisplayName(run.platformName, this.translate)];
     if (run.startDate) {
@@ -351,32 +355,14 @@ export class Dashboard {
     if (!run.startDate) {
       return null;
     }
-    const [y, m, d] = run.startDate.split('-').map(Number);
-    const today = new Date();
-    const days = Math.max(
-      0,
-      Math.round((Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()) - Date.UTC(y, m - 1, d)) / 86_400_000),
-    );
+    const days = daysSince(run.startDate, new Date());
     if (days === 0) {
       return this.translate.instant('dashboard.playingToday') as string;
     }
     return translatePlural(this.translate, 'dashboard.playingDays', days);
   }
 
-  protected readonly topSagasMax = computed(() => Math.max(0, ...(this.topSagas() ?? []).map((s) => s.totalHours)));
-
   protected newRun(): void {
     this.runFormLauncher.openNewRun();
-  }
-
-  protected barWidth(hours: number): number {
-    const max = this.mostPlayedMax();
-    return max > 0 ? (hours / max) * 100 : 0;
-  }
-
-  /** Share of the top saga's hours, for the "By saga" bars. */
-  protected sagaBarWidth(hours: number): number {
-    const max = this.topSagasMax();
-    return max > 0 ? (hours / max) * 100 : 0;
   }
 }

@@ -1,7 +1,7 @@
 <app-navbar />
 
 <main class="mx-auto flex max-w-7xl flex-col gap-[18px] px-5 pt-3 pb-8 md:gap-6 md:px-6 md:pt-10 md:pb-12 lg:px-10">
-  <!-- Greeting + Steam notice, over the login panel's brand glows + watermark mark -->
+  <!-- Greeting + today's diary card + review notice, over the login panel's brand glows + watermark mark -->
   <div
     class="relative isolate flex flex-col gap-4 overflow-hidden rounded-[18px] border border-card-border px-4 py-4 md:flex-row md:items-center md:justify-between md:gap-6 md:px-7 md:py-7"
   >
@@ -23,15 +23,8 @@
           {{ 'dashboard.greetingHello' | translate }}
           <span class="text-figure text-brand-light">{{ name }}</span>
         </h1>
-        @if (summary() || summaryFailed()) {
-          <p
-            class="mt-2 flex max-w-full items-start gap-2 text-sm leading-snug text-text-2 md:mt-3"
-            [attr.title]="tagline().key | translatePlural: tagline().count : tagline().params"
-            data-tagline
-          >
-            <svg [lucideIcon]="icons.sparkles" [size]="14" class="mt-[3px] shrink-0 text-gold" aria-hidden="true"></svg>
-            <span class="line-clamp-2 wrap-break-word">{{ tagline().key | translatePlural: tagline().count : tagline().params }}</span>
-          </p>
+        @if (context(); as line) {
+          <p class="mt-1.5 text-sm leading-snug text-text-2 md:mt-2" data-context-line>{{ line }}</p>
         }
       } @else {
         <app-skeleton class="h-9 w-56 rounded-lg" />
@@ -40,33 +33,56 @@
     @if (pending().count > 0 || !isEmptyLibrary()) {
       <div class="flex shrink-0 flex-col gap-2.5 md:w-[min(414px,45%)]">
         @if (!isEmptyLibrary()) {
-          <!-- Diary quick entry: today's day editor -->
-          <a
-            routerLink="/diary"
-            [queryParams]="diaryToday"
-            data-diary-card
-            class="hover-lift flex items-center gap-3 rounded-xl border border-brand-line bg-brand-tint px-3.5 py-3"
-          >
-            <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-brand text-white shadow-[0_4px_14px_-4px_var(--pt-brand)]" aria-hidden="true">
-              <svg [lucideIcon]="icons.notebookPen" [size]="18"></svg>
-            </span>
-            <span class="min-w-0 flex-1">
-              <span class="block text-body leading-snug font-semibold text-text">{{ 'dashboard.diary.title' | translate }}</span>
-              <span class="block text-label leading-snug text-text-2">{{ 'dashboard.diary.text' | translate }}</span>
-            </span>
-            <span class="grid size-8 shrink-0 place-items-center rounded-full bg-brand/15 text-brand-light" aria-hidden="true">
-              <svg [lucideIcon]="icons.arrowRight" [size]="16"></svg>
-            </span>
-          </a>
+          <!-- Diary card: whether today is logged; both states open today's day editor -->
+          @if (todayDiary() === 'loading') {
+            <app-skeleton class="h-[66px] rounded-xl" />
+          } @else if (todayLogged(); as logged) {
+            <a
+              routerLink="/diary"
+              [queryParams]="diaryToday"
+              data-diary-card="logged"
+              class="hover-lift flex items-center gap-3 rounded-xl border border-success/40 bg-success-bg px-3.5 py-3"
+            >
+              <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-success text-bg" aria-hidden="true">
+                <svg [lucideIcon]="icons.check" [size]="18"></svg>
+              </span>
+              <span class="min-w-0 flex-1">
+                <span class="block text-body leading-snug font-semibold text-text">{{ 'dashboard.diary.logged' | translate: { hours: logged.hours } }}</span>
+                <span class="block truncate text-label leading-snug text-text-2">
+                  {{ logged.names.join(' · ') }}@if (logged.more) {<span class="font-mono"> +{{ logged.more }}</span>}
+                </span>
+              </span>
+              <span class="shrink-0 text-label font-semibold text-success">{{ 'dashboard.diary.edit' | translate }}</span>
+            </a>
+          } @else {
+            <a
+              routerLink="/diary"
+              [queryParams]="diaryToday"
+              data-diary-card="empty"
+              class="hover-lift flex items-center gap-3 rounded-xl border border-brand-line bg-brand-tint px-3.5 py-3"
+            >
+              <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-brand text-white shadow-[0_4px_14px_-4px_var(--pt-brand)]" aria-hidden="true">
+                <svg [lucideIcon]="icons.notebookPen" [size]="18"></svg>
+              </span>
+              <span class="min-w-0 flex-1">
+                <span class="block text-body leading-snug font-semibold text-text">{{ 'dashboard.diary.title' | translate }}</span>
+                <span class="block text-label leading-snug text-text-2">{{ 'dashboard.diary.text' | translate }}</span>
+              </span>
+              <span class="grid size-8 shrink-0 place-items-center rounded-full bg-brand/15 text-brand-light" aria-hidden="true">
+                <svg [lucideIcon]="icons.arrowRight" [size]="16"></svg>
+              </span>
+            </a>
+          }
         }
         @if (pending().count > 0) {
           <a
             routerLink="/sync"
-            class="flex items-center gap-2.5 self-start rounded-lg bg-gold-tint px-3 py-2 text-label text-gold-tint-fg hover:opacity-90 md:self-end"
+            data-review-notice
+            class="flex min-h-10 items-center gap-2.5 self-start rounded-lg bg-gold-tint px-3 py-2 text-label text-gold-tint-fg hover:opacity-90 md:self-end"
           >
-            <svg [lucideIcon]="icons.import" [size]="14"></svg>
+            <svg [lucideIcon]="icons.import" [size]="14" aria-hidden="true"></svg>
             {{ pendingBannerKey() | translatePlural: pending().count }}
-            <svg [lucideIcon]="icons.arrowRight" [size]="14"></svg>
+            <svg [lucideIcon]="icons.arrowRight" [size]="14" aria-hidden="true"></svg>
           </a>
         }
       </div>
@@ -112,7 +128,7 @@
       <ol class="mt-5 flex flex-col gap-2.5">
         <li>
           <a routerLink="/sync" class="hover-lift flex items-center gap-3.5 rounded-xl border border-border bg-bg p-3.5 hover:bg-hover">
-            <ng-container *ngTemplateOutlet="stepIcon; context: { $implicit: statIcons.steam }" />
+            <ng-container *ngTemplateOutlet="stepIcon; context: { $implicit: onboardingIcons.steam }" />
             <ng-container *ngTemplateOutlet="stepText; context: { title: 'dashboard.onboarding.steam', hint: 'dashboard.onboarding.steamHint' }" />
           </a>
         </li>
@@ -122,7 +138,7 @@
             [queryParams]="{ create: 1 }"
             class="hover-lift flex items-center gap-3.5 rounded-xl border border-border bg-bg p-3.5 hover:bg-hover"
           >
-            <ng-container *ngTemplateOutlet="stepIcon; context: { $implicit: statIcons.addGame }" />
+            <ng-container *ngTemplateOutlet="stepIcon; context: { $implicit: onboardingIcons.addGame }" />
             <ng-container *ngTemplateOutlet="stepText; context: { title: 'dashboard.onboarding.addGame', hint: 'dashboard.onboarding.addGameHint' }" />
           </a>
         </li>
@@ -132,346 +148,279 @@
             (click)="newRun()"
             class="hover-lift flex w-full items-center gap-3.5 rounded-xl border border-border bg-bg p-3.5 text-left hover:bg-hover"
           >
-            <ng-container *ngTemplateOutlet="stepIcon; context: { $implicit: statIcons.runs }" />
+            <ng-container *ngTemplateOutlet="stepIcon; context: { $implicit: onboardingIcons.runs }" />
             <ng-container *ngTemplateOutlet="stepText; context: { title: 'dashboard.onboarding.firstRun', hint: 'dashboard.onboarding.firstRunHint' }" />
           </button>
         </li>
       </ol>
     </section>
   } @else {
-    <!-- Stats: one panel of 6 cells split by hairlines (3 x 2 on mobile and tablet, one row on desktop) -->
-    <section>
-      @if (summary(); as s) {
-        <!-- Every cell: centred figure plus one line of context under it. -->
-        @let h = statLines();
-        <app-stat-strip class="grid-cols-3 lg:grid-cols-6" data-dashboard-stats>
-        <app-stat-card
-          centered
-          [link]="statLinks.games.link"
-          [queryParams]="statLinks.games.queryParams"
-          [icon]="statIcons.games"
-          [label]="'dashboard.stats.games' | translate"
-          [value]="s.totalGames"
-          [hint]="h?.games ?? null"
-        />
-        <app-stat-card
-          centered
-          [link]="statLinks.sagas.link"
-          [queryParams]="statLinks.sagas.queryParams"
-          [icon]="statIcons.sagas"
-          [label]="'dashboard.stats.sagas' | translate"
-          [value]="s.totalSagas"
-          [hint]="h?.sagas ?? null"
-        />
-        <app-stat-card
-          centered
-          [link]="statLinks.runs.link"
-          [queryParams]="statLinks.runs.queryParams"
-          [icon]="statIcons.runs"
-          [label]="'dashboard.stats.runs' | translate"
-          [value]="s.totalExperiences"
-          [hint]="h?.runs ?? null"
-        />
-        <app-stat-card
-          centered
-          [link]="statLinks.singleHours.link"
-          [queryParams]="statLinks.singleHours.queryParams"
-          [icon]="statIcons.single"
-          [label]="'dashboard.stats.singleHours' | translate"
-          [shortLabel]="'dashboard.stats.singleHoursShort' | translate"
-          [value]="s.totalSingleplayerHours | hours"
-          [hint]="h?.singleHours ?? null"
-        />
-        <app-stat-card
-          centered
-          [link]="statLinks.onlineHours.link"
-          [queryParams]="statLinks.onlineHours.queryParams"
-          [icon]="statIcons.online"
-          [label]="'dashboard.stats.onlineHours' | translate"
-          [shortLabel]="'dashboard.stats.onlineHoursShort' | translate"
-          [value]="s.totalOnlineHours | hours"
-          [hint]="h?.onlineHours ?? null"
-        />
-        <app-stat-card
-          centered
-          [link]="statLinks.rating.link"
-          [queryParams]="statLinks.rating.queryParams"
-          [icon]="statIcons.rating"
-          [label]="'dashboard.stats.avgRating' | translate"
-          [shortLabel]="'dashboard.stats.avgRatingShort' | translate"
-          [value]="s.averageRating | rating"
-          valueClass="text-gold"
-          tone="gold-tile"
-          [hint]="h?.rating ?? null"
-        />
-        </app-stat-strip>
-      } @else if (!summaryFailed()) {
-        <div class="grid grid-cols-3 gap-2 md:gap-3 lg:grid-cols-6">
-          @for (i of [1, 2, 3, 4, 5, 6]; track i) {
-            <app-skeleton class="h-[84px] rounded-xl md:h-[118px]" />
-          }
-        </div>
-      } @else {
-        <ng-container *ngTemplateOutlet="sectionError" />
-      }
-    </section>
-
-    <!-- Top unlocked achievements (hidden when none) -->
-    @if (topBadges().length) {
-      <section class="rounded-[14px] border border-card-border card-glass p-[18px] md:px-[22px] md:py-4">
-        <app-section-header collapseKey="dashboard.achievements" tone="gold" class="mb-3" [label]="'dashboard.achievements' | translate">
-          @if (achievementCount(); as c) {
-            <span class="shrink-0 font-mono text-label text-text-3" data-achievement-count>
-              {{ 'dashboard.achievementsCount' | translate: c }}
-            </span>
-          }
-          <a routerLink="/profile" [queryParams]="{ section: 'achievements' }" class="tap-area flex shrink-0 items-center gap-1 text-label font-medium text-text hover:underline">
-            {{ 'dashboard.achievementsAll' | translate }}
-            <svg [lucideIcon]="icons.arrowRight" [size]="14" class="text-brand-light" aria-hidden="true"></svg>
-          </a>
-        </app-section-header>
-        <ul class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          @for (badge of topBadges(); track badge.id) {
-            <li><app-achievement-badge compact [achievement]="badge" /></li>
-          }
-        </ul>
-      </section>
-    }
-
-    <!-- Playing now + hours per year -->
-    <div class="grid grid-cols-1 gap-[18px] md:gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-      <section class="rounded-[14px] border border-card-border card-glass p-4 md:p-[22px]">
-        <app-section-header collapseKey="dashboard.playingNow" collapseGroup="dashboard.activity" collapseGroupFrom="lg" class="mb-3 md:mb-[18px]" [label]="'dashboard.playingNow' | translate" />
-        @if (playing()?.[0]; as hero) {
-          <!-- Hero for the most recent run: blurred cover backdrop + crisp cover -->
-          <a
-            [routerLink]="['/games', hero.gameId, 'experiences', hero.experienceId]"
-            class="hover-lift relative isolate mb-2.5 block overflow-hidden rounded-xl border border-border bg-bg"
+    <!-- Two columns on web (main: playing now + week; side: year, next achievement, backlog), stacking when
+         narrow. On phones the columns dissolve into one list ordered: playing, year, week, achievement, backlog. -->
+    <div class="flex flex-col gap-[18px] md:flex-row md:flex-wrap md:items-start md:gap-5">
+      <div class="contents md:flex md:min-w-0 md:flex-[999_1_560px] md:flex-col md:gap-5">
+        <!-- Playing now -->
+        <section class="order-1 rounded-[14px] border border-card-border card-glass p-4 md:p-[22px]" data-playing>
+          <app-section-header
+            class="mb-3 md:mb-[18px]"
+            [label]="playing()?.length ? ('dashboard.playingNowCount' | translate: { count: playing()!.length }) : ('dashboard.playingNow' | translate)"
           >
-            @if (hero.coverImageUrl) {
-              <div class="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
-                <img
-                  [src]="hero.coverImageUrl"
-                  alt=""
-                  loading="lazy"
-                  decoding="async"
-                  referrerpolicy="no-referrer"
-                  class="size-full scale-110 object-cover opacity-60 blur-2xl saturate-150 light:opacity-70 light:brightness-125 light:saturate-200"
-                />
-                <div class="absolute inset-0 bg-linear-to-r from-bg/30 via-bg/55 to-bg/80 light:from-bg/30 light:via-bg/50 light:to-bg/75"></div>
-              </div>
-            }
-            <div class="flex items-center gap-3 p-3 sm:gap-4 sm:p-4">
-              <app-game-cover decorative size="md" class="shadow-md shadow-black/20" [url]="hero.coverImageUrl" [name]="hero.gameName" />
-              <div class="min-w-0 flex-1">
-                <p class="text-base font-semibold wrap-break-word" [attr.title]="hero.gameName">{{ hero.gameName }}</p>
-                <!-- The meta wraps on phones instead of cutting the start date -->
-                <p class="mt-1 text-label text-text-3 wrap-break-word" [attr.title]="playingMeta(hero)">{{ playingMeta(hero) }}</p>
-                @if (hero.postgame) {
-                  <span
-                    class="mt-2 mr-1.5 inline-block rounded-full bg-brand-tint px-2 py-0.5 text-caption font-medium text-brand-lighter"
-                    [attr.title]="'run.postgameAria' | translate"
-                    data-postgame
-                  >
-                    {{ 'run.postgame' | translate }}
-                  </span>
-                }
-                <!-- Days pill under the meta on phones, where the title needs the width -->
-                @if (daysPlaying(hero); as days) {
-                  <span class="mt-2 inline-block rounded-full bg-hover px-2 py-0.5 font-mono text-caption text-text-3 ring-1 ring-border-strong ring-inset sm:hidden">
-                    {{ days }}
-                  </span>
-                }
-              </div>
-              @if (daysPlaying(hero); as days) {
-                <span class="hidden shrink-0 rounded-full bg-hover px-2.5 py-1 font-mono text-xs text-text-3 ring-1 ring-border-strong ring-inset sm:block">
-                  {{ days }}
-                </span>
-              }
-            </div>
-          </a>
-        }
-        <div class="scroll-list flex max-h-[358px] flex-col gap-2.5">
+            <ng-container *ngTemplateOutlet="cardLink; context: { label: 'dashboard.links.library', link: '/games', params: libraryLinks.playing }" />
+          </app-section-header>
           @if (playing() === null) {
-            @for (i of [1, 2]; track i) {
-              <app-skeleton class="h-[78px] rounded-[10px]" />
+            <div class="flex flex-col gap-2.5">
+              <app-skeleton class="h-[150px] rounded-xl" />
+              <app-skeleton class="h-[68px] rounded-[10px]" />
+            </div>
+          } @else if (playing()![0]; as hero) {
+            <!-- Most recent run, highlighted: blurred cover backdrop + crisp cover and the two actions -->
+            <div class="relative isolate overflow-hidden rounded-xl border border-border bg-bg" data-playing-hero>
+              @if (hero.coverImageUrl) {
+                <div class="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
+                  <img
+                    [src]="hero.coverImageUrl"
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    referrerpolicy="no-referrer"
+                    class="size-full scale-110 object-cover opacity-60 blur-2xl saturate-150 light:opacity-70 light:brightness-125 light:saturate-200"
+                  />
+                  <div class="absolute inset-0 bg-linear-to-r from-bg/30 via-bg/55 to-bg/80 light:from-bg/30 light:via-bg/50 light:to-bg/75"></div>
+                </div>
+              }
+              <div class="flex items-center gap-3 p-3 sm:gap-4 sm:p-4">
+                <app-game-cover decorative size="md" class="shadow-md shadow-black/20" [url]="hero.coverImageUrl" [name]="hero.gameName" />
+                <div class="min-w-0 flex-1">
+                  <p class="font-display text-lg leading-tight font-bold wrap-break-word md:text-xl" [attr.title]="hero.gameName">{{ hero.gameName }}</p>
+                  <p class="mt-1 text-label text-text-3 wrap-break-word">{{ playingMeta(hero) }}</p>
+                  <div class="mt-2 flex flex-wrap items-center gap-1.5">
+                    @if (daysPlaying(hero); as days) {
+                      <span class="rounded-full bg-hover px-2 py-0.5 font-mono text-caption text-text-3 ring-1 ring-border-strong ring-inset">{{ days }}</span>
+                    }
+                    @if (hero.postgame) {
+                      <span
+                        class="rounded-full bg-brand-tint px-2 py-0.5 text-caption font-medium text-brand-lighter"
+                        [attr.title]="'run.postgameAria' | translate"
+                        data-postgame
+                      >
+                        {{ 'run.postgame' | translate }}
+                      </span>
+                    }
+                  </div>
+                  <div class="mt-3 flex flex-wrap gap-2">
+                    <a
+                      routerLink="/diary"
+                      [queryParams]="logSession(hero.gameId)"
+                      class="btn btn-primary min-h-10 px-3.5"
+                      data-log-session
+                    >
+                      <svg [lucideIcon]="icons.plus" [size]="16" aria-hidden="true"></svg>
+                      {{ 'dashboard.logSession' | translate }}
+                    </a>
+                    <a
+                      [routerLink]="['/games', hero.gameId, 'experiences', hero.experienceId]"
+                      class="btn btn-secondary min-h-10 bg-bg/40 px-3.5"
+                    >
+                      {{ 'dashboard.viewRun' | translate }}
+                    </a>
+                  </div>
+                </div>
+              </div>
+            </div>
+            @if (playing()!.length > 1) {
+              <ul class="mt-2.5 flex flex-col gap-2">
+                @for (run of playing()!.slice(1); track run.experienceId) {
+                  <li class="flex items-center gap-2" data-playing-row>
+                    <a [routerLink]="['/games', run.gameId, 'experiences', run.experienceId]" class="min-w-0 flex-1 rounded-[10px]">
+                      <app-run-row
+                        class="hover-lift gap-3 p-2.5 max-md:bg-surface!"
+                        [title]="run.gameName"
+                        [coverUrl]="run.coverImageUrl"
+                        [meta]="playingMeta(run)"
+                        [postgame]="!!run.postgame"
+                      >
+                        @if (daysPlaying(run); as days) {
+                          <span class="shrink-0 font-mono text-caption text-faint">{{ days }}</span>
+                        }
+                      </app-run-row>
+                    </a>
+                    <a
+                      routerLink="/diary"
+                      [queryParams]="logSession(run.gameId)"
+                      class="grid size-10 shrink-0 place-items-center rounded-[10px] border border-border text-text-2 hover:border-border-strong hover:text-text"
+                      [attr.aria-label]="'dashboard.logSessionOf' | translate: { name: run.gameName }"
+                      data-log-session
+                    >
+                      <svg [lucideIcon]="icons.plus" [size]="18" aria-hidden="true"></svg>
+                    </a>
+                  </li>
+                }
+              </ul>
             }
+          } @else if (failed('playing')) {
+            <ng-container *ngTemplateOutlet="sectionError" />
           } @else {
-          @for (run of playing(); track run.experienceId; let first = $first) {
-            <a [routerLink]="['/games', run.gameId, 'experiences', run.experienceId]" class="rounded-xl" [class]="first ? 'hidden' : ''">
-              <app-run-row
-                class="hover-lift max-md:bg-surface! max-sm:gap-3 max-sm:p-3"
-                [title]="run.gameName"
-                [coverUrl]="run.coverImageUrl"
-                [meta]="playingMeta(run)"
-                [postgame]="!!run.postgame"
-              >
-                @if (daysPlaying(run); as days) {
-                  <span runRowBelow class="mt-1.5 inline-block rounded-full bg-hover px-2 py-0.5 font-mono text-caption text-text-3 ring-1 ring-border-strong ring-inset sm:hidden">
-                    {{ days }}
-                  </span>
+            <!-- Nothing in progress: suggest the game waiting longest, and start a run -->
+            <div class="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border px-4 py-6 text-center" data-nothing-playing>
+              <p class="text-sm font-medium text-text-2">{{ 'dashboard.nothingPlaying' | translate }}</p>
+              @if (waiting()[0]; as suggestion) {
+                <p class="text-label text-text-3">
+                  {{ 'dashboard.suggestion' | translate }}
+                  <a [routerLink]="['/games', suggestion.gameId]" class="font-medium text-text hover:underline">{{ suggestion.gameName }}</a>
+                </p>
+              }
+              <button type="button" (click)="newRun()" class="btn btn-primary mt-1 min-h-10 px-3.5">
+                <svg [lucideIcon]="icons.plus" [size]="16" aria-hidden="true"></svg>
+                {{ 'dashboard.startRun' | translate }}
+              </button>
+            </div>
+          }
+        </section>
+
+        <!-- Your week -->
+        <section class="order-3 rounded-[14px] border border-card-border card-glass p-4 md:p-[22px]" data-week>
+          <app-section-header class="mb-3 md:mb-4" [label]="'dashboard.week.title' | translate">
+            <ng-container *ngTemplateOutlet="cardLink; context: { label: 'dashboard.links.diary', link: '/diary', params: null }" />
+          </app-section-header>
+          @if (week(); as w) {
+            @if (w.active) {
+              <p class="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+                <span class="font-display text-h2 leading-none font-bold" data-week-total>{{ 'dashboard.week.total' | translate: { hours: w.totalText } }}</span>
+                <span class="text-label text-text-3" data-week-previous>{{ 'dashboard.week.previous' | translate: { hours: w.previousText } }}</span>
+              </p>
+              <ol class="mt-4 flex h-[120px] gap-2" [attr.aria-label]="'dashboard.week.title' | translate">
+                @for (bar of w.bars; track bar.date) {
+                  <li class="flex h-full flex-1 flex-col items-center justify-end gap-1.5" [attr.title]="bar.title">
+                    <span class="sr-only">{{ bar.title }}</span>
+                    <span
+                      class="bar-fill block w-full max-w-9 rounded-t-[5px]"
+                      [class]="bar.today ? 'bg-brand-light' : 'bg-brand/45'"
+                      [style.height.%]="bar.percent"
+                      [style.min-height.px]="bar.hours > 0 ? 3 : 0"
+                      aria-hidden="true"
+                    ></span>
+                    <span class="text-caption capitalize" [class]="bar.today ? 'font-semibold text-text' : 'text-faint'" aria-hidden="true">{{ bar.label }}</span>
+                  </li>
                 }
-                <!-- Separate block: a control-flow block is only routed to a named slot when it has one root -->
-                @if (daysPlaying(run); as days) {
-                  <span class="hidden shrink-0 rounded-full bg-hover px-2.5 py-1 font-mono text-xs text-text-3 ring-1 ring-border-strong ring-inset sm:block">
-                    {{ days }}
-                  </span>
-                }
-              </app-run-row>
-            </a>
-          } @empty {
-            @if (failed('playing')) {
-              <ng-container *ngTemplateOutlet="sectionError" />
+              </ol>
             } @else {
-              <div class="flex flex-col items-center gap-1 rounded-xl border border-dashed border-border px-4 py-8 text-center">
-                <p class="text-sm font-medium text-text-2">{{ 'dashboard.nothingPlaying' | translate }}</p>
-                <button type="button" (click)="newRun()" class="text-label text-brand-light hover:underline">
-                  {{ 'dashboard.startRun' | translate }}
-                </button>
+              <p class="rounded-xl border border-dashed border-border px-4 py-6 text-center text-sm text-text-2" data-week-empty>
+                {{ 'dashboard.week.empty' | translate }}
+                <a routerLink="/diary" [queryParams]="diaryToday" class="font-medium text-brand-light hover:underline">{{ 'dashboard.week.emptyAction' | translate }}</a>
+              </p>
+            }
+            <p class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-label text-text-3" data-streaks>
+              <span>{{ 'dashboard.week.streak' | translate }} <b class="font-mono font-medium text-text-2">{{ 'dashboard.playingDays' | translatePlural: w.currentStreak }}</b></span>
+              <span>{{ 'dashboard.week.record' | translate }} <b class="font-mono font-medium text-text-2">{{ 'dashboard.playingDays' | translatePlural: w.longestStreak }}</b></span>
+            </p>
+          } @else if (failed('week')) {
+            <ng-container *ngTemplateOutlet="sectionError" />
+          } @else {
+            <app-skeleton class="h-[190px] rounded-lg" />
+          }
+        </section>
+      </div>
+
+      <div class="contents md:flex md:min-w-0 md:flex-[1_1_320px] md:flex-col md:gap-5">
+        <!-- Your year: the only door to the totals -->
+        <section class="order-2 rounded-[14px] border border-gold-line bg-gold-tint/40 p-4 md:p-[22px]" data-year>
+          <app-section-header tone="gold" class="mb-3" [label]="'dashboard.year.title' | translate: { year: currentYear }">
+            <ng-container *ngTemplateOutlet="cardLink; context: { label: 'dashboard.links.stats', link: '/stats', params: { year: currentYear } }" />
+          </app-section-header>
+          @if (year(); as y) {
+            <p class="font-display text-[44px] leading-none font-bold tracking-[-0.03em] text-gold" data-year-hours>{{ y.hours | hours }}</p>
+            @if (y.best; as best) {
+              <div class="mt-3.5 flex flex-col gap-1.5">
+                <span
+                  class="block h-1.5 overflow-hidden rounded-full bg-bg"
+                  role="progressbar"
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                  [attr.aria-valuenow]="(y.progress * 100).toFixed(0)"
+                  [attr.aria-label]="'dashboard.year.progress' | translate"
+                >
+                  <span class="bar-fill block h-full rounded-full bg-gold" [style.width.%]="y.progress * 100"></span>
+                </span>
+                <span class="text-label text-text-2" data-year-best>
+                  @if (y.isBest) {
+                    {{ 'dashboard.year.best' | translate }}
+                  } @else {
+                    {{ 'dashboard.year.behind' | translate: { hours: (y.remaining | hours), year: best.year, best: (best.hours | hours) } }}
+                  }
+                </span>
               </div>
             }
-          }
-          }
-        </div>
-      </section>
-
-      <!-- Stretches to the playing-now card's height; the plot grows to fill it (with a floor). -->
-      <section class="flex flex-col rounded-[14px] border border-card-border card-glass p-4 md:p-[22px]">
-        <app-section-header collapseKey="dashboard.hoursByYear" collapseGroup="dashboard.activity" collapseGroupFrom="lg" class="mb-3 md:mb-[18px]" [label]="'dashboard.hoursByYear' | translate">
-        </app-section-header>
-        @if (yearBars(); as bars) {
-          @if (bars.length) {
-            <div class="hidden min-h-[200px] flex-1 flex-col md:flex">
-              <app-recent-bar-chart class="flex-1" [bars]="bars" [height]="null" large expressive [title]="'dashboard.hoursByYear' | translate" />
-            </div>
-            <div class="md:hidden">
-              <app-recent-bar-chart [bars]="bars" [height]="190" large expressive [title]="'dashboard.hoursByYear' | translate" />
-            </div>
+          } @else if (failed('year')) {
+            <ng-container *ngTemplateOutlet="sectionError" />
           } @else {
-            @if (failed('byYear')) {
-              <ng-container *ngTemplateOutlet="sectionError" />
-            } @else {
-              <p class="py-8 text-center text-sm text-muted">{{ 'common.noData' | translate }}</p>
-            }
+            <app-skeleton class="h-[78px] rounded-lg" />
           }
-        } @else {
-          <app-skeleton class="h-24 rounded-lg md:min-h-[200px] md:flex-1" />
-        }
-      </section>
-    </div>
+        </section>
 
-    <!-- Rankings: the cards always share the row height. Same-length lists spread their rows to
-         end flush; lists of different lengths keep natural rows rather than stretching a few. -->
-    @let spreadRows = !listsUneven();
-    <div class="grid grid-cols-1 gap-[18px] md:gap-5 lg:grid-cols-3">
-      <section class="flex flex-col rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
-        <app-section-header collapseKey="dashboard.topRated" collapseGroup="dashboard.lists" collapseGroupFrom="lg" class="mb-3.5" [label]="'dashboard.topRated' | translate" />
-        @if (topRated(); as items) {
-          @for (item of items; track item.gameId; let i = $index) {
-            <a
-              [routerLink]="['/games', item.gameId]"
-              class="flex items-center gap-3 hover-lift border-t border-divider py-[9px] text-sm hover:bg-hover"
-              [class.flex-1]="spreadRows"
-            >
-              <span class="w-[18px] font-mono text-xs text-faint">{{ i + 1 }}</span>
-              <span class="min-w-0 flex-1 wrap-break-word text-text-2" [title]="item.gameName">{{ item.gameName }}</span>
-              <span class="font-mono font-medium" [class]="item.rating | ratingTone">{{ item.rating | rating }}</span>
-            </a>
-          } @empty {
-            @if (failed('topRated')) {
-              <ng-container *ngTemplateOutlet="sectionError" />
-            } @else {
-              <p class="text-sm text-muted">{{ 'common.noData' | translate }}</p>
+        <!-- Next achievement -->
+        <section class="order-4 rounded-[14px] border border-card-border card-glass p-4 md:p-[22px]" data-next-achievement>
+          <app-section-header tone="gold" class="mb-3" [label]="'dashboard.nextAchievement.title' | translate">
+            <ng-container
+              *ngTemplateOutlet="cardLink; context: { label: 'dashboard.links.achievements', link: '/profile', params: { section: 'achievements' } }"
+            />
+          </app-section-header>
+          @if (next(); as n) {
+            @for (a of newAchievements(); track a.id) {
+              <p class="mb-2.5 flex items-center gap-2 rounded-lg bg-gold-tint px-3 py-2 text-label font-medium text-gold-tint-fg" data-new-achievement>
+                <svg [lucideIcon]="icons.trophy" [size]="14" aria-hidden="true"></svg>
+                {{ 'dashboard.nextAchievement.new' | translate: { name: ('achievements.items.' + a.id + '.title' | translate) } }}
+              </p>
             }
+            @if (n.next; as a) {
+              <app-achievement-badge compact [achievement]="a" />
+              @if (n.leftText) {
+                <p class="mt-2 text-label text-text-2" data-achievement-left>{{ n.leftText }}</p>
+              }
+            } @else {
+              <p class="text-sm font-medium text-text" data-all-achievements>{{ 'dashboard.nextAchievement.all' | translate }}</p>
+            }
+            <p class="mt-2.5 font-mono text-label text-faint" data-achievement-count>
+              {{ 'dashboard.nextAchievement.count' | translate: { unlocked: n.unlocked, total: n.total } }}
+            </p>
+          } @else if (failed('achievements')) {
+            <ng-container *ngTemplateOutlet="sectionError" />
+          } @else {
+            <app-skeleton class="h-[86px] rounded-lg" />
           }
-        } @else {
-          <ng-container *ngTemplateOutlet="listSkeleton" />
-        }
-        @if (topRated()?.length) {
-          <ng-container *ngTemplateOutlet="seeAllGames" />
-        }
-      </section>
+        </section>
 
-      <section class="flex flex-col rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
-        <app-section-header collapseKey="dashboard.mostPlayed" collapseGroup="dashboard.lists" collapseGroupFrom="lg" class="mb-3.5" [label]="'dashboard.mostPlayed' | translate">
-          <app-segmented size="sm" tone="neutral" [options]="playModeOptions" [(value)]="playMode" />
-        </app-section-header>
-        @if (mostPlayed(); as items) {
-          @for (item of items; track item.gameId) {
-            <a [routerLink]="['/games', item.gameId]" [class.flex-1]="spreadRows" class="flex flex-col justify-center hover-lift border-t border-divider py-[9px] text-sm hover:bg-hover">
-              <span class="flex justify-between gap-3">
-                <span class="min-w-0 wrap-break-word text-text-2" [title]="item.gameName">{{ item.gameName }}</span>
-                <span class="shrink-0 font-mono">{{ item.totalHours | hours }}</span>
-              </span>
-              <span class="mt-[7px] block h-[3px] rounded-sm bg-bg">
-                <span class="bar-fill block h-[3px] rounded-sm bg-brand-light" [style.width.%]="barWidth(item.totalHours)"></span>
-              </span>
-            </a>
-          } @empty {
-            @if (failed('mostPlayed')) {
-              <ng-container *ngTemplateOutlet="sectionError" />
-            } @else {
-              <p class="text-sm text-muted">{{ 'common.noData' | translate }}</p>
-            }
-          }
-        } @else {
-          <ng-container *ngTemplateOutlet="listSkeleton" />
+        <!-- Waiting in your list (hidden without backlog) -->
+        @if (waiting().length) {
+          <section class="order-5 rounded-[14px] border border-card-border card-glass p-4 md:p-[22px]" data-waiting>
+            <app-section-header class="mb-2" [label]="'dashboard.waiting.title' | translate">
+              <ng-container *ngTemplateOutlet="cardLink; context: { label: 'dashboard.links.pending', link: '/games', params: libraryLinks.pending }" />
+            </app-section-header>
+            <ul>
+              @for (g of waiting(); track g.gameId) {
+                <li class="border-t border-divider first:border-t-0">
+                  <a [routerLink]="['/games', g.gameId]" class="flex min-h-10 items-center gap-3 py-2 hover:bg-hover">
+                    <app-game-cover decorative size="sm" [url]="g.coverUrl" [name]="g.gameName" />
+                    <span class="min-w-0 flex-1">
+                      <span class="block text-sm font-medium wrap-break-word text-text">{{ g.gameName }}</span>
+                      <span class="block text-caption text-text-3">{{ 'dashboard.waiting.since' | translate: { date: g.since } }}</span>
+                    </span>
+                    <span class="shrink-0 font-mono text-caption text-faint">{{ 'dashboard.playingDays' | translatePlural: g.days }}</span>
+                  </a>
+                </li>
+              }
+            </ul>
+          </section>
         }
-        @if (mostPlayed()?.length) {
-          <ng-container *ngTemplateOutlet="seeAllGames" />
-        }
-      </section>
-
-      <section class="flex flex-col rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
-        <app-section-header collapseKey="dashboard.bySaga" collapseGroup="dashboard.lists" collapseGroupFrom="lg" class="mb-3.5" [label]="'dashboard.bySaga' | translate" />
-        @if (topSagas(); as items) {
-          @for (item of items; track item.sagaId) {
-            <a
-              [routerLink]="['/sagas', item.sagaId]"
-              class="flex flex-col justify-center hover-lift border-t border-divider py-[9px] text-sm hover:bg-hover"
-              [class.flex-1]="spreadRows"
-            >
-              <span class="flex items-center gap-3">
-                <span class="min-w-0 flex-1 wrap-break-word text-text-2" [title]="item.sagaName">{{ item.sagaName }}</span>
-                <span class="shrink-0 text-xs text-faint">{{ 'common.games' | translatePlural: item.gameCount }}</span>
-                <span class="w-16 shrink-0 text-right font-mono">{{ item.totalHours | hours }}</span>
-              </span>
-              <!-- Hours relative to the top saga, same bar as "Most played" -->
-              <span class="mt-[7px] block h-[3px] rounded-sm bg-bg">
-                <span class="bar-fill block h-[3px] rounded-sm bg-brand-light" [style.width.%]="sagaBarWidth(item.totalHours)"></span>
-              </span>
-            </a>
-          } @empty {
-            @if (failed('bySaga')) {
-              <ng-container *ngTemplateOutlet="sectionError" />
-            } @else {
-              <p class="text-sm text-muted">{{ 'common.noData' | translate }}</p>
-            }
-          }
-        } @else {
-          <ng-container *ngTemplateOutlet="listSkeleton" />
-        }
-      </section>
+      </div>
     </div>
   }
 </main>
 
-<ng-template #listSkeleton>
-  <div class="relative flex flex-col gap-2.5" role="status" [attr.aria-label]="'dashboard.sectionLoading' | translate">
-    @for (i of [1, 2, 3, 4, 5]; track i) {
-      <app-skeleton class="h-6 rounded-md" />
-    }
-    <div class="absolute inset-0 grid place-items-center">
-      <app-pytra-mark class="size-8 animate-spin [animation-duration:1.4s]" />
-    </div>
-  </div>
-</ng-template>
-
-<!-- "See all" under the top rated and most played lists: their full rankings live in the stats Games section. -->
-<ng-template #seeAllGames>
-  <a routerLink="/stats/games" class="tap-area mt-3 flex items-center gap-1 self-end text-label text-text-2 hover:text-text hover:underline" data-see-all-games>
-    {{ 'dashboard.seeAll' | translate }}
-    <svg [lucideIcon]="icons.arrowRight" [size]="14" class="text-brand-light" aria-hidden="true"></svg>
+<!-- "Library ›", "Diary ›"…: the link on the right of a card's header -->
+<ng-template #cardLink let-label="label" let-link="link" let-params="params">
+  <a [routerLink]="link" [queryParams]="params" class="tap-area flex shrink-0 items-center gap-1 text-label font-medium text-text hover:underline">
+    {{ label | translate }}
+    <svg [lucideIcon]="icons.chevronRight" [size]="14" class="text-brand-light" aria-hidden="true"></svg>
   </a>
 </ng-template>
 
@@ -481,7 +430,7 @@
     role="alert"
   >
     {{ 'dashboard.sectionError' | translate }}
-    <button type="button" (click)="retry()" class="font-medium text-brand-light hover:underline">
+    <button type="button" (click)="retry()" class="tap-area font-medium text-brand-light hover:underline">
       {{ 'dashboard.retry' | translate }}
     </button>
   </div>

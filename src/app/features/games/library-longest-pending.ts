@@ -4,7 +4,7 @@ import { StatsService } from '../../core/services/stats.service';
 import { SectionHeader } from '../../shared/ui/section-header';
 import { StatsBar, StatsBarList } from '../stats/stats-bar-list';
 import { statsFormat } from '../stats/stats-format';
-import { waitingDays } from '../stats/stats-games.logic';
+import { longestWaiting } from '../stats/stats-games.logic';
 import { reloadingOnSave, statsLibrary } from '../stats/stats-library';
 import { coverMap, shares } from '../stats/stats.logic';
 
@@ -38,17 +38,15 @@ export class LibraryLongestPending {
   private readonly covers = computed(() => coverMap(this.library() ?? []));
 
   protected readonly rows = computed<StatsBar[]>(() => {
-    const pending = this.rankings()?.longestPending ?? [];
-    const now = new Date();
-    const waits = pending.map((g) => waitingDays(g.pendingSince, now));
-    const ratios = shares(waits);
+    const pending = longestWaiting(this.rankings()?.longestPending ?? [], new Date());
+    const ratios = shares(pending.map((g) => g.days));
     const month = new Intl.DateTimeFormat(this.format.locale(), { month: 'short', year: 'numeric' });
     return pending.map((g, i) => ({
       key: g.gameId,
       label: g.gameName,
       share: ratios[i],
       figure: this.format.text('library.longestPending.since', { date: month.format(new Date(g.pendingSince)) }),
-      sub: this.format.plural('stats.days', waits[i]),
+      sub: this.format.plural('stats.days', g.days),
       link: ['/games', g.gameId],
       cover: { url: this.covers().get(g.gameId) ?? null, name: g.gameName },
     }));

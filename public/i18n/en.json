@@ -87,42 +87,11 @@
   },
   "dashboard": {
     "greetingHello": "Hi,",
-    "stats": {
-      "games": "Games",
-      "sagas": "Sagas",
-      "runs": "Runs",
-      "singleHours": "Single hours",
-      "onlineHours": "Online hours",
-      "avgRating": "Average rating",
-      "hours": "Hours",
-      "avg": "Average",
-      "platinums": "Platinums",
-      "replays": "Replays",
-      "singleHoursShort": "Single",
-      "onlineHoursShort": "Online",
-      "avgRatingShort": "Avg",
-      "hint": {
-        "inProgress": "{{count}} in progress",
-        "topSaga": "Most played: {{name}}",
-        "completed": "{{count}} completed",
-        "completed_one": "{{count}} completed",
-        "shareOfTotal": "{{percent}}% of total",
-        "rated": "{{count}} rated",
-        "rated_one": "{{count}} rated"
-      }
-    },
     "playingNow": "Playing now",
     "nothingPlaying": "Nothing in progress",
     "startRun": "Start a run",
     "hoursByYear": "Hours per year",
-    "topRated": "Top rated",
-    "mostPlayed": "Most played",
-    "bySaga": "By saga",
-    "all": "All",
-    "single": "Single",
-    "online": "Online",
     "sectionError": "Couldn't load this section.",
-    "sectionLoading": "Loading…",
     "retry": "Retry",
     "playingToday": "Today",
     "playingDays": "{{count}} days",
@@ -143,23 +112,76 @@
       "action": "Install",
       "dismiss": "Dismiss"
     },
-    "tagline": {
-      "longRun": "You've been playing {{game}} for {{days}} days",
-      "bestYear": "{{year}}: your year with the most hours",
-      "platinums": "{{count}} platinums and counting 🏆",
-      "platinums_one": "{{count}} platinum and counting 🏆",
-      "bestRating": "Your best rated game: {{game}}, at {{rating}}",
-      "thisYear": "You've played {{hours}} this year",
-      "fallback": "What are we playing today?"
-    },
-    "achievements": "Achievements",
-    "achievementsAll": "See all",
-    "achievementsCount": "{{unlocked}} of {{total}}",
-    "seeAll": "See all",
-    "topRatedOnline": "Online",
     "diary": {
       "title": "What did you play today?",
-      "text": "Log your hours in the diary"
+      "text": "Log your hours in the diary",
+      "logged": "Today: {{hours}}",
+      "edit": "Edit"
+    },
+    "playingNowCount": "Playing now · {{count}}",
+    "logSession": "Log session",
+    "logSessionOf": "Log a session of {{name}}",
+    "viewRun": "View run",
+    "suggestion": "Waiting the longest:",
+    "context": {
+      "playing": "{{count}} runs in progress",
+      "playing_one": "{{count}} run in progress",
+      "hours": "{{hours}} in {{year}}"
+    },
+    "links": {
+      "library": "Library",
+      "diary": "Diary",
+      "stats": "See in Stats",
+      "achievements": "Achievements",
+      "pending": "Backlog"
+    },
+    "week": {
+      "title": "Your week",
+      "total": "{{hours}} this week",
+      "previous": "vs {{hours}} the week before",
+      "empty": "Log what you play each day and your week shows up here.",
+      "emptyAction": "Open the diary",
+      "streak": "Current streak",
+      "record": "Record"
+    },
+    "year": {
+      "title": "Your {{year}}",
+      "progress": "Progress towards your best year",
+      "behind": "{{hours}} short of your best year ({{year}} · {{best}})",
+      "best": "Your best year so far"
+    },
+    "nextAchievement": {
+      "title": "Next achievement",
+      "all": "You have them all 🏆",
+      "count": "{{unlocked}} of {{total}} unlocked",
+      "new": "New: {{name}}",
+      "left": {
+        "games": "{{count}} games to go",
+        "games_one": "{{count}} game to go",
+        "runs": "{{count}} runs to go",
+        "runs_one": "{{count}} run to go",
+        "completed": "{{count}} runs left to complete",
+        "completed_one": "{{count}} run left to complete",
+        "replays": "{{count}} replays to go",
+        "replays_one": "{{count}} replay to go",
+        "hours": "{{hours}} to go",
+        "rated": "{{count}} games left to rate",
+        "rated_one": "{{count}} game left to rate",
+        "platinums": "{{count}} platinums to go",
+        "platinums_one": "{{count}} platinum to go",
+        "fullCompletions": "{{count}} 100% completions to go",
+        "fullCompletions_one": "{{count}} 100% completion to go",
+        "platforms": "{{count}} platforms to go",
+        "platforms_one": "{{count}} platform to go",
+        "years": "{{count}} years to go",
+        "years_one": "{{count}} year to go",
+        "achievements": "{{count}} achievements to go",
+        "achievements_one": "{{count}} achievement to go"
+      }
+    },
+    "waiting": {
+      "title": "Waiting in your list",
+      "since": "waiting since {{date}}"
     }
   },
   "profile": {
