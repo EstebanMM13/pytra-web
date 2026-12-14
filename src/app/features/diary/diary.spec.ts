@@ -119,6 +119,15 @@ describe('Diary', () => {
     );
   });
 
+  it('opens the month given in the URL without opening a day', () => {
+    const { fixture, el, diary, queryParams } = setup();
+    queryParams.next(convertToParamMap({ month: '2024-03' }));
+    fixture.detectChanges();
+    const range = gridRange(2024, 3);
+    expect(diary.findRange).toHaveBeenLastCalledWith(range.from, range.to);
+    expect(el.querySelector('app-diary-day-editor')).toBeNull();
+  });
+
   it('moves between months', () => {
     const { fixture, el, diary } = setup();
     el.querySelector<HTMLButtonElement>('button[aria-label="diary.calendar.previous"]')!.click();

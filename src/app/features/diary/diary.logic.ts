@@ -194,6 +194,16 @@ export function dayLabel(iso: string, locale: string, currentYear?: number): str
 }
 
 /** A selectable diary date: an ISO date from 1970-01-01 to `max` (tomorrow), like run dates. */
+/**
+ * The month of a `?month=YYYY-MM` param (the diary opens on it), or null when it is malformed or
+ * outside the diary's dates (before its first day or after this month).
+ */
+export function diaryMonthParam(value: string | null | undefined): { year: number; month: number } | null {
+  if (!value || !/^\d{4}-\d{2}$/.test(value)) return null;
+  const first = `${value}-01`;
+  return isValidDiaryDate(first) ? monthOf(first) : null;
+}
+
 export function isValidDiaryDate(
   value: string | null | undefined,
   max: string = runDateMax(),

@@ -10,7 +10,7 @@ import { statsSection } from './stats-section';
 
 /**
  * A year's hours per month (runs and diary online hours, from the year summary), with the hours
- * that have no month and the online share as footnotes. Part of the habits tab's activity.
+ * that have no month and the online share as footnotes; each bar opens the diary on its month.
  */
 @Component({
   selector: 'app-stats-month-hours',
@@ -52,7 +52,7 @@ export class StatsMonthHours {
 
   private readonly lang = computed(() => (this.translate.currentLang() === 'en' ? 'en' : 'es'));
   protected readonly bars = computed<MiniBar[]>(() =>
-    monthHourBars(this.state().data?.months ?? [], monthLabels(this.lang(), 'short')),
+    monthHourBars(this.state().data?.months ?? [], monthLabels(this.lang(), 'short'), this.year()),
   );
   protected readonly barsMobile = computed<MiniBar[]>(() => {
     const initials = monthLabels(this.lang(), 'initial');

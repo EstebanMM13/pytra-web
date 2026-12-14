@@ -85,8 +85,13 @@ export function yearCoverMap(
 export function monthHourBars(
   months: readonly { month: number; hours: number }[],
   labels: readonly string[],
+  /** With a year, each bar opens the diary on its month. */
+  year?: number,
 ): MiniBar[] {
   return months.map((m) => ({
+    ...(year === undefined
+      ? {}
+      : { link: '/diary', queryParams: { month: `${year}-${String(m.month).padStart(2, '0')}` } }),
     key: m.month,
     value: m.hours,
     label: labels[m.month - 1] ?? String(m.month),

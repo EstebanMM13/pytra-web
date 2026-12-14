@@ -19,6 +19,7 @@ import {
   DiaryLevel,
   buildMonthGrid,
   dayLabel,
+  diaryMonthParam,
   gridRange,
   isValidDiaryDate,
   levelRanges,
@@ -100,7 +101,13 @@ export class Diary {
         this.editing.set(date);
       } else {
         this.editing.set(null);
-        if (this.days() === null) this.load();
+        // ?month=YYYY-MM opens that month (the stats month bars link here).
+        const month = diaryMonthParam(params.get('month'));
+        if (month && (month.year !== this.year() || month.month !== this.month() || this.days() === null)) {
+          this.showMonth(month.year, month.month);
+        } else if (this.days() === null) {
+          this.load();
+        }
       }
     });
   }

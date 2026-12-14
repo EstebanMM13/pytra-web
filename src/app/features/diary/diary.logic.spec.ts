@@ -11,6 +11,7 @@ import {
   gridRange,
   intensityLevel,
   levelRanges,
+  diaryMonthParam,
   isValidDiaryDate,
   monthOf,
   monthTotal,
@@ -76,6 +77,17 @@ describe('intensity levels', () => {
       { level: 3, min: 3.5, max: 5 },
       { level: 4, min: 5, max: null },
     ]);
+  });
+});
+
+describe('diaryMonthParam', () => {
+  it('reads a YYYY-MM month within the diary dates, null otherwise', () => {
+    expect(diaryMonthParam('2025-03')).toEqual({ year: 2025, month: 3 });
+    expect(diaryMonthParam('2025-13')).toBeNull();
+    expect(diaryMonthParam('2025-3')).toBeNull();
+    expect(diaryMonthParam('1800-01')).toBeNull();
+    expect(diaryMonthParam('9999-01')).toBeNull();
+    expect(diaryMonthParam(null)).toBeNull();
   });
 });
 

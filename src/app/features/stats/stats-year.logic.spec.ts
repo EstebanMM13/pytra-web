@@ -115,6 +115,15 @@ describe('monthHourBars', () => {
     ]);
     expect(bars.every((b) => !b.topLabel)).toBe(true);
     expect(bars.map((b) => b.title)).toEqual(['Ene: 12h', 'Feb: 0h', 'Mar: <1h']);
+    expect(bars.every((b) => !b.link)).toBe(true);
+  });
+
+  it("links each bar to the diary on its month when the year is given", () => {
+    const bars = monthHourBars([{ month: 3, hours: 2 }, { month: 11, hours: 0 }], monthLabels('es', 'short'), 2025);
+    expect(bars.map((b) => [b.link, b.queryParams])).toEqual([
+      ['/diary', { month: '2025-03' }],
+      ['/diary', { month: '2025-11' }],
+    ]);
   });
 });
 
