@@ -5,11 +5,7 @@ import { provideTranslateService } from '@ngx-translate/core';
 import { Observable, Subject, of, throwError } from 'rxjs';
 import { GameService } from '../../core/services/game.service';
 import { RunFormLauncher } from '../../core/services/run-form-launcher.service';
-import { Navbar } from '../../shared/navbar/navbar';
 import { StatsSagas } from './stats-sagas';
-
-@Component({ selector: 'app-navbar', template: '' })
-class NavbarStub {}
 
 const game = (id: number, sagaId: number, hours: number, rating: number) => ({
   id,
@@ -36,7 +32,6 @@ describe('Stats sagas ranking', () => {
         { provide: GameService, useValue: { findAll } },
       ],
     });
-    TestBed.overrideComponent(StatsSagas, { remove: { imports: [Navbar] }, add: { imports: [NavbarStub] } });
     const fixture = TestBed.createComponent(StatsSagas);
     fixture.detectChanges();
     TestBed.tick();

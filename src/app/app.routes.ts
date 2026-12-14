@@ -1,6 +1,7 @@
 import { inject } from '@angular/core';
-import { RedirectFunction, Router, Routes, UrlMatchResult, UrlSegment, UrlTree } from '@angular/router';
+import { RedirectFunction, Router, Routes, UrlMatchResult, UrlSegment } from '@angular/router';
 import { authGuard, guestGuard } from './core/guards/auth.guard';
+import { COLLECTION_KINDS, collectionKindGuard } from './features/stats/stats-collection-kinds';
 
 export function sagasMatcher(segments: UrlSegment[]): UrlMatchResult | null {
   if (segments[0]?.path !== 'sagas' || segments.length > 2) {
@@ -27,16 +28,14 @@ export function steamLegacyMatcher(segments: UrlSegment[]): UrlMatchResult | nul
 }
 
 /**
- * Old per-year stats links (`?year=`): that year's page on `view`; without a year, `fallback`.
+ * A moved stats page: `path` with the same query params (the period, a section's own ones) and
+ * fragment, or `fragment` when given.
  */
-function statsRedirect(view: 'activity' | 'detail', fallback: () => UrlTree): RedirectFunction {
-  return ({ queryParams }) => {
-    const year = String(queryParams['year'] ?? '');
-    return /^\d{4}$/.test(year) ? inject(Router).createUrlTree(['/years', year], { queryParams: { view } }) : fallback();
-  };
+function statsMoved(path: string, fragment?: string): RedirectFunction {
+  return ({ queryParams, fragment: current }) =>
+    inject(Router).createUrlTree([path], { queryParams, fragment: fragment ?? current ?? undefined });
 }
 
-const stylePage = (): UrlTree => inject(Router).createUrlTree(['/stats/style']);
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
@@ -107,39 +106,27 @@ export const routes: Routes = [
     loadComponent: () => import('./features/years/years').then((m) => m.Years),
   },
   {
-    // Stats summary. Its other tabs are the years (`/years`), the rankings (`/stats/games` and the
-    // other `/stats/<ranking>` pages) and `/stats/style`.
+    // Stats area: the period is `?year=` on every page (none: all time); the tabs are the summary,
+    // the games, the collection (`/stats/collection/<kind>`) and the habits.
     path: 'stats',
     canActivate: [authGuard],
     loadComponent: () => import('./features/stats/stats-hub').then((m) => m.StatsHub),
   },
   {
-    path: 'stats/style',
+    path: 'stats/games',
     canActivate: [authGuard],
-    loadComponent: () => import('./features/stats/stats-style').then((m) => m.StatsStyle),
+    loadComponent: () => import('./features/stats/stats-games').then((m) => m.StatsGames),
+  },
+  { path: 'stats/collection', pathMatch: 'full', redirectTo: statsMoved('/stats/collection/sagas') },
+  {
+    path: 'stats/collection/:kind',
+    canActivate: [authGuard, collectionKindGuard],
+    loadComponent: () => import('./features/stats/stats-collection').then((m) => m.StatsCollection),
   },
   {
-    path: 'stats/sagas',
+    path: 'stats/habits',
     canActivate: [authGuard],
-    loadComponent: () => import('./features/stats/stats-sagas').then((m) => m.StatsSagas),
-  },
-  { path: 'stats/rankings', redirectTo: 'stats/games' },
-  // Pages that became part of the years or the style tab.
-  {
-    path: 'stats/activity',
-    redirectTo: statsRedirect('activity', () =>
-      inject(Router).createUrlTree(['/years', new Date().getFullYear()], { queryParams: { view: 'activity' } }),
-    ),
-  },
-  {
-    path: 'stats/platforms',
-    canActivate: [authGuard],
-    loadComponent: () => import('./features/stats/stats-platforms').then((m) => m.StatsPlatforms),
-  },
-  {
-    path: 'stats/studios',
-    canActivate: [authGuard],
-    loadComponent: () => import('./features/stats/stats-studios').then((m) => m.StatsStudios),
+    loadComponent: () => import('./features/stats/stats-habits-page').then((m) => m.StatsHabitsPage),
   },
   {
     // Studio detail: `?name=` is the developer as the studio stats group it (trimmed, any case).
@@ -147,29 +134,13 @@ export const routes: Routes = [
     canActivate: [authGuard],
     loadComponent: () => import('./features/stats/stats-studio').then((m) => m.StatsStudio),
   },
-  {
-    path: 'stats/eras',
-    canActivate: [authGuard],
-    loadComponent: () => import('./features/stats/stats-eras').then((m) => m.StatsEras),
-  },
-  {
-    path: 'stats/genres',
-    canActivate: [authGuard],
-    loadComponent: () => import('./features/stats/stats-genres').then((m) => m.StatsGenres),
-  },
-  {
-    path: 'stats/habits',
-    redirectTo: statsRedirect('detail', stylePage),
-  },
-  {
-    path: 'stats/ratings',
-    redirectTo: statsRedirect('detail', stylePage),
-  },
-  {
-    path: 'stats/games',
-    canActivate: [authGuard],
-    loadComponent: () => import('./features/stats/stats-games').then((m) => m.StatsGames),
-  },
+  // Old stats pages, now a tab or a section of one.
+  { path: 'stats/rankings', redirectTo: statsMoved('/stats/games') },
+  { path: 'stats/style', redirectTo: statsMoved('/stats/habits') },
+  { path: 'stats/activity', redirectTo: statsMoved('/stats/habits', 'activity') },
+  { path: 'stats/ratings', redirectTo: statsMoved('/stats/habits', 'ratings') },
+  // The old ranking pages (`/stats/<kind>`), now sections of the collection tab.
+  ...COLLECTION_KINDS.map((kind) => ({ path: `stats/${kind}`, redirectTo: statsMoved(`/stats/collection/${kind}`) })),
   {
     // `/diary?date=yyyy-mm-dd` opens that day's editor (dashboard card, daily reminder).
     path: 'diary',

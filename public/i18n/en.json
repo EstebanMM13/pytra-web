@@ -1119,10 +1119,22 @@
       "hours": "Hours"
     },
     "sortDirection": {
-      "recent": { "normal": "Most recent first", "reversed": "Oldest first" },
-      "name": { "normal": "A to Z", "reversed": "Z to A" },
-      "rating": { "normal": "Best rated first", "reversed": "Worst rated first" },
-      "hours": { "normal": "Most hours first", "reversed": "Fewest hours first" }
+      "recent": {
+        "normal": "Most recent first",
+        "reversed": "Oldest first"
+      },
+      "name": {
+        "normal": "A to Z",
+        "reversed": "Z to A"
+      },
+      "rating": {
+        "normal": "Best rated first",
+        "reversed": "Worst rated first"
+      },
+      "hours": {
+        "normal": "Most hours first",
+        "reversed": "Fewest hours first"
+      }
     },
     "statusLabel": "Filter by status",
     "status": {
@@ -1699,7 +1711,7 @@
       },
       "genresHint": "{{percent}} of your hours · your main genre",
       "leaders": "Your number ones",
-      "style": "How you play",
+      "style": "Habits",
       "mostPlayed": "Most played",
       "mostPlayedHint": "{{hours}} · single player",
       "bestRated": "Best rated",
@@ -1805,7 +1817,18 @@
       "hoursRange": "{{label}} h",
       "hoursRow": "{{runs}} · {{rated}}",
       "noRating": "no rating",
-      "finishRate": "finished"
+      "finishRate": "finished",
+      "heading": {
+        "lead": "Your",
+        "key": "habits"
+      },
+      "subtitle": "When you play, what you finish, how long you take and how you rate.",
+      "sections": {
+        "label": "Habits sections",
+        "activity": "Activity",
+        "play": "How you play",
+        "ratings": "How you rate"
+      }
     },
     "ratings": {
       "statsLabel": "Ratings summary",
@@ -1911,12 +1934,11 @@
     "tabs": {
       "label": "Stats sections",
       "summary": "Summary",
-      "years": "Years",
-      "rankings": "Rankings",
-      "style": "My style"
+      "games": "Games",
+      "collection": "Collection",
+      "habits": "Habits"
     },
     "rankings": {
-      "label": "What to rank",
       "games": "Games",
       "sagas": "Sagas",
       "genres": "Genres",
@@ -1938,14 +1960,14 @@
       "manage": "Manage sagas",
       "empty": "No sagas with data yet."
     },
-    "style": {
-      "heading": {
-        "lead": "Your",
-        "key": "style"
-      },
-      "subtitle": "What you finish, what you drop, how long you take and how you rate.",
-      "habits": "How you play",
-      "ratings": "How you rate"
-    }
+    "period": {
+      "label": "Period",
+      "all": "All time",
+      "invalid": "No data for {{year}}: showing all time."
+    },
+    "collection": {
+      "label": "Collection sections"
+    },
+    "allTimeOnly": "All time only"
   }
 }

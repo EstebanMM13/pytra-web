@@ -6,11 +6,7 @@ import { BehaviorSubject, Observable, Subject, of, throwError } from 'rxjs';
 import { GameService } from '../../core/services/game.service';
 import { RunFormLauncher } from '../../core/services/run-form-launcher.service';
 import { StatsService } from '../../core/services/stats.service';
-import { Navbar } from '../../shared/navbar/navbar';
 import { GENRE_YEARS, StatsGenres } from './stats-genres';
-
-@Component({ selector: 'app-navbar', template: '' })
-class NavbarStub {}
 
 const RPG = { id: 1, name: 'RPG' };
 const SHOOTER = { id: 2, name: 'SHOOTER' };
@@ -67,7 +63,6 @@ describe('Stats genres page', () => {
         },
       ],
     });
-    TestBed.overrideComponent(StatsGenres, { remove: { imports: [Navbar] }, add: { imports: [NavbarStub] } });
     const fixture = TestBed.createComponent(StatsGenres);
     fixture.detectChanges();
     TestBed.tick();

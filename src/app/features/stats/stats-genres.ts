@@ -1,9 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { catchError, combineLatest, map, of } from 'rxjs';
 import { CompletionStats, RatingStats, YearStat } from '../../core/models/stats.model';
 import { StatsService } from '../../core/services/stats.service';
-import { Navbar } from '../../shared/navbar/navbar';
 import { formatGenreName } from '../../shared/pipes/genre-name.pipe';
 import { TranslatePluralPipe } from '../../shared/pipes/translate-plural.pipe';
 import { ICONS } from '../../shared/ui/icons';
@@ -19,10 +18,7 @@ import { GenreProfile, genreHighlights, genreProfiles, genreShareBase, genresOfT
 import { STATS_HERO_RADIUS } from './stats-hero';
 import { statsLibrary, statsPlayFacts } from './stats-library';
 import { StatsLoadError } from './stats-load-error';
-import { StatsPageHeader } from './stats-page-header';
 import { RANKING_OPTIONS, RankingMode } from './stats-ranking';
-import { StatsRankingNav } from './stats-ranking-nav';
-import { StatsTabs } from './stats-tabs';
 import { statsSection } from './stats-section';
 import { StatsSpotlight } from './stats-spotlight';
 import { CoverRef, GAMES_LINK, MIN_GENRE_RATINGS, gamesLinkParams, genreCovers, joinParts, percentFormat, ratingShare, shares, withArt } from './stats.logic';
@@ -53,7 +49,6 @@ interface GenreCallout {
 @Component({
   selector: 'app-stats-genres',
   imports: [
-    Navbar,
     TranslatePipe,
     TranslatePluralPipe,
     SectionHeader,
@@ -62,15 +57,15 @@ interface GenreCallout {
     StatsBarList,
     StatsCallout,
     StatsLoadError,
-    StatsPageHeader,
-    StatsRankingNav,
-    StatsTabs,
     StatsSpotlight,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'flex flex-col gap-4 md:gap-6' },
   templateUrl: './stats-genres.html',
 })
 export class StatsGenres {
+  /** The period on screen; null for all time (this section is all time only, for now). */
+  readonly year = input<number | null>(null);
   protected readonly preview = STATS_LIST_PREVIEW;
   protected readonly heroRadius = STATS_HERO_RADIUS;
   protected readonly gamesLink = GAMES_LINK;

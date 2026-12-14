@@ -7,11 +7,7 @@ import { ReleaseEraStats } from '../../core/models/stats.model';
 import { GameService } from '../../core/services/game.service';
 import { RunFormLauncher } from '../../core/services/run-form-launcher.service';
 import { StatsService } from '../../core/services/stats.service';
-import { Navbar } from '../../shared/navbar/navbar';
 import { StatsEras } from './stats-eras';
-
-@Component({ selector: 'app-navbar', template: '' })
-class NavbarStub {}
 
 const eras: ReleaseEraStats = {
   byDecade: [
@@ -46,7 +42,6 @@ describe('Stats eras page', () => {
         { provide: StatsService, useValue: { getByReleaseEra: () => of(eras), getYears: () => of([]) } },
       ],
     });
-    TestBed.overrideComponent(StatsEras, { remove: { imports: [Navbar] }, add: { imports: [NavbarStub] } });
     const fixture = TestBed.createComponent(StatsEras);
     fixture.detectChanges();
     TestBed.tick();

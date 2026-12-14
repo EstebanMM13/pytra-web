@@ -25,6 +25,7 @@ const MIN_FIGURE_PX = 14;
     <a
       [routerLink]="link()"
       [queryParams]="queryParams()"
+      [fragment]="fragment() ?? undefined"
       class="hover-lift @container flex h-full min-w-0 flex-col rounded-[14px] border border-card-border card-glass p-3.5 [--fig-max:22px] md:p-5 md:[--fig-max:26px]"
       [style.--hub-accent]="accent()"
       data-hub-card
@@ -71,6 +72,8 @@ export class StatsHubCard {
   protected readonly icons = ICONS;
   readonly link = input.required<string>();
   readonly queryParams = input<Params | null>(null);
+  /** Anchor of the section it opens (`/stats/habits#play`). */
+  readonly fragment = input<string | null>(null);
   readonly icon = input.required<LucideIconInput>();
   readonly title = input.required<string>();
   /** Shown instead of `title` when the card is narrow (half a phone row, a quarter of a desktop one). */

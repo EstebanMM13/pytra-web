@@ -9,6 +9,7 @@ import { RunFormLauncher } from '../../core/services/run-form-launcher.service';
 import { STATS_RANKING_LIMIT, StatsService } from '../../core/services/stats.service';
 import { Navbar } from '../../shared/navbar/navbar';
 import { StatsGames } from './stats-games';
+import { StatsLayout } from './stats-layout';
 import { waitingDays } from './stats-games.logic';
 
 @Component({ selector: 'app-navbar', template: '' })
@@ -44,9 +45,13 @@ const RANKINGS: GameRankings = {
 describe('Stats games page', () => {
   const limits: number[] = [];
 
-  function setup(by: string | null = null, overrides: Partial<Record<keyof StatsService, () => Observable<unknown>>> = {}) {
+  function setup(
+    by: string | null = null,
+    overrides: Partial<Record<keyof StatsService, () => Observable<unknown>>> = {},
+    params: Record<string, string> = {},
+  ) {
     limits.length = 0;
-    const queryParamMap = new BehaviorSubject(convertToParamMap(by ? { by } : {}));
+    const queryParamMap = new BehaviorSubject(convertToParamMap(by ? { ...params, by } : params));
     TestBed.configureTestingModule({
       imports: [StatsGames],
       providers: [
@@ -100,7 +105,7 @@ describe('Stats games page', () => {
         },
       ],
     });
-    TestBed.overrideComponent(StatsGames, {
+    TestBed.overrideComponent(StatsLayout, {
       remove: { imports: [Navbar] },
       add: { imports: [NavbarStub] },
     });
@@ -125,7 +130,7 @@ describe('Stats games page', () => {
   it('shows one ranking at a time, the most played first, asking the full lists', () => {
     const { el } = setup();
     expect([...el.querySelectorAll('[data-ranking]')].map((s) => s.getAttribute('data-ranking'))).toEqual(['mostPlayed']);
-    expect([...el.querySelectorAll('[data-game-rankings] a')].map((a) => a.getAttribute('href'))).toEqual([
+    expect([...el.querySelectorAll('[data-subnav] a')].map((a) => a.getAttribute('href'))).toEqual([
       '/stats/games',
       '/stats/games?by=topRated',
       '/stats/games?by=mostReplayed',
@@ -133,35 +138,41 @@ describe('Stats games page', () => {
       '/stats/games?by=shortGems',
       '/stats/games?by=mostDaysPlayed',
     ]);
+    expect(el.querySelector('[data-subnav] [aria-current="page"]')!.getAttribute('data-subnav-item')).toBe('mostPlayed');
+    expect(el.querySelector('[data-game-rankings]')).toBeNull();
     expect(limits).toEqual([STATS_RANKING_LIMIT, STATS_RANKING_LIMIT, STATS_RANKING_LIMIT]);
   });
 
-  it('sits in the rankings tab, on the games chip', () => {
+  it('sits in the games tab, all time by default', () => {
     const { el } = setup();
-    expect(el.querySelector('[data-stats-tabs] [aria-current="page"]')!.getAttribute('data-stats-tab')).toBe('rankings');
-    expect([...el.querySelectorAll('[data-ranking-nav] a')].map((a) => a.getAttribute('href'))).toEqual(
-      ['games', 'sagas', 'genres', 'platforms', 'studios', 'eras'].map((kind) => `/stats/${kind}`),
-    );
-    expect(el.querySelector('[data-ranking-nav] [aria-current="page"]')!.getAttribute('href')).toBe('/stats/games');
+    expect(el.querySelector('[data-stats-tabs] [aria-current="page"]')!.getAttribute('data-stats-tab')).toBe('games');
+    expect(el.querySelector('[data-stats-period] [aria-current="page"]')!.getAttribute('data-period')).toBe('all');
+    expect(el.querySelector('[data-period-pill]')!.getAttribute('data-period-pill')).toBe('all');
+    expect(el.querySelector('[data-all-time-only]')).toBeNull();
   });
 
-  it('picks the ranking page and the order from two dropdowns on phones, replacing the history entry', () => {
+  it('keeps the picked year in every section and tab link, noting the rankings are all time', () => {
+    const { el } = setup(null, { getYears: () => of([2026, 2025]) }, { year: '2025' });
+    expect(el.querySelector('[data-subnav-item="topRated"]')!.getAttribute('href')).toBe('/stats/games?by=topRated&year=2025');
+    expect(el.querySelector('[data-stats-tab="habits"]')!.getAttribute('href')).toBe('/stats/habits?year=2025');
+    expect(el.querySelector('[data-period-pill]')!.getAttribute('data-period-pill')).toBe('2025');
+    expect(el.querySelector('[data-all-time-only]')).not.toBeNull();
+  });
+
+  it('picks the ranking from a dropdown on phones, replacing the history entry', () => {
     const { fixture, el } = setup('topRated');
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
-    const pick = (dropdown: string, index: number) => {
-      el.querySelector<HTMLButtonElement>(`${dropdown} button`)!.click();
+    const pick = (index: number) => {
+      el.querySelector<HTMLButtonElement>('[data-subnav-select] button')!.click();
       fixture.detectChanges();
-      el.querySelectorAll<HTMLElement>(`${dropdown} [role="option"]`)[index].click();
+      el.querySelectorAll<HTMLElement>('[data-subnav-select] [role="option"]')[index].click();
       fixture.detectChanges();
     };
-    expect(el.querySelector('[data-ranking-kind] button')!.textContent).toContain('stats.rankings.games');
-    expect(el.querySelector('[data-ranking-by] button')!.textContent).toContain('stats.games.topRated');
+    expect(el.querySelector('[data-subnav-select] button')!.textContent).toContain('stats.games.topRated');
 
-    pick('[data-ranking-kind]', 1);
-    expect(navigate).toHaveBeenLastCalledWith(['/stats', 'sagas'], { replaceUrl: true });
-    pick('[data-ranking-by]', 2);
+    pick(2);
     expect(navigate).toHaveBeenLastCalledWith(['/stats/games'], { queryParams: { by: 'mostReplayed' }, replaceUrl: true });
-    pick('[data-ranking-by]', 0);
+    pick(0);
     expect(navigate).toHaveBeenLastCalledWith(['/stats/games'], { queryParams: {}, replaceUrl: true });
   });
 

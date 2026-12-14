@@ -7,11 +7,7 @@ import { DeveloperStats } from '../../core/models/stats.model';
 import { GameService } from '../../core/services/game.service';
 import { RunFormLauncher } from '../../core/services/run-form-launcher.service';
 import { StatsService } from '../../core/services/stats.service';
-import { Navbar } from '../../shared/navbar/navbar';
 import { StatsStudios } from './stats-studios';
-
-@Component({ selector: 'app-navbar', template: '' })
-class NavbarStub {}
 
 const developers: DeveloperStats = {
   minRatedGames: 2,
@@ -54,7 +50,6 @@ describe('Stats studios page', () => {
         },
       ],
     });
-    TestBed.overrideComponent(StatsStudios, { remove: { imports: [Navbar] }, add: { imports: [NavbarStub] } });
     const fixture = TestBed.createComponent(StatsStudios);
     fixture.detectChanges();
     TestBed.tick();

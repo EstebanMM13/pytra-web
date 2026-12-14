@@ -47,6 +47,7 @@ export class StatsService {
   private readonly byYear = this.cache.resource(() =>
     this.http.get<YearStat[]>(`${this.baseUrl}/by-year`),
   );
+  private readonly yearSummaries = new Map<number, CachedResource<YearSummary>>();
   private readonly years = this.cache.resource(() => this.http.get<number[]>(`${this.baseUrl}/years`));
   private readonly inProgress = this.cache.resource(() =>
     this.http.get<InProgressExperience[]>(`${this.baseUrl}/in-progress`),
@@ -88,8 +89,14 @@ export class StatsService {
     return this.years.get();
   }
 
+  /** A year's summary. Cached per year (see `UserDataCache`): the summary and the habits tab share it. */
   getYearSummary(year: number): Observable<YearSummary> {
-    return this.http.get<YearSummary>(`${this.baseUrl}/years/${year}`);
+    let resource = this.yearSummaries.get(year);
+    if (!resource) {
+      resource = this.cache.resource(() => this.http.get<YearSummary>(`${this.baseUrl}/years/${year}`));
+      this.yearSummaries.set(year, resource);
+    }
+    return resource.get();
   }
 
   saveYearNote(year: number, request: YearNoteRequest): Observable<YearNote> {

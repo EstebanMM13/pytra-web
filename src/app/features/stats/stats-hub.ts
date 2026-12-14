@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { NgTemplateOutlet } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -11,7 +12,6 @@ import {
   STATS_RANKING_LIMIT,
   StatsService,
 } from '../../core/services/stats.service';
-import { Navbar } from '../../shared/navbar/navbar';
 import { formatGenreName } from '../../shared/pipes/genre-name.pipe';
 import { HoursPipe } from '../../shared/pipes/hours.pipe';
 import { RatingPipe } from '../../shared/pipes/rating.pipe';
@@ -33,7 +33,8 @@ import { StatsHubCard } from './stats-hub-card';
 import { statsLibrary } from './stats-library';
 import { STATS_BRAND, STATS_BRAND_MUTED, STATS_GOLD, STATS_TRIED } from './stats-palette';
 import { StatsPill } from './stats-pill';
-import { StatsTabs } from './stats-tabs';
+import { StatsLayout } from './stats-layout';
+import { statsPeriod } from './stats-period';
 import { sagaProgress } from './stats-sagas.logic';
 import {
   CoverRef,
@@ -114,7 +115,7 @@ function hoursSplit(runs: number, online: number): { runs: number; online: numbe
 @Component({
   selector: 'app-stats-hub',
   imports: [
-    Navbar,
+    LucideDynamicIcon,
     RouterLink,
     NgTemplateOutlet,
     Skeleton,
@@ -123,7 +124,7 @@ function hoursSplit(runs: number, online: number): { runs: number; online: numbe
     StatsHero,
     StatsHubCard,
     StatsPill,
-    StatsTabs,
+    StatsLayout,
     RecentBarChart,
     SectionHeader,
     TranslatePipe,
@@ -137,6 +138,7 @@ function hoursSplit(runs: number, online: number): { runs: number; online: numbe
 })
 export class StatsHub {
   protected readonly icons = ICONS;
+  protected readonly period = statsPeriod();
   protected readonly gold = STATS_GOLD;
   protected readonly heroRadius = STATS_HERO_RADIUS;
   protected readonly levelClass = DIARY_LEVEL_CLASS;
@@ -160,7 +162,6 @@ export class StatsHub {
   private readonly mostPlayed = teaser(() => this.stats.getMostPlayedSingleplayer(STATS_RANKING_LIMIT));
   private readonly topRated = teaser(() => this.stats.getTopRatedGames(STATS_RANKING_LIMIT));
   private readonly today = todayIso();
-  protected readonly currentYear = this.today.slice(0, 4);
   private readonly library = statsLibrary();
 
   /** The library is still loading: the covers keep their room. */

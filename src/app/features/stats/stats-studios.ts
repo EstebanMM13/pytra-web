@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { map } from 'rxjs';
@@ -8,7 +8,6 @@ import {
   DEVELOPER_RANKING_LIMIT,
   StatsService,
 } from '../../core/services/stats.service';
-import { Navbar } from '../../shared/navbar/navbar';
 import { TranslatePluralPipe } from '../../shared/pipes/translate-plural.pipe';
 import { ICONS } from '../../shared/ui/icons';
 import { SectionHeader } from '../../shared/ui/section-header';
@@ -20,10 +19,7 @@ import { MAX_STACK_COVERS } from './stats-cover-stack';
 import { statsFormat } from './stats-format';
 import { statsLibrary } from './stats-library';
 import { StatsLoadError } from './stats-load-error';
-import { StatsPageHeader } from './stats-page-header';
 import { RANKING_OPTIONS, RankingMode } from './stats-ranking';
-import { StatsRankingNav } from './stats-ranking-nav';
-import { StatsTabs } from './stats-tabs';
 import { statsSection } from './stats-section';
 import { StatsSpotlight } from './stats-spotlight';
 import {
@@ -78,7 +74,6 @@ const STUDIO_LINK: readonly string[] = ['/stats/studio'];
 @Component({
   selector: 'app-stats-studios',
   imports: [
-    Navbar,
     TranslatePipe,
     TranslatePluralPipe,
     SectionHeader,
@@ -86,15 +81,15 @@ const STUDIO_LINK: readonly string[] = ['/stats/studio'];
     Skeleton,
     StatsBarList,
     StatsLoadError,
-    StatsPageHeader,
-    StatsRankingNav,
-    StatsTabs,
     StatsSpotlight,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'flex flex-col gap-4 md:gap-6' },
   templateUrl: './stats-studios.html',
 })
 export class StatsStudios {
+  /** The period on screen; null for all time (this section is all time only, for now). */
+  readonly year = input<number | null>(null);
   protected readonly icons = ICONS;
   protected readonly studioLink = STUDIO_LINK;
   private readonly stats = inject(StatsService);

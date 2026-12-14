@@ -1,9 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { TranslatePipe } from '@ngx-translate/core';
 import { GameService } from '../../core/services/game.service';
-import { Navbar } from '../../shared/navbar/navbar';
 import { ICONS } from '../../shared/ui/icons';
 import { SectionHeader } from '../../shared/ui/section-header';
 import { Segmented } from '../../shared/ui/segmented';
@@ -14,13 +13,10 @@ import { MAX_STACK_COVERS } from './stats-cover-stack';
 import { statsFormat } from './stats-format';
 import { STATS_HERO_RADIUS } from './stats-hero';
 import { StatsLoadError } from './stats-load-error';
-import { StatsPageHeader } from './stats-page-header';
 import { RANKING_OPTIONS, RankingMode } from './stats-ranking';
-import { StatsRankingNav } from './stats-ranking-nav';
 import { rankSagas, sagaProgress } from './stats-sagas.logic';
 import { statsSection } from './stats-section';
 import { StatsSpotlight } from './stats-spotlight';
-import { StatsTabs } from './stats-tabs';
 import { CoverRef, joinParts, ratingShare, shares, topCovers, withArt } from './stats.logic';
 
 /**
@@ -31,7 +27,6 @@ import { CoverRef, joinParts, ratingShare, shares, topCovers, withArt } from './
 @Component({
   selector: 'app-stats-sagas',
   imports: [
-    Navbar,
     RouterLink,
     LucideDynamicIcon,
     TranslatePipe,
@@ -40,15 +35,15 @@ import { CoverRef, joinParts, ratingShare, shares, topCovers, withArt } from './
     Skeleton,
     StatsBarList,
     StatsLoadError,
-    StatsPageHeader,
-    StatsRankingNav,
     StatsSpotlight,
-    StatsTabs,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'flex flex-col gap-4 md:gap-6' },
   templateUrl: './stats-sagas.html',
 })
 export class StatsSagas {
+  /** The period on screen; null for all time (this section is all time only, for now). */
+  readonly year = input<number | null>(null);
   protected readonly icons = ICONS;
   protected readonly preview = STATS_LIST_PREVIEW;
   protected readonly heroRadius = STATS_HERO_RADIUS;

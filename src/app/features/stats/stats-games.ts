@@ -1,11 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { TranslatePipe } from '@ngx-translate/core';
 import { combineLatest, map } from 'rxjs';
 import { STATS_RANKING_LIMIT, StatsService } from '../../core/services/stats.service';
-import { Navbar } from '../../shared/navbar/navbar';
-import { Dropdown, DropdownOption } from '../../shared/ui/dropdown';
 import { SectionHeader } from '../../shared/ui/section-header';
 import { Segmented, SegmentedOption } from '../../shared/ui/segmented';
 import { Skeleton } from '../../shared/ui/skeleton';
@@ -14,9 +13,10 @@ import { StatsBar, StatsBarList } from './stats-bar-list';
 import { statsFormat } from './stats-format';
 import { statsLibrary } from './stats-library';
 import { StatsLoadError } from './stats-load-error';
-import { StatsPageHeader } from './stats-page-header';
-import { StatsRankingNav } from './stats-ranking-nav';
-import { StatsTabs } from './stats-tabs';
+import { ICONS } from '../../shared/ui/icons';
+import { StatsLayout } from './stats-layout';
+import { statsPeriod } from './stats-period';
+import { StatsSubnav, StatsSubnavItem } from './stats-subnav';
 import { statsSection } from './stats-section';
 import { coverMap, ratingShare, shares } from './stats.logic';
 import { SHORT_GEM_MAX_HOURS, SHORT_GEM_MIN_RATING } from './stats-games.logic';
@@ -43,11 +43,6 @@ const RANKING_PREVIEW = 10;
 const GAME_RANKINGS = ['mostPlayed', 'topRated', 'mostReplayed', 'longestRuns', 'shortGems', 'mostDaysPlayed'] as const;
 type GameRanking = (typeof GAME_RANKINGS)[number];
 
-const BY_OPTIONS: readonly DropdownOption<GameRanking>[] = GAME_RANKINGS.map((key) => ({
-  value: key,
-  label: `stats.games.${key}`,
-}));
-
 /** The ranking on screen. */
 interface Ranking {
   key: GameRanking;
@@ -68,29 +63,25 @@ interface Ranking {
 @Component({
   selector: 'app-stats-games',
   imports: [
-    Dropdown,
-    Navbar,
-    RouterLink,
+    LucideDynamicIcon,
     TranslatePipe,
     SectionHeader,
     Segmented,
     Skeleton,
     StatsBarList,
     StatsLoadError,
-    StatsPageHeader,
-    StatsRankingNav,
-    StatsTabs,
+    StatsLayout,
+    StatsSubnav,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './stats-games.html',
 })
 export class StatsGames {
-  private readonly router = inject(Router);
+  protected readonly icons = ICONS;
+  protected readonly period = statsPeriod();
   private readonly stats = inject(StatsService);
   private readonly format = statsFormat();
   protected readonly preview = RANKING_PREVIEW;
-  protected readonly options = GAME_RANKINGS;
-  protected readonly byOptions = BY_OPTIONS;
   protected readonly by = toSignal(
     inject(ActivatedRoute).queryParamMap.pipe(
       map((params) => GAME_RANKINGS.find((key) => key === params.get('by')) ?? GAME_RANKINGS[0]),
@@ -117,9 +108,15 @@ export class StatsGames {
     () => new Map((this.library() ?? []).map((game) => [game.id, game])),
   );
 
-  protected setBy(by: GameRanking): void {
-    void this.router.navigate(['/stats/games'], { queryParams: by === GAME_RANKINGS[0] ? {} : { by }, replaceUrl: true });
-  }
+  /** The rankings as sections (N3), the first one without `?by=`; each keeps the period. */
+  protected readonly items = computed<StatsSubnavItem[]>(() =>
+    GAME_RANKINGS.map((key, i) => ({
+      key,
+      label: `stats.games.${key}`,
+      link: '/stats/games',
+      queryParams: this.period.params(i === 0 ? {} : { by: key }),
+    })),
+  );
 
   private cover(gameId: number, name: string): StatsBar['cover'] {
     return { url: this.covers().get(gameId) ?? null, name };

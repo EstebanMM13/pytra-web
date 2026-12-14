@@ -7,11 +7,7 @@ import { PlatformStats } from '../../core/models/stats.model';
 import { PlatformService } from '../../core/services/platform.service';
 import { RunFormLauncher } from '../../core/services/run-form-launcher.service';
 import { StatsService } from '../../core/services/stats.service';
-import { Navbar } from '../../shared/navbar/navbar';
 import { StatsPlatforms } from './stats-platforms';
-
-@Component({ selector: 'app-navbar', template: '' })
-class NavbarStub {}
 
 const data: PlatformStats = {
   year: null,
@@ -54,7 +50,6 @@ describe('Stats platforms page', () => {
         },
       ],
     });
-    TestBed.overrideComponent(StatsPlatforms, { remove: { imports: [Navbar] }, add: { imports: [NavbarStub] } });
     const fixture = TestBed.createComponent(StatsPlatforms);
     fixture.detectChanges();
     TestBed.tick();
@@ -73,14 +68,20 @@ describe('Stats platforms page', () => {
   it('stacks every year with hours, newest first, linking to its summary (all time only)', () => {
     const { el } = setup();
     const links = [...el.querySelectorAll('[data-platform-years] a')].map((a) => a.getAttribute('href'));
-    expect(links).toEqual(['/years/2026', '/years/2024']);
+    expect(links).toEqual(['/stats/collection/platforms?year=2026', '/stats/collection/platforms?year=2024']);
     expect(el.querySelectorAll('[data-platform-legend] li')).toHaveLength(2);
   });
 
-  it('is always all time: an old link with a year shows every year too', () => {
-    const { el, getByPlatform } = setup({ year: '2026' });
-    expect(getByPlatform).toHaveBeenLastCalledWith(null);
-    expect(el.querySelector('[data-platform-years-card]')).not.toBeNull();
+  it('shows the year it is given, without the stack per year', () => {
+    const { el, fixture, getByPlatform } = setup();
+    fixture.componentRef.setInput('year', 2026);
+    fixture.detectChanges();
+    TestBed.tick();
+    fixture.detectChanges();
+    expect(getByPlatform).toHaveBeenLastCalledWith(2026);
+    expect(el.querySelector('[data-platform-years-card]')).toBeNull();
+    // The library links keep the year.
+    expect(el.querySelector('[data-platform-list] a[data-bar-link]')!.getAttribute('href')).toContain('year=2026');
   });
 
   it('links each platform to the library filtered by it, by hours or by rating', () => {

@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, UrlSegment, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes, steamLegacyMatcher, yearsMatcher } from './app.routes';
+import { collectionKindGuard } from './features/stats/stats-collection-kinds';
 
 @Component({ template: 'sync' })
 class SyncStub {}
@@ -37,12 +38,23 @@ describe('legacy /steam route', () => {
 
 describe('old stats links', () => {
   async function navigate(url: string): Promise<string> {
-    const moved = ['stats/rankings', 'stats/activity', 'stats/habits', 'stats/ratings'];
+    const moved = [
+      'stats/rankings',
+      'stats/style',
+      'stats/activity',
+      'stats/ratings',
+      'stats/sagas',
+      'stats/genres',
+      'stats/platforms',
+      'stats/studios',
+      'stats/eras',
+      'stats/collection',
+    ];
     TestBed.configureTestingModule({
       providers: [
         provideRouter([
           ...routes.filter((route) => moved.includes(route.path ?? '')),
-          ...['stats/games', 'stats/style', 'years/:year'].map((path) => ({ path, component: SyncStub })),
+          ...['stats/games', 'stats/habits', 'stats/collection/:kind'].map((path) => ({ path, component: SyncStub })),
         ]),
       ],
     });
@@ -54,18 +66,47 @@ describe('old stats links', () => {
   afterEach(() => TestBed.resetTestingModule());
 
   for (const [from, to] of [
-    ['/stats/activity?year=2024', '/years/2024?view=activity'],
-    ['/stats/activity', `/years/${new Date().getFullYear()}?view=activity`],
-    ['/stats/habits', '/stats/style'],
-    ['/stats/habits?year=2024', '/years/2024?view=detail'],
-    ['/stats/ratings?year=nope', '/stats/style'],
-    ['/stats/ratings?year=2023', '/years/2023?view=detail'],
     ['/stats/rankings', '/stats/games'],
+    ['/stats/style', '/stats/habits'],
+    ['/stats/style?year=2024', '/stats/habits?year=2024'],
+    ['/stats/activity', '/stats/habits#activity'],
+    ['/stats/activity?year=2024', '/stats/habits?year=2024#activity'],
+    ['/stats/ratings?year=2023', '/stats/habits?year=2023#ratings'],
+    ['/stats/sagas', '/stats/collection/sagas'],
+    ['/stats/genres', '/stats/collection/genres'],
+    ['/stats/platforms?year=2025', '/stats/collection/platforms?year=2025'],
+    ['/stats/studios?by=publisher', '/stats/collection/studios?by=publisher'],
+    ['/stats/eras', '/stats/collection/eras'],
+    ['/stats/collection', '/stats/collection/sagas'],
   ]) {
     it(`sends ${from} to ${to}`, async () => {
       expect(await navigate(from)).toBe(to);
     });
   }
+});
+
+describe('/stats/collection/:kind', () => {
+  async function navigate(url: string): Promise<string> {
+    const collection = routes.find((route) => route.path === 'stats/collection/:kind')!;
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([{ path: collection.path, canActivate: [collectionKindGuard], component: SyncStub }]),
+      ],
+    });
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl(url);
+    return TestBed.inject(Router).url;
+  }
+
+  afterEach(() => TestBed.resetTestingModule());
+
+  it('opens a known section', async () => {
+    expect(await navigate('/stats/collection/eras?year=2024')).toBe('/stats/collection/eras?year=2024');
+  });
+
+  it('sends an unknown section to the sagas, keeping the period', async () => {
+    expect(await navigate('/stats/collection/nope?year=2024')).toBe('/stats/collection/sagas?year=2024');
+  });
 });
 
 @Component({ template: 'years' })

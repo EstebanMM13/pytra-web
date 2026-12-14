@@ -9,6 +9,7 @@ import { RunFormLauncher } from '../../core/services/run-form-launcher.service';
 import { StatsService } from '../../core/services/stats.service';
 import { Navbar } from '../../shared/navbar/navbar';
 import { StatsHub } from './stats-hub';
+import { StatsLayout } from './stats-layout';
 
 @Component({ selector: 'app-navbar', template: '' })
 class NavbarStub {}
@@ -46,6 +47,7 @@ describe('Stats summary', () => {
         {
           provide: StatsService,
           useValue: {
+            getYears: () => of([2026, 2024]),
             getActivity: () =>
               of({ currentStreak: { length: 4 }, longestStreak: { length: 12 }, activeDays: 30 }),
             getByYear: () => of([{ year: 2024, totalHours: 80 }, { year: 2026, totalHours: 12.5 }]),
@@ -76,7 +78,7 @@ describe('Stats summary', () => {
         },
       ],
     });
-    TestBed.overrideComponent(StatsHub, { remove: { imports: [Navbar] }, add: { imports: [NavbarStub] } });
+    TestBed.overrideComponent(StatsLayout, { remove: { imports: [Navbar] }, add: { imports: [NavbarStub] } });
     const fixture = TestBed.createComponent(StatsHub);
     fixture.detectChanges();
     return Object.assign(fixture.nativeElement as HTMLElement, { fixture, saved$ });
@@ -84,25 +86,25 @@ describe('Stats summary', () => {
 
   afterEach(() => TestBed.resetTestingModule());
 
-  const ACTIVITY = `/years/${new Date().getFullYear()}?view=activity`;
+  const ACTIVITY = '/stats/habits#activity';
 
-  it('links every number one to its ranking, and the streak and style cards to their pages', () => {
+  it('links every number one to its ranking, and the habits cards to their sections', () => {
     const el = setup();
     const links = (area: string) => [...el.querySelectorAll(`${area} [data-hub-card]`)].map((a) => a.getAttribute('href'));
     expect(links('[data-hub-leaders]')).toEqual([
       '/stats/games',
       '/stats/games?by=topRated',
-      '/stats/sagas',
-      '/stats/genres',
-      '/stats/platforms',
-      '/stats/studios',
+      '/stats/collection/sagas',
+      '/stats/collection/genres',
+      '/stats/collection/platforms',
+      '/stats/collection/studios',
     ]);
-    expect(links('[data-hub-style]')).toEqual([ACTIVITY, '/stats/style', '/stats/style']);
+    expect(links('[data-hub-style]')).toEqual([ACTIVITY, '/stats/habits#play', '/stats/habits#ratings']);
   });
 
   it('is the summary tab of the stats area', () => {
     const tabs = [...setup().querySelectorAll('[data-stats-tab]')];
-    expect(tabs.map((a) => a.getAttribute('href'))).toEqual(['/stats', '/years', '/stats/games', '/stats/style']);
+    expect(tabs.map((a) => a.getAttribute('href'))).toEqual(['/stats', '/stats/games', '/stats/collection', '/stats/habits']);
     expect(tabs.map((a) => a.getAttribute('aria-current'))).toEqual(['page', null, null, null]);
   });
 
@@ -123,10 +125,10 @@ describe('Stats summary', () => {
     expect(el.querySelectorAll('[data-hub-visual]')).toHaveLength(9);
     // Activity: fixed cells (the card clips the oldest); platforms: one slice each; ratings: 11 whole points.
     expect(visual(el, ACTIVITY).querySelectorAll('[data-hub-day]')).toHaveLength(70);
-    expect(visual(el, '/stats/platforms').querySelectorAll('[data-hub-slice]')).toHaveLength(2);
-    expect(visual(el, '/stats/genres').querySelectorAll('[data-hub-slice]')).toHaveLength(2);
+    expect(visual(el, '/stats/collection/platforms').querySelectorAll('[data-hub-slice]')).toHaveLength(2);
+    expect(visual(el, '/stats/collection/genres').querySelectorAll('[data-hub-slice]')).toHaveLength(2);
     // Habits: completed, abandoned and tried.
-    expect(visual(el, '/stats/style').querySelectorAll('[data-hub-slice]')).toHaveLength(3);
+    expect(visual(el, '/stats/habits#play').querySelectorAll('[data-hub-slice]')).toHaveLength(3);
     expect(el.querySelectorAll('[data-hub-rating-bar]')).toHaveLength(11);
   });
 
@@ -138,11 +140,11 @@ describe('Stats summary', () => {
     expect(hero.textContent).toContain('stats.platforms.completed');
     expect(hero.textContent).toContain('stats.platforms.tried');
     expect(hero.querySelectorAll('app-stats-cover-stack')[0].querySelectorAll('app-game-cover')).toHaveLength(2);
-    expect(visual(el, '/stats/genres').querySelectorAll('app-game-cover')).toHaveLength(2);
-    expect(visual(el, '/stats/sagas').querySelectorAll('app-game-cover')).toHaveLength(1);
+    expect(visual(el, '/stats/collection/genres').querySelectorAll('app-game-cover')).toHaveLength(2);
+    expect(visual(el, '/stats/collection/sagas').querySelectorAll('app-game-cover')).toHaveLength(1);
     // The most played saga's progress beside its covers: 1 of its 1 game played.
-    expect(visual(el, '/stats/sagas').querySelector('[data-hub-saga-played]')!.textContent).toBe('1/1');
-    expect(visual(el, '/stats/studios').querySelectorAll('app-game-cover')).toHaveLength(1);
+    expect(visual(el, '/stats/collection/sagas').querySelector('[data-hub-saga-played]')!.textContent).toBe('1/1');
+    expect(visual(el, '/stats/collection/studios').querySelectorAll('app-game-cover')).toHaveLength(1);
     expect(visual(el, '/stats/games').querySelectorAll('app-game-cover')).toHaveLength(1);
     expect(visual(el, '/stats/games?by=topRated').querySelectorAll('app-game-cover')).toHaveLength(1);
   });
@@ -155,10 +157,10 @@ describe('Stats summary', () => {
     it(`keeps the hero and falls back to bars when the library ${name}`, () => {
       const el = setup({}, findAll);
       expect(el.querySelector('[data-hub-hero] [data-hub-total]')!.textContent).toContain('100 h');
-      expect(visual(el, '/stats/sagas').querySelector('app-game-cover')).toBeNull();
-      expect(visual(el, '/stats/sagas').querySelectorAll('[data-hub-slice]')).toHaveLength(1);
-      expect(visual(el, '/stats/studios').querySelector('app-game-cover')).toBeNull();
-      expect(visual(el, '/stats/studios').querySelectorAll('[data-hub-studio-bar]')).toHaveLength(1);
+      expect(visual(el, '/stats/collection/sagas').querySelector('app-game-cover')).toBeNull();
+      expect(visual(el, '/stats/collection/sagas').querySelectorAll('[data-hub-slice]')).toHaveLength(1);
+      expect(visual(el, '/stats/collection/studios').querySelector('app-game-cover')).toBeNull();
+      expect(visual(el, '/stats/collection/studios').querySelectorAll('[data-hub-studio-bar]')).toHaveLength(1);
     });
   }
 
@@ -170,7 +172,7 @@ describe('Stats summary', () => {
   it('shows a dash on a section whose teaser failed, keeping the others', () => {
     const el = setup({ getRatings: () => throwError(() => new Error('down')) });
     expect(ratingFigure(el)).toBe('—');
-    expect(figure(el, '/stats/studios')).toBe('FromSoftware');
+    expect(figure(el, '/stats/collection/studios')).toBe('FromSoftware');
   });
 
   it('reloads the teasers when a run is saved from the "+" menu', () => {

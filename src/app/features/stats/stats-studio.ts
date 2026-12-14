@@ -60,11 +60,11 @@ interface LibraryState {
     <app-navbar />
 
     <main class="mx-auto flex max-w-7xl flex-col gap-4 px-5 pt-3 pb-8 md:gap-6 md:px-6 md:pt-10 md:pb-12 lg:px-10">
-      <app-stats-tabs active="rankings" />
+      <app-stats-tabs active="collection" />
       <app-stats-page-header
         [title]="displayName() || ((publisher() ? 'stats.studio.unknownPublisher' : 'stats.studio.unknown') | translate)"
         [subtitle]="subtitle()"
-        backLink="/stats/studios"
+        backLink="/stats/collection/studios"
         [backQueryParams]="publisher() ? { by: 'publisher' } : null"
         backLabel="stats.studios.title"
         backAria="stats.studio.backAria"

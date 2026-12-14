@@ -1,8 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { StatsService } from '../../core/services/stats.service';
-import { Navbar } from '../../shared/navbar/navbar';
 import { HoursPipe } from '../../shared/pipes/hours.pipe';
 import { ICONS } from '../../shared/ui/icons';
 import { SectionHeader } from '../../shared/ui/section-header';
@@ -13,10 +12,7 @@ import { StatsDonut } from './stats-donut';
 import { statsFormat } from './stats-format';
 import { StatsHero } from './stats-hero';
 import { StatsLoadError } from './stats-load-error';
-import { StatsPageHeader } from './stats-page-header';
 import { RANKING_OPTIONS, RankingMode } from './stats-ranking';
-import { StatsRankingNav } from './stats-ranking-nav';
-import { StatsTabs } from './stats-tabs';
 import { platformBars } from './stats-platform-bars';
 import { statsPlatformColors } from './stats-platform-colors';
 import { statsSection } from './stats-section';
@@ -40,7 +36,6 @@ const SHARE_SLICES = 5;
 @Component({
   selector: 'app-stats-platforms',
   imports: [
-    Navbar,
     RouterLink,
     TranslatePipe,
     HoursPipe,
@@ -50,19 +45,19 @@ const SHARE_SLICES = 5;
     StatsDonut,
     StatsHero,
     StatsLoadError,
-    StatsPageHeader,
-    StatsRankingNav,
-    StatsTabs,
     Segmented,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'flex flex-col gap-4 md:gap-6' },
   templateUrl: './stats-platforms.html',
 })
 export class StatsPlatforms {
   protected readonly icons = ICONS;
   private readonly stats = inject(StatsService);
   private readonly format = statsFormat();
-  protected readonly section = statsSection(() => this.stats.getByPlatform(null));
+  /** The period on screen; null for all time. */
+  readonly year = input<number | null>(null);
+  protected readonly section = statsSection((year) => this.stats.getByPlatform(year), this.year);
   protected readonly state = this.section.state;
   private readonly colorOf = statsPlatformColors();
   protected readonly preview = STATS_LIST_PREVIEW;
@@ -71,7 +66,7 @@ export class StatsPlatforms {
   protected readonly ranking = signal<RankingMode>('hours');
 
   protected readonly rows = computed<StatsBar[]>(() =>
-    platformBars(this.state().data?.platforms ?? [], { format: this.format, colorOf: this.colorOf(), mode: this.ranking(), year: null }),
+    platformBars(this.state().data?.platforms ?? [], { format: this.format, colorOf: this.colorOf(), mode: this.ranking(), year: this.state().year }),
   );
 
   /** Share of hours per platform (the biggest ones, the rest grouped), null without hours. */

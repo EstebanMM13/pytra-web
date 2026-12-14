@@ -1,14 +1,16 @@
-<app-navbar />
-
-<main class="mx-auto flex max-w-7xl flex-col gap-5 px-5 pt-3 pb-8 md:gap-6 md:px-6 md:pt-10 md:pb-12 lg:px-10">
-  <app-stats-tabs active="summary" />
-  <header class="min-w-0">
-    <!-- Title with its key word in the brand gradient, as the dashboard greeting and the year page. -->
-    <h1 class="font-display text-h1 leading-tight font-bold tracking-[-0.035em] md:text-display">
-      {{ 'stats.heading.lead' | translate }} <span class="text-figure text-brand-light">{{ 'stats.heading.key' | translate }}</span>
-    </h1>
-    <p class="mt-1 text-sm text-text-3">{{ 'stats.subtitle' | translate }}</p>
-  </header>
+<app-stats-layout
+  tab="summary"
+  [period]="period"
+  [title]="'stats.heading.lead' | translate"
+  [highlight]="'stats.heading.key' | translate"
+  [subtitle]="'stats.subtitle' | translate"
+>
+  @if (period.year() !== null) {
+    <p class="-mt-1 flex items-center gap-1.5 text-xs text-faint md:-mt-3" data-all-time-only>
+      <svg [lucideIcon]="icons.info" [size]="14" aria-hidden="true"></svg>
+      {{ 'stats.allTimeOnly' | translate }}
+    </p>
+  }
 
   <!-- Hero: all-time hours over the dashboard's glow and mark, the cards' number ones' covers beside. -->
   @let h = hero();
@@ -127,8 +129,8 @@
       @let a = activity();
       <app-stats-hub-card
         class="col-span-2 sm:col-span-1"
-        [link]="'/years/' + currentYear"
-        [queryParams]="{ view: 'activity' }"
+        link="/stats/habits"
+        fragment="activity"
         [icon]="icons.flame"
         [title]="'stats.hub.activity' | translate"
         [loading]="a === undefined"
@@ -151,7 +153,8 @@
 
       @let median = medianDays();
       <app-stats-hub-card
-        link="/stats/style"
+        link="/stats/habits"
+        fragment="play"
         [icon]="icons.habits"
         [title]="'stats.hub.habits' | translate"
         [loading]="completion() === undefined"
@@ -163,7 +166,8 @@
 
       @let r = ratingsTeaser();
       <app-stats-hub-card
-        link="/stats/style"
+        link="/stats/habits"
+        fragment="ratings"
         [accent]="gold"
         [icon]="icons.star"
         [title]="'stats.hub.ratings' | translate"
@@ -213,7 +217,7 @@
 
       @let s = sagas();
       <app-stats-hub-card
-        link="/stats/sagas"
+        link="/stats/collection/sagas"
         [icon]="icons.sagas"
         [title]="'stats.hub.saga' | translate"
         [loading]="s === undefined"
@@ -235,7 +239,7 @@
 
       @let g = topGenre();
       <app-stats-hub-card
-        link="/stats/genres"
+        link="/stats/collection/genres"
         [icon]="icons.genres"
         [title]="'stats.hub.genre' | translate"
         [loading]="g === undefined"
@@ -254,7 +258,7 @@
 
       @let p = topPlatform();
       <app-stats-hub-card
-        link="/stats/platforms"
+        link="/stats/collection/platforms"
         [icon]="icons.monitor"
         [title]="'stats.hub.platform' | translate"
         [loading]="p === undefined"
@@ -266,7 +270,7 @@
 
       @let d = topDeveloper();
       <app-stats-hub-card
-        link="/stats/studios"
+        link="/stats/collection/studios"
         [icon]="icons.building"
         [title]="'stats.hub.studio' | translate"
         [loading]="d === undefined"
@@ -285,7 +289,7 @@
       </app-stats-hub-card>
     </div>
   </section>
-</main>
+</app-stats-layout>
 
 <!-- A stacked share bar (sagas, platforms, habits): slices end to end, the biggest first. -->
 <ng-template #shareBar let-slices>

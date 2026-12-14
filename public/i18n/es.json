@@ -1119,10 +1119,22 @@
       "hours": "Horas"
     },
     "sortDirection": {
-      "recent": { "normal": "Más reciente primero", "reversed": "Más antiguo primero" },
-      "name": { "normal": "De la A a la Z", "reversed": "De la Z a la A" },
-      "rating": { "normal": "Mejor nota primero", "reversed": "Peor nota primero" },
-      "hours": { "normal": "Más horas primero", "reversed": "Menos horas primero" }
+      "recent": {
+        "normal": "Más reciente primero",
+        "reversed": "Más antiguo primero"
+      },
+      "name": {
+        "normal": "De la A a la Z",
+        "reversed": "De la Z a la A"
+      },
+      "rating": {
+        "normal": "Mejor nota primero",
+        "reversed": "Peor nota primero"
+      },
+      "hours": {
+        "normal": "Más horas primero",
+        "reversed": "Menos horas primero"
+      }
     },
     "statusLabel": "Filtrar por estado",
     "status": {
@@ -1699,7 +1711,7 @@
       },
       "genresHint": "{{percent}} de tus horas · tu género principal",
       "leaders": "Tus números uno",
-      "style": "Tu forma de jugar",
+      "style": "Hábitos",
       "mostPlayed": "Más jugado",
       "mostPlayedHint": "{{hours}} · un jugador",
       "bestRated": "Mejor nota",
@@ -1805,7 +1817,18 @@
       "hoursRange": "{{label}} h",
       "hoursRow": "{{runs}} · {{rated}}",
       "noRating": "sin nota",
-      "finishRate": "terminadas"
+      "finishRate": "terminadas",
+      "heading": {
+        "lead": "Tus",
+        "key": "hábitos"
+      },
+      "subtitle": "Cuándo juegas, qué terminas, cuánto tardas y cómo puntúas.",
+      "sections": {
+        "label": "Secciones de hábitos",
+        "activity": "Actividad",
+        "play": "Cómo juegas",
+        "ratings": "Cómo puntúas"
+      }
     },
     "ratings": {
       "statsLabel": "Resumen de notas",
@@ -1911,12 +1934,11 @@
     "tabs": {
       "label": "Secciones de estadísticas",
       "summary": "Resumen",
-      "years": "Años",
-      "rankings": "Rankings",
-      "style": "Mi estilo"
+      "games": "Juegos",
+      "collection": "Colección",
+      "habits": "Hábitos"
     },
     "rankings": {
-      "label": "Qué clasificar",
       "games": "Juegos",
       "sagas": "Sagas",
       "genres": "Géneros",
@@ -1938,14 +1960,14 @@
       "manage": "Gestionar sagas",
       "empty": "Aún no hay sagas con datos."
     },
-    "style": {
-      "heading": {
-        "lead": "Tu",
-        "key": "estilo"
-      },
-      "subtitle": "Qué terminas, qué abandonas, cuánto tardas y cómo puntúas.",
-      "habits": "Cómo juegas",
-      "ratings": "Cómo puntúas"
-    }
+    "period": {
+      "label": "Periodo",
+      "all": "Todo el historial",
+      "invalid": "No hay datos de {{year}}: se muestra todo el historial."
+    },
+    "collection": {
+      "label": "Secciones de la colección"
+    },
+    "allTimeOnly": "Solo historial completo"
   }
 }
