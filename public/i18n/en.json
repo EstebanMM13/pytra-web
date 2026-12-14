@@ -933,6 +933,7 @@
     "upcoming": "Coming soon",
     "dlc": {
       "title": "DLC",
+      "baseGame": "Base game",
       "of": "DLC of {{name}}",
       "add": {
         "action": "Add DLC",

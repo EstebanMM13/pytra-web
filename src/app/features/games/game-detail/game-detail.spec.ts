@@ -768,10 +768,15 @@ describe('GameDetail DLCs', () => {
     expect(links[0].querySelector('app-game-cover')).not.toBeNull();
   });
 
-  it("shows only the base game's own hours: a DLC's hours are its own", () => {
+  it('shows the base game hours as its total, wide, with a bar and legend of the base game and DLC hours', () => {
     const hours = render(base).querySelector('[data-stat="hours"]')!;
-    expect(hours.querySelector('[data-figure]')!.textContent).toBe('10 h');
-    expect(hours.querySelector('[data-hours-breakdown]')).toBeNull();
+    expect(hours.querySelector('[data-figure]')!.textContent).toBe('15 h');
+    // Wide like the campaign / online split: the whole row on phones, so the legend never wraps.
+    expect(hours.className).toContain('col-span-6');
+    const breakdown = hours.querySelector('[data-hours-breakdown]')!;
+    const lines = [...breakdown.querySelectorAll('li')].map((li) => [...li.querySelectorAll('span')].map((span) => span.textContent!.trim()).filter(Boolean).join(' '));
+    expect(lines).toEqual(['game.dlc.baseGame 10 h', 'game.dlc.title 5 h']);
+    expect(breakdown.querySelectorAll('[data-segment]').length).toBe(2);
   });
 
   it('lists the DLCs of the saga among its games', () => {

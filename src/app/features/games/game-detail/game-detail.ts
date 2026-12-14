@@ -106,7 +106,7 @@ const WIDE_HOURS_ONLINE_GRID: StatsGrid = {
 
 /** One part of the hours card's bar and legend. */
 interface HoursSegment {
-  key: 'campaign' | 'online';
+  key: 'campaign' | 'online' | 'base' | 'dlc';
   labelKey: string;
   hours: number;
   /** Share of the bar, in percent. */
@@ -235,8 +235,14 @@ export class GameDetail {
     };
   });
 
-  /** Hours card figure: the game's own hours (a DLC is a game of its own, its hours are not added here). */
-  protected readonly hoursFigure = computed(() => this.stats().totalHours);
+  /** Hours of the DLCs (their runs and online time), shown next to a base game's own hours. */
+  protected readonly dlcHours = computed(() => this.dlcGames().reduce((sum, d) => sum + (d.totalHours ?? 0), 0));
+
+  /**
+   * Hours card figure: the game's own hours plus, on a base game, its DLCs' hours. Only this page adds
+   * them up: everywhere else a DLC is a game of its own.
+   */
+  protected readonly hoursFigure = computed(() => this.stats().totalHours + this.dlcHours());
 
   /**
    * Any run or the online playtime earned the platinum (or the API says the game has one): the
@@ -294,17 +300,28 @@ export class GameDetail {
     return category === 'HYBRID' || (category === 'ONLINE' && this.stats().runHours > 0);
   });
 
-  /** The hours card goes wide with a bar and legend when the game splits its hours into campaign and online. */
-  protected readonly showHoursBreakdown = computed(() => this.showOnlineSplit());
+  /** The hours card goes wide with a bar and legend: campaign / online split, or a base game with DLCs. */
+  protected readonly showHoursBreakdown = computed(() => this.showOnlineSplit() || this.dlcGames().length > 0);
 
-  /** Parts of the hours card's bar and legend: the campaign / online split of the game's own hours. */
+  /**
+   * Parts of the hours card's bar and legend. A base game with DLCs splits its total into its own hours
+   * and the DLCs'; the game's own hours split into campaign and online when it has both.
+   */
   protected readonly hoursSegments = computed<HoursSegment[]>(() => {
     const { runHours, onlineHours, totalHours } = this.stats();
-    const share = (hours: number) => (totalHours > 0 ? Math.round((hours / totalHours) * 1000) / 10 : 0);
-    return [
-      { key: 'campaign', labelKey: 'game.stats.campaign', hours: runHours, share: share(runHours), color: 'bg-brand-light' },
-      { key: 'online', labelKey: 'game.stats.online', hours: onlineHours, share: share(onlineHours), color: 'bg-text-2' },
-    ];
+    const dlcHours = this.dlcHours();
+    const total = totalHours + dlcHours;
+    const share = (hours: number) => (total > 0 ? Math.round((hours / total) * 1000) / 10 : 0);
+    const own: HoursSegment[] = this.showOnlineSplit()
+      ? [
+          { key: 'campaign', labelKey: 'game.stats.campaign', hours: runHours, share: share(runHours), color: 'bg-brand-light' },
+          { key: 'online', labelKey: 'game.stats.online', hours: onlineHours, share: share(onlineHours), color: 'bg-text-2' },
+        ]
+      : [{ key: 'base', labelKey: 'game.dlc.baseGame', hours: totalHours, share: share(totalHours), color: 'bg-brand-light' }];
+    if (!this.dlcGames().length) {
+      return own;
+    }
+    return [...own, { key: 'dlc', labelKey: 'game.dlc.title', hours: dlcHours, share: share(dlcHours), color: 'bg-gold' }];
   });
 
   /**
