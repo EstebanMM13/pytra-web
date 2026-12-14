@@ -126,6 +126,7 @@
         <app-stats-hub-card
           class="col-span-2 sm:col-span-1"
           link="/stats/habits"
+          seeIn="habits"
           fragment="activity"
           [icon]="icons.flame"
           [title]="'stats.hub.activity' | translate"
@@ -150,6 +151,7 @@
         @let median = medianDays();
         <app-stats-hub-card
           link="/stats/habits"
+          seeIn="habits"
           fragment="play"
           [icon]="icons.habits"
           [title]="'stats.hub.habits' | translate"
@@ -163,6 +165,7 @@
         @let r = ratingsTeaser();
         <app-stats-hub-card
           link="/stats/habits"
+          seeIn="habits"
           fragment="ratings"
           [accent]="gold"
           [icon]="icons.star"
@@ -188,6 +191,7 @@
         @let played = topPlayed();
         <app-stats-hub-card
           link="/stats/games"
+          seeIn="games"
           [icon]="icons.gamepad2"
           [title]="'stats.hub.mostPlayed' | translate"
           [loading]="played === undefined"
@@ -200,6 +204,7 @@
         @let rated = bestRated();
         <app-stats-hub-card
           link="/stats/games"
+          seeIn="games"
           [queryParams]="{ by: 'topRated' }"
           [accent]="gold"
           [icon]="icons.star"
@@ -214,6 +219,7 @@
         @let s = sagas();
         <app-stats-hub-card
           link="/stats/collection/sagas"
+          seeIn="collection"
           [icon]="icons.sagas"
           [title]="'stats.hub.saga' | translate"
           [loading]="s === undefined"
@@ -236,6 +242,7 @@
         @let g = topGenre();
         <app-stats-hub-card
           link="/stats/collection/genres"
+          seeIn="collection"
           [icon]="icons.genres"
           [title]="'stats.hub.genre' | translate"
           [loading]="g === undefined"
@@ -255,6 +262,7 @@
         @let p = topPlatform();
         <app-stats-hub-card
           link="/stats/collection/platforms"
+          seeIn="collection"
           [icon]="icons.monitor"
           [title]="'stats.hub.platform' | translate"
           [loading]="p === undefined"
@@ -267,6 +275,7 @@
         @let d = topDeveloper();
         <app-stats-hub-card
           link="/stats/collection/studios"
+          seeIn="collection"
           [icon]="icons.building"
           [title]="'stats.hub.studio' | translate"
           [loading]="d === undefined"

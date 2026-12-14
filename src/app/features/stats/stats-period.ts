@@ -94,7 +94,7 @@ export function statsPeriod(): StatsPeriod {
         queryParamsHandling="merge"
         preserveFragment
         [class]="chip(year() === null)"
-        [attr.aria-current]="year() === null ? 'page' : null"
+        [attr.aria-current]="year() === null ? 'true' : null"
         data-period="all"
         >{{ 'stats.period.all' | translate }}</a
       >
@@ -106,7 +106,7 @@ export function statsPeriod(): StatsPeriod {
             queryParamsHandling="merge"
             preserveFragment
             [class]="chip(year() === y) + ' font-mono'"
-            [attr.aria-current]="year() === y ? 'page' : null"
+            [attr.aria-current]="year() === y ? 'true' : null"
             [attr.data-period]="y"
             >{{ y }}</a
           >

@@ -71,7 +71,7 @@ describe('Stats habits page', () => {
     expect([...el.querySelectorAll('[data-habits-section]')].map((s) => s.id)).toEqual(['activity', 'play', 'ratings']);
     expect([...el.querySelectorAll('[data-subnav] a')].map((a) => a.getAttribute('href'))).toEqual(['/#activity', '/#play', '/#ratings']);
     expect(el.querySelector('[data-subnav] [aria-current]')!.getAttribute('data-subnav-item')).toBe('activity');
-    expect(el.querySelector('[data-stats-tab="habits"]')!.getAttribute('aria-current')).toBe('page');
+    expect(el.querySelector('[data-stats-tab="habits"]')!.getAttribute('aria-current')).toBe('true');
   });
 
   it('shows all time without hours per month, the activity marked as the last 12 months', () => {

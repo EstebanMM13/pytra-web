@@ -37,12 +37,13 @@
   <!-- Side by side from lg, both cards take the row's height. -->
   <div class="grid grid-cols-1 gap-4 md:gap-6 lg:grid-cols-2">
     <section class="flex flex-col rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
-      <app-section-header class="mb-3" [label]="'stats.eras.decades' | translate" />
+      <app-section-header class="mb-3" [label]="'stats.eras.decades' | translate">
+        <app-segmented size="sm" tone="neutral" [options]="rankingOptions" [(value)]="ranking" data-ranking />
+      </app-section-header>
       @if (decadeColumns().length) {
         <app-stats-column-chart class="flex-1" [columns]="decadeColumns()" data-decades />
-        <app-segmented class="mt-4 mb-3" stretch [options]="rankingOptions" [(value)]="ranking" data-ranking />
         @if (decadeRows().length) {
-          <app-stats-bar-list [bars]="decadeRows()" [tone]="ranking() === 'rating' ? 'gold' : 'brand'" ranked data-decade-list />
+          <app-stats-bar-list class="mt-4" [bars]="decadeRows()" [tone]="ranking() === 'rating' ? 'gold' : 'brand'" ranked data-decade-list />
         } @else {
           <p class="py-6 text-center text-sm text-muted">{{ 'common.noData' | translate }}</p>
         }

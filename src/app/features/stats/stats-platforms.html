@@ -30,8 +30,9 @@
   <!-- Side by side from lg, both cards take the row's height. -->
   <div class="grid grid-cols-1 gap-4 md:gap-6 lg:grid-cols-2">
     <section class="flex flex-col rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
-      <app-section-header class="mb-3" [label]="'stats.rankings.platforms' | translate" />
-      <app-segmented class="mb-3" stretch [options]="rankingOptions" [(value)]="ranking" data-ranking />
+      <app-section-header class="mb-3" [label]="'stats.rankings.platforms' | translate">
+        <app-segmented size="sm" tone="neutral" [options]="rankingOptions" [(value)]="ranking" data-ranking />
+      </app-section-header>
       @if (rows().length) {
         <app-stats-bar-list fill [bars]="rows()" [limit]="preview" [tone]="ranking() === 'rating' ? 'gold' : 'brand'" ranked data-platform-list />
       } @else {

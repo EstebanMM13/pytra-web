@@ -106,6 +106,15 @@ describe('Stats summary', () => {
     expect(links('[data-hub-style]')).toEqual([ACTIVITY, '/stats/habits#play', '/stats/habits#ratings']);
   });
 
+  it('ends every card with the tab it opens', () => {
+    const el = setup();
+    const destinations = (area: string) =>
+      [...el.querySelectorAll(`${area} [data-hub-card]`)].map((a) => a.querySelector('[data-hub-destination]')?.textContent?.trim());
+    // Untranslated keys in tests: the tab name is the param, so the line reads as the key.
+    expect(destinations('[data-hub-style]')).toEqual(Array(3).fill('stats.hub.seeIn'));
+    expect(destinations('[data-hub-leaders]')).toEqual(Array(6).fill('stats.hub.seeIn'));
+  });
+
   it('shows the year in review instead of the all-time summary when a year is picked', () => {
     const el = setup({ getYearSummary: () => of(yearSummary({ year: 2024 })) }, () => of(LIBRARY), { year: '2024' });
     expect(el.querySelector('app-stats-year-review')).not.toBeNull();
@@ -116,7 +125,7 @@ describe('Stats summary', () => {
   it('is the summary tab of the stats area', () => {
     const tabs = [...setup().querySelectorAll('[data-stats-tab]')];
     expect(tabs.map((a) => a.getAttribute('href'))).toEqual(['/stats', '/stats/games', '/stats/collection', '/stats/habits']);
-    expect(tabs.map((a) => a.getAttribute('aria-current'))).toEqual(['page', null, null, null]);
+    expect(tabs.map((a) => a.getAttribute('aria-current'))).toEqual(['true', null, null, null]);
   });
 
   it('shows a teaser figure per card', () => {

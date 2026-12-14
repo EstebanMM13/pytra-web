@@ -1,10 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { Params, RouterLink } from '@angular/router';
+import { TranslatePipe } from '@ngx-translate/core';
 import { LucideDynamicIcon, LucideIconInput } from '@lucide/angular';
 import { ICONS } from '../../shared/ui/icons';
 import { Skeleton } from '../../shared/ui/skeleton';
 import { figureFontSize } from '../../shared/ui/stat-card';
 import { STATS_BRAND } from './stats-palette';
+import { StatsTab } from './stats-tabs';
 
 /** Smallest the figure shrinks to before it is cut with "…" (the full text stays in its tooltip). */
 const MIN_FIGURE_PX = 14;
@@ -14,11 +16,12 @@ const MIN_FIGURE_PX = 14;
  * accent colour and its name (a short name when the card is narrow), a teaser figure, a hint and a small visual
  * (projected content) pinned to the bottom. Every part keeps a fixed number of lines (one for the
  * name and the figure, which shrinks with the card width rather than wrapping; two reserved for
- * the hint) and the visual a fixed height, so the cards of a row line up on a 360px phone.
+ * the hint) and the visual a fixed height, so the cards of a row line up on a 360px phone. With
+ * `seeIn`, a last line names the tab the card opens («Ver en Hábitos ›»), so the jump does not surprise.
  */
 @Component({
   selector: 'app-stats-hub-card',
-  imports: [RouterLink, LucideDynamicIcon, Skeleton],
+  imports: [RouterLink, LucideDynamicIcon, Skeleton, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block min-w-0' },
   template: `
@@ -65,6 +68,15 @@ const MIN_FIGURE_PX = 14;
           <ng-content />
         </span>
       }
+      @if (seeIn(); as tab) {
+        <span
+          class="mt-2.5 flex min-w-0 items-center gap-0.5 border-t border-divider pt-2 text-xs font-medium text-brand-light"
+          data-hub-destination
+        >
+          <span class="truncate">{{ 'stats.hub.seeIn' | translate: { tab: ('stats.tabs.' + tab | translate) } }}</span>
+          <svg [lucideIcon]="icons.chevronRight" [size]="13" class="shrink-0" aria-hidden="true"></svg>
+        </span>
+      }
     </a>
   `,
 })
@@ -74,6 +86,8 @@ export class StatsHubCard {
   readonly queryParams = input<Params | null>(null);
   /** Anchor of the section it opens (`/stats/habits#play`). */
   readonly fragment = input<string | null>(null);
+  /** The stats tab the card opens, named on its last line; null for none. */
+  readonly seeIn = input<StatsTab | null>(null);
   readonly icon = input.required<LucideIconInput>();
   readonly title = input.required<string>();
   /** Shown instead of `title` when the card is narrow (half a phone row, a quarter of a desktop one). */

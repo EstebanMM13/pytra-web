@@ -1692,7 +1692,8 @@
       "sagaHint": "{{hours}} · your most played saga",
       "genre": "Genre",
       "platform": "Platform",
-      "studio": "Studio"
+      "studio": "Studio",
+      "seeIn": "See in {{tab}}"
     },
     "activity": {
       "statsLabel": "Activity summary",
@@ -1747,8 +1748,6 @@
     "studios": {
       "title": "Studios",
       "subtitle": "Who makes the games you play.",
-      "developers": "Developers",
-      "publishers": "Publishers",
       "kindDevelopers": "Developers",
       "kindPublishers": "Publishers",
       "publisherThreshold": "Only publishers with at least {{count}} rated games.",

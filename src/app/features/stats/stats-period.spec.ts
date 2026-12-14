@@ -57,19 +57,19 @@ describe('Stats period', () => {
   it('offers all time and every year with data, newest first, all time picked without a year', () => {
     const { el } = setup({});
     expect(chips(el).map((a) => a.textContent!.trim())).toEqual(['stats.period.all', '2026', '2025', '2023']);
-    expect(chips(el).map((a) => a.getAttribute('aria-current'))).toEqual(['page', null, null, null]);
+    expect(chips(el).map((a) => a.getAttribute('aria-current'))).toEqual(['true', null, null, null]);
     expect(el.querySelector('[data-period-pill]')!.getAttribute('data-period-pill')).toBe('all');
     expect(el.querySelector('[data-content]')!.textContent).toBe('');
   });
 
   it('picks the year in the URL, every chip changing only the period', () => {
     const { el } = setup({ year: '2025' });
-    expect(el.querySelector('[data-stats-period] [aria-current="page"]')!.getAttribute('data-period')).toBe('2025');
+    expect(el.querySelector('[data-stats-period] [aria-current="true"]')!.getAttribute('data-period')).toBe('2025');
     expect(el.querySelector('[data-period-pill]')!.getAttribute('data-period-pill')).toBe('2025');
     expect(el.querySelector('[data-content]')!.textContent).toBe('2025');
     // The tabs keep it.
     expect(el.querySelector('[data-stats-tab="games"]')!.getAttribute('href')).toBe('/stats/games?year=2025');
-    expect(el.querySelector('[data-stats-tab="habits"]')!.getAttribute('aria-current')).toBe('page');
+    expect(el.querySelector('[data-stats-tab="habits"]')!.getAttribute('aria-current')).toBe('true');
   });
 
   it('falls back to all time with a toast on a year without data', () => {

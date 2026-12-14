@@ -80,7 +80,7 @@ describe('Stats collection page', () => {
       ['sagas', 'genres', 'platforms', 'studios', 'eras'].map((k) => `/stats/collection/${k}`),
     );
     expect(el.querySelector('[data-subnav] [aria-current="page"]')!.getAttribute('data-subnav-item')).toBe('genres');
-    expect(el.querySelector('[data-stats-tab="collection"]')!.getAttribute('aria-current')).toBe('page');
+    expect(el.querySelector('[data-stats-tab="collection"]')!.getAttribute('aria-current')).toBe('true');
     expect(el.querySelector('h1')!.textContent).toContain('stats.genres.heading.lead');
   });
 

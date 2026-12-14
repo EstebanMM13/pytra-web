@@ -16,21 +16,21 @@
 
   <section class="rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
     <app-section-header class="mb-3" [label]="'stats.rankings.sagas' | translate">
-      <a
-        routerLink="/sagas"
-        class="tap-area inline-flex shrink-0 items-center gap-0.5 text-label font-medium text-brand-light hover:underline"
-        data-manage-sagas
-      >
-        {{ 'stats.sagas.manage' | translate }}
-        <svg [lucideIcon]="icons.chevronRight" [size]="14" aria-hidden="true"></svg>
-      </a>
+      <app-segmented size="sm" tone="neutral" [options]="rankingOptions" [(value)]="ranking" data-ranking />
     </app-section-header>
-    <app-segmented class="mb-3" stretch [options]="rankingOptions" [(value)]="ranking" data-ranking />
     @if (rows().length) {
       <app-stats-bar-list [bars]="rows()" [limit]="preview" [tone]="ranking() === 'rating' ? 'gold' : 'brand'" ranked data-saga-list />
     } @else {
       <p class="py-6 text-center text-sm text-muted" data-sagas-empty>{{ 'stats.sagas.empty' | translate }}</p>
     }
+    <a
+      routerLink="/sagas"
+      class="tap-area mt-3 inline-flex items-center gap-0.5 text-label font-medium text-brand-light hover:underline"
+      data-manage-sagas
+    >
+      {{ 'stats.sagas.manage' | translate }}
+      <svg [lucideIcon]="icons.chevronRight" [size]="14" aria-hidden="true"></svg>
+    </a>
   </section>
 } @else if (s.failed) {
   <app-stats-load-error (retry)="section.retry()" />

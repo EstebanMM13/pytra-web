@@ -105,7 +105,7 @@ describe('Stats studios page', () => {
     fixture.detectChanges();
     TestBed.tick();
     fixture.detectChanges();
-    expect(el.textContent).toContain('stats.studios.publishers');
+    expect(el.querySelector('[data-top-studio]')!.textContent).toContain('stats.studios.topPublisherByHours');
     expect([...el.querySelectorAll('[data-developers] [data-bar-row]')].map((r) => r.textContent)).toEqual([
       expect.stringContaining('Bandai Namco'),
     ]);

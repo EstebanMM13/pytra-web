@@ -44,7 +44,6 @@ const KIND_OPTIONS: readonly SegmentedOption<StudioKind>[] = [
 /** Translation keys that change with the studio kind. */
 const KIND_TEXT = {
   developer: {
-    list: 'stats.studios.developers',
     topByHours: 'stats.studios.topByHours',
     topByRating: 'stats.studios.topByRating',
     threshold: 'stats.studios.threshold',
@@ -52,7 +51,6 @@ const KIND_TEXT = {
     noRated: 'stats.studios.noRated',
   },
   publisher: {
-    list: 'stats.studios.publishers',
     topByHours: 'stats.studios.topPublisherByHours',
     topByRating: 'stats.studios.topPublisherByRating',
     threshold: 'stats.studios.publisherThreshold',

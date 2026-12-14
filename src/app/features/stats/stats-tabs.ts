@@ -33,7 +33,7 @@ const TABS: readonly { key: StatsTab; link: string }[] = [
           [queryParams]="year() === null ? {} : { year: year() }"
           class="flex min-h-10 min-w-0 items-center justify-center rounded-lg px-1 text-center text-label leading-tight font-medium"
           [class]="tab.key === active() ? 'bg-brand-tint text-brand-lighter' : 'text-muted hover:text-text-2'"
-          [attr.aria-current]="tab.key === active() ? 'page' : null"
+          [attr.aria-current]="tab.key === active() ? 'true' : null"
           [attr.data-stats-tab]="tab.key"
           >{{ 'stats.tabs.' + tab.key | translate }}</a
         >

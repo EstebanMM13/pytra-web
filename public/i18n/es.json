@@ -1692,7 +1692,8 @@
       "sagaHint": "{{hours}} · tu saga más jugada",
       "genre": "Género",
       "platform": "Plataforma",
-      "studio": "Estudio"
+      "studio": "Estudio",
+      "seeIn": "Ver en {{tab}}"
     },
     "activity": {
       "statsLabel": "Resumen de actividad",
@@ -1747,8 +1748,6 @@
     "studios": {
       "title": "Estudios",
       "subtitle": "Quién hace los juegos que juegas.",
-      "developers": "Desarrolladoras",
-      "publishers": "Distribuidoras",
       "kindDevelopers": "Desarrolladoras",
       "kindPublishers": "Distribuidoras",
       "publisherThreshold": "Solo distribuidoras con al menos {{count}} juegos valorados.",

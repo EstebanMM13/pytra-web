@@ -152,8 +152,8 @@ describe('Stats games page', () => {
 
   it('sits in the games tab, all time by default', () => {
     const { el } = setup();
-    expect(el.querySelector('[data-stats-tabs] [aria-current="page"]')!.getAttribute('data-stats-tab')).toBe('games');
-    expect(el.querySelector('[data-stats-period] [aria-current="page"]')!.getAttribute('data-period')).toBe('all');
+    expect(el.querySelector('[data-stats-tabs] [aria-current="true"]')!.getAttribute('data-stats-tab')).toBe('games');
+    expect(el.querySelector('[data-stats-period] [aria-current="true"]')!.getAttribute('data-period')).toBe('all');
     expect(el.querySelector('[data-period-pill]')!.getAttribute('data-period-pill')).toBe('all');
     expect(el.querySelector('[data-all-time-only]')).toBeNull();
   });
