@@ -700,8 +700,6 @@
     "showAll": "Ver todos"
   },
   "years": {
-    "yearLabel": "Año",
-    "statsLabel": "Cifras del año",
     "emptyYear": "No hay partidas registradas en {{year}}.",
     "highlight": {
       "mostHours": "Tu año con más horas",
@@ -716,16 +714,13 @@
       "runs_one": "{{count}} partida este año"
     },
     "stats": {
-      "hours": "Horas",
       "runs": "Partidas",
       "completed": "Completadas",
       "abandoned": "Abandonadas",
       "tried": "Probadas",
       "avgRating": "Nota media",
-      "avg": "Media",
       "platinums": "Platinos",
-      "fullCompletions": "100%",
-      "avgRatingShort": "Media"
+      "fullCompletions": "100%"
     },
     "goty": "GOTY {{year}}",
     "noGoty": "Sin GOTY: no hay partidas completadas con nota este año.",
@@ -740,9 +735,7 @@
     "hoursWithoutMonth": "{{hours}} sin mes asignado (partidas sin fechas dentro del año).",
     "onlineHours": "Incluye {{hours}} online registradas en el diario.",
     "onlineTag": "Online",
-    "online": {
-      "runs": "Partidas"
-    },
+    "online": {},
     "runsOfYear": "Partidas del año",
     "order": {
       "oldest": "Más antiguos primero",
@@ -758,11 +751,7 @@
     },
     "showAll": "Ver las {{count}} partidas",
     "showLess": "Ver menos",
-    "topRated": "Top 5 mejor valorados",
-    "mostPlayed": "Más jugados",
-    "noCompleted": "Sin partidas completadas con nota este año.",
     "loadError": "No se pudo cargar el resumen del año.",
-    "retry": "Reintentar",
     "note": {
       "summary": "Resumen del año",
       "highlights": "Juegos que más te han marcado",
@@ -1654,16 +1643,13 @@
     "runs": "{{count}} partidas",
     "runs_one": "{{count}} partida",
     "hub": {
-      "activity": "Actividad",
       "activityHint": "Racha actual · récord: {{best}}",
       "activityEmpty": "Apunta días en el diario para ver tus rachas",
       "sagasFigure": "{{count}} sagas",
       "sagasFigure_one": "{{count}} saga",
       "platformsHint": "{{hours}} · tu plataforma principal",
       "studiosHint": "{{hours}} · tu estudio más jugado",
-      "habits": "Hábitos",
       "habitsHint": "mediana hasta terminar una partida",
-      "ratings": "Notas",
       "ratingsHint": "nota media de {{count}} valoraciones",
       "ratingsHint_one": "nota media de {{count}} valoración",
       "hero": {
@@ -1673,7 +1659,10 @@
         "runs": "Partidas",
         "platinums": "Platinos",
         "fullCompletions": "Completados al 100%",
-        "rating": "Nota media"
+        "rating": "Nota media",
+        "yearLabel": "Resumen de {{year}}",
+        "vsYear": "{{change}} frente a {{year}}",
+        "games": "Juegos"
       },
       "years": {
         "best": "Mejor año · {{hours}}",
@@ -1693,7 +1682,11 @@
       "genre": "Género",
       "platform": "Plataforma",
       "studio": "Estudio",
-      "seeIn": "Ver en {{tab}}"
+      "seeIn": "Ver en {{tab}}",
+      "activityYearHint": "días con partidas en {{year}}",
+      "best": "Lo mejor de {{year}}",
+      "yearRuns": "Ver las {{count}} partidas de {{year}}",
+      "yearRuns_one": "Ver la partida de {{year}}"
     },
     "activity": {
       "statsLabel": "Resumen de actividad",
@@ -1876,7 +1869,6 @@
       "key": "estadísticas",
       "year": "Tu"
     },
-    "allTime": "Todo el historial",
     "eras": {
       "noDecades": "Aún no hay juegos con fecha de lanzamiento.",
       "undated": "{{count}} juegos sin fecha de lanzamiento.",

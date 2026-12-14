@@ -1,0 +1,114 @@
+<!-- GOTY · surprises · disappointments -->
+<div
+  class="grid grid-cols-1 gap-2 sm:grid-cols-2 md:gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)]"
+  data-year-best
+>
+  <section
+    class="gold-border relative isolate flex min-w-0 sm:col-span-2 flex-col gap-2 rounded-[14px] p-[18px] md:gap-2.5 md:p-6 lg:col-span-1"
+  >
+    <span class="goty-aura" aria-hidden="true"></span>
+    <h2 class="text-xs font-semibold tracking-[0.08em] text-gold md:text-label">
+      🏆 {{ 'years.goty' | translate: { year: summary().year } }}
+    </h2>
+    @if (summary().goty; as g) {
+      <div class="flex flex-1 items-center gap-4 md:gap-5">
+        <a
+          [routerLink]="['/games', g.gameId]"
+          class="mt-1 shrink-0 rounded-md md:mt-1.5"
+          tabindex="-1"
+          aria-hidden="true"
+          appCoverTilt
+        >
+          <app-game-cover
+            decorative
+            size="md"
+            class="shadow-lg ring-1 shadow-black/30 ring-gold-line md:h-[120px]! md:w-[90px]!"
+            [url]="gotyCover()"
+            [name]="g.gameName"
+          />
+        </a>
+        <div class="flex min-w-0 flex-1 flex-col gap-2 md:gap-2.5">
+          <a
+            [routerLink]="['/games', g.gameId]"
+            class="mt-1 text-title leading-tight font-semibold tracking-[-0.02em] wrap-break-word hover:underline md:mt-1.5 md:text-stat"
+            [title]="g.gameName"
+          >
+            {{ g.gameName }}
+          </a>
+          <p class="text-label leading-relaxed text-text-3 md:text-sm">
+            {{ g.totalHours | hours }} ·
+            <span class="font-mono" [class]="g.avgRating | ratingTone">{{
+              g.avgRating | rating
+            }}</span>
+            ·
+            {{ 'years.runsCount' | translatePlural: g.experienceCount }}
+          </p>
+        </div>
+      </div>
+    } @else {
+      <p class="text-sm text-muted">{{ 'years.noGoty' | translate }}</p>
+    }
+  </section>
+
+  <section
+    class="tone-edge tone-edge-success flex min-w-0 flex-col gap-2 rounded-xl border border-card-border card-glass p-3.5 md:gap-2.5 md:rounded-[14px] md:p-6"
+  >
+    <h2
+      class="flex items-center gap-2 text-caption font-semibold tracking-[0.08em] text-success uppercase md:text-label"
+    >
+      <svg [lucideIcon]="icons.sparkles" [size]="15" class="hidden md:block"></svg>
+      {{ 'years.surprises' | translate }}
+    </h2>
+    <div class="flex flex-1 flex-col justify-evenly gap-2 md:gap-2.5">
+      @for (g of summary().surprises.slice(0, highlightLimit); track g.gameId) {
+        <a
+          [routerLink]="['/games', g.gameId]"
+          class="hover-lift -mx-2 flex items-center gap-2.5 rounded-lg border border-transparent px-2 py-1 hover:bg-hover"
+        >
+          <app-game-cover decorative size="xs" [url]="coverOf(g.gameId)" [name]="g.gameName" />
+          <span
+            class="min-w-0 flex-1 text-body font-semibold wrap-break-word md:text-lg"
+            [title]="g.gameName"
+            >{{ g.gameName }}</span
+          >
+          <span class="shrink-0 font-mono text-xs md:text-sm" [class]="g.avgRating | ratingTone">{{
+            g.avgRating | rating
+          }}</span>
+        </a>
+      } @empty {
+        <p class="text-xs text-muted md:text-label">{{ 'years.noSurprises' | translate }}</p>
+      }
+    </div>
+  </section>
+
+  <section
+    class="tone-edge tone-edge-danger flex min-w-0 flex-col gap-2 rounded-xl border border-card-border card-glass p-3.5 md:gap-2.5 md:rounded-[14px] md:p-6"
+  >
+    <h2
+      class="flex items-center gap-2 text-caption font-semibold tracking-[0.08em] text-danger uppercase md:text-label"
+    >
+      <svg [lucideIcon]="icons.trendingDown" [size]="15" class="hidden md:block"></svg>
+      {{ 'years.disappointments' | translate }}
+    </h2>
+    <div class="flex flex-1 flex-col justify-evenly gap-2 md:gap-2.5">
+      @for (g of summary().disappointments.slice(0, highlightLimit); track g.gameId) {
+        <a
+          [routerLink]="['/games', g.gameId]"
+          class="hover-lift -mx-2 flex items-center gap-2.5 rounded-lg border border-transparent px-2 py-1 hover:bg-hover"
+        >
+          <app-game-cover decorative size="xs" [url]="coverOf(g.gameId)" [name]="g.gameName" />
+          <span
+            class="min-w-0 flex-1 text-body font-semibold wrap-break-word md:text-lg"
+            [title]="g.gameName"
+            >{{ g.gameName }}</span
+          >
+          <span class="shrink-0 font-mono text-xs md:text-sm" [class]="g.avgRating | ratingTone">{{
+            g.avgRating | rating
+          }}</span>
+        </a>
+      } @empty {
+        <p class="text-xs text-muted md:text-label">{{ 'years.noDisappointments' | translate }}</p>
+      }
+    </div>
+  </section>
+</div>

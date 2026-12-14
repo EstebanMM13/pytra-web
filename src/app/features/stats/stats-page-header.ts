@@ -4,7 +4,7 @@ import { StatsBackLink } from './stats-back-link';
 
 /**
  * Title block of a stats page: a link back on the detail pages (`backLink`), the title with its key word in the brand gradient (as the dashboard
- * greeting's name), the subtitle, and a projected slot beside them on wide screens, below them on phones.
+ * greeting's name) with a projected slot beside it (`statsTitleEnd`), the subtitle, and a projected slot beside them on wide screens, below them on phones.
  */
 @Component({
   selector: 'app-stats-page-header',
@@ -23,6 +23,7 @@ import { StatsBackLink } from './stats-back-link';
             <span class="text-figure text-brand-light">{{ word }}</span>
           }
         </h1>
+        <ng-content select="[statsTitleEnd]" />
       </div>
       @if (subtitle(); as text) {
         <p class="mt-1 text-sm text-text-3">{{ text }}</p>

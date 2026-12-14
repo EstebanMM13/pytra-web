@@ -700,8 +700,6 @@
     "showAll": "Show all"
   },
   "years": {
-    "yearLabel": "Year",
-    "statsLabel": "Year figures",
     "emptyYear": "No runs logged in {{year}}.",
     "highlight": {
       "mostHours": "Your year with the most hours",
@@ -716,16 +714,13 @@
       "runs_one": "{{count}} run this year"
     },
     "stats": {
-      "hours": "Hours",
       "runs": "Runs",
       "completed": "Completed",
       "abandoned": "Abandoned",
       "tried": "Tried",
       "avgRating": "Average rating",
-      "avg": "Average",
       "platinums": "Platinums",
-      "fullCompletions": "100%",
-      "avgRatingShort": "Avg"
+      "fullCompletions": "100%"
     },
     "goty": "GOTY {{year}}",
     "noGoty": "No GOTY: no rated runs completed this year.",
@@ -740,9 +735,7 @@
     "hoursWithoutMonth": "{{hours}} without a month (runs without dates inside the year).",
     "onlineHours": "Includes {{hours}} of online play logged in the diary.",
     "onlineTag": "Online",
-    "online": {
-      "runs": "Runs"
-    },
+    "online": {},
     "runsOfYear": "Runs of the year",
     "order": {
       "oldest": "Oldest first",
@@ -758,11 +751,7 @@
     },
     "showAll": "Show all {{count}} runs",
     "showLess": "Show less",
-    "topRated": "Top 5 best rated",
-    "mostPlayed": "Most played",
-    "noCompleted": "No rated runs completed this year.",
     "loadError": "Couldn't load the year summary.",
-    "retry": "Retry",
     "note": {
       "summary": "Year in review",
       "highlights": "Games that left a mark",
@@ -1654,16 +1643,13 @@
     "runs": "{{count}} runs",
     "runs_one": "{{count}} run",
     "hub": {
-      "activity": "Activity",
       "activityHint": "Current streak · record: {{best}}",
       "activityEmpty": "Log days in the diary to see your streaks",
       "sagasFigure": "{{count}} sagas",
       "sagasFigure_one": "{{count}} saga",
       "platformsHint": "{{hours}} · your main platform",
       "studiosHint": "{{hours}} · your most played studio",
-      "habits": "Habits",
       "habitsHint": "median time to finish a run",
-      "ratings": "Ratings",
       "ratingsHint": "average of {{count}} ratings",
       "ratingsHint_one": "average of {{count}} rating",
       "hero": {
@@ -1673,7 +1659,10 @@
         "runs": "Runs",
         "platinums": "Platinums",
         "fullCompletions": "100% completions",
-        "rating": "Average rating"
+        "rating": "Average rating",
+        "yearLabel": "{{year}} summary",
+        "vsYear": "{{change}} vs {{year}}",
+        "games": "Games"
       },
       "years": {
         "best": "Best year · {{hours}}",
@@ -1693,7 +1682,11 @@
       "genre": "Genre",
       "platform": "Platform",
       "studio": "Studio",
-      "seeIn": "See in {{tab}}"
+      "seeIn": "See in {{tab}}",
+      "activityYearHint": "days played in {{year}}",
+      "best": "The best of {{year}}",
+      "yearRuns": "See the {{count}} runs of {{year}}",
+      "yearRuns_one": "See the run of {{year}}"
     },
     "activity": {
       "statsLabel": "Activity summary",
@@ -1876,7 +1869,6 @@
       "key": "stats",
       "year": "Your"
     },
-    "allTime": "All time",
     "eras": {
       "noDecades": "No games with a release date yet.",
       "undated": "{{count}} games without a release date.",

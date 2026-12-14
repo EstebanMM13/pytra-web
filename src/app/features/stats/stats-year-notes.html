@@ -1,0 +1,71 @@
+<!-- Yearly note -->
+<section
+  class="flex flex-col rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]"
+  data-year-notes
+>
+  <div class="grid grid-cols-1 gap-5 md:gap-6 lg:grid-cols-2">
+    <div class="flex flex-col gap-3">
+      <app-section-header
+        collapseKey="years.noteSummary"
+        collapseGroup="years.notes"
+        collapseGroupFrom="lg"
+        [label]="'years.note.summary' | translate"
+      />
+      <textarea
+        id="year-note-summary"
+        rows="7"
+        [value]="noteSummary()"
+        (input)="noteSummary.set($any($event.target).value)"
+        [placeholder]="'years.note.summaryPlaceholder' | translate"
+        [attr.aria-label]="'years.note.summary' | translate"
+        class="min-h-[160px] w-full resize-y rounded-[10px] border border-border bg-bg px-3.5 py-3 text-lead leading-relaxed text-text-2 md:text-body"
+      ></textarea>
+      <p
+        class="text-right font-mono text-caption"
+        [class]="noteSummary().length > noteMax ? 'text-danger' : 'text-faint'"
+      >
+        {{ formatCount(noteSummary().length) }} / {{ formatCount(noteMax) }}
+      </p>
+    </div>
+    <div class="flex flex-col gap-3">
+      <app-section-header
+        collapseKey="years.noteHighlights"
+        collapseGroup="years.notes"
+        collapseGroupFrom="lg"
+        [label]="'years.note.highlights' | translate"
+      />
+      <textarea
+        id="year-note-highlights"
+        rows="7"
+        [value]="noteHighlights()"
+        (input)="noteHighlights.set($any($event.target).value)"
+        [placeholder]="'years.note.highlightsPlaceholder' | translate"
+        [attr.aria-label]="'years.note.highlights' | translate"
+        class="min-h-[160px] w-full resize-y rounded-[10px] border border-border bg-bg px-3.5 py-3 text-lead leading-relaxed text-text-2 md:text-body"
+      ></textarea>
+      <p
+        class="text-right font-mono text-caption"
+        [class]="noteHighlights().length > noteMax ? 'text-danger' : 'text-faint'"
+      >
+        {{ formatCount(noteHighlights().length) }} / {{ formatCount(noteMax) }}
+      </p>
+    </div>
+  </div>
+  <div class="mt-3 flex flex-wrap items-center justify-end gap-3">
+    @if (noteTooLong()) {
+      <p class="mr-auto text-xs text-danger">
+        {{ 'years.note.tooLong' | translate: { max: formatCount(noteMax) } }}
+      </p>
+    } @else if (noteSavedAgo(); as ago) {
+      <p class="mr-auto text-xs text-faint">{{ 'years.note.savedAgo' | translate: { ago } }}</p>
+    }
+    <button
+      type="button"
+      (click)="saveNote()"
+      [disabled]="!noteDirty() || savingNote() || noteTooLong()"
+      class="press rounded-lg bg-brand px-[18px] py-2.5 text-sm font-semibold text-white hover:bg-brand-dark disabled:opacity-50"
+    >
+      {{ (savingNote() ? 'years.note.saving' : 'years.note.save') | translate }}
+    </button>
+  </div>
+</section>

@@ -1,90 +1,182 @@
+@let year = period.year();
 <app-stats-layout
   tab="summary"
   [period]="period"
-  [title]="'stats.heading.lead' | translate"
-  [highlight]="'stats.heading.key' | translate"
-  [subtitle]="'stats.subtitle' | translate"
+  [title]="(year === null ? 'stats.heading.lead' : 'stats.heading.year') | translate"
+  [highlight]="year ?? ('stats.heading.key' | translate)"
+  [subtitle]="(year === null ? 'stats.subtitle' : 'stats.subtitleYear') | translate"
 >
-  @if (period.year(); as year) {
-    <app-stats-year-review [year]="year" />
-  } @else {
-    <!-- Hero: all-time hours over the dashboard's glow and mark, the cards' number ones' covers beside. -->
-    @let h = hero();
-    @if (h === undefined) {
-      <app-skeleton class="h-[142px] md:h-[176px]" [class]="heroRadius" />
-    } @else {
-      <app-stats-hero role="region" [attr.aria-label]="'stats.hub.hero.label' | translate" data-hub-hero>
-        <div class="flex items-center gap-4 p-[18px] md:gap-6 md:p-7">
-          <div class="min-w-0 flex-1">
-            <app-stats-eyebrow class="mb-2">{{ 'stats.allTime' | translate }}</app-stats-eyebrow>
-            <p class="font-display text-hero leading-none font-bold tracking-[-0.04em] whitespace-nowrap md:text-5xl" data-hub-total>
-              <span class="text-figure text-brand-light">{{ h.hours !== null ? (h.hours | hours) : '—' }}</span>
-            </p>
-            @if (h.since !== null) {
-              <p class="mt-1.5 text-sm text-text-3">{{ 'stats.hub.hero.since' | translate: { year: h.since } }}</p>
-            }
-            <!-- Where the hours went: runs and online play -->
-            @if (h.split; as sp) {
-              <div class="mt-3 flex max-w-sm flex-col gap-1.5" data-hub-split>
-                <div class="flex h-1.5 gap-0.5 overflow-hidden rounded-full" aria-hidden="true">
-                  <span class="h-full rounded-full bg-brand-light" [style.width.%]="(1 - sp.share) * 100"></span>
-                  <span class="h-full rounded-full bg-[oklch(0.78_0.12_205)]" [style.width.%]="sp.share * 100"></span>
-                </div>
-                <p class="flex flex-wrap gap-x-4 gap-y-1 text-caption text-text-3">
-                  <span class="flex items-center gap-1.5">
-                    <span class="size-2 rounded-full bg-brand-light" aria-hidden="true"></span>
-                    {{ 'stats.hub.hero.runHours' | translate }} <span class="font-mono text-text-2">{{ sp.runs | hours }}</span>
-                  </span>
-                  <span class="flex items-center gap-1.5">
-                    <span class="size-2 rounded-full bg-[oklch(0.78_0.12_205)]" aria-hidden="true"></span>
-                    {{ 'years.onlineTag' | translate }} <span class="font-mono text-text-2">{{ sp.online | hours }}</span>
-                  </span>
-                </p>
-              </div>
-            }
-            @if (h.pills.length) {
-              <p class="mt-3 flex flex-wrap gap-1.5">
-                @for (pill of h.pills; track pill) {
-                  <app-stats-pill>{{ pill }}</app-stats-pill>
-                }
-              </p>
-            }
-          </div>
-          <app-stats-cover-stack size="md" compactSize="sm" [covers]="h.covers" [pending]="coversPending()" />
-        </div>
-        <!-- All-time figures along the bottom of the hero -->
-        @if (h.figures.length) {
-          <dl class="grid grid-cols-2 divide-divider border-t border-divider sm:grid-cols-4 sm:divide-x" data-hub-hero-figures>
-            @for (f of h.figures; track f.key) {
-              <div
-                class="flex flex-col gap-0.5 px-[18px] py-3 md:px-7 md:py-4"
-                data-hub-hero-figure
-              >
-                <dt class="order-2 text-caption text-text-3 md:text-xs">{{ f.label | translate }}</dt>
-                <dd
-                  class="order-1 font-display text-title font-bold tracking-[-0.02em] md:text-stat"
-                  [class]="f.rating !== undefined ? 'font-mono ' + (f.rating | ratingTone) : ''"
-                >
-                  {{ f.value }}
-                </dd>
-              </div>
-            }
-          </dl>
-        }
-      </app-stats-hero>
-    }
+  <!-- The years with data around the picked one, beside the title -->
+  @if (yearSteps(); as steps) {
+    <span statsTitleEnd class="flex items-center gap-1" data-year-steps>
+      <a
+        routerLink="/stats"
+        [queryParams]="{ year: steps.previous }"
+        class="flex size-10 items-center justify-center rounded-lg border border-border text-text-2 hover:border-border-strong"
+        [class.pointer-events-none]="steps.previous === null"
+        [class.opacity-40]="steps.previous === null"
+        [attr.aria-disabled]="steps.previous === null ? 'true' : null"
+        [attr.tabindex]="steps.previous === null ? -1 : null"
+        [attr.aria-label]="'stats.period.previous' | translate: { year: steps.previous ?? '' }"
+        data-year-step="previous"
+        ><svg [lucideIcon]="icons.chevronLeft" [size]="18" aria-hidden="true"></svg
+      ></a>
+      <a
+        routerLink="/stats"
+        [queryParams]="{ year: steps.next }"
+        class="flex size-10 items-center justify-center rounded-lg border border-border text-text-2 hover:border-border-strong"
+        [class.pointer-events-none]="steps.next === null"
+        [class.opacity-40]="steps.next === null"
+        [attr.aria-disabled]="steps.next === null ? 'true' : null"
+        [attr.tabindex]="steps.next === null ? -1 : null"
+        [attr.aria-label]="'stats.period.next' | translate: { year: steps.next ?? '' }"
+        data-year-step="next"
+        ><svg [lucideIcon]="icons.chevronRight" [size]="18" aria-hidden="true"></svg
+      ></a>
+    </span>
+  }
 
-    <!-- Hours by year: a taller chart (the full-width one read flat) beside the years at a glance. -->
-    <section class="rounded-[14px] border border-card-border card-glass p-4 md:p-[22px]" data-hub-years>
+  <!-- 1. Hero: the period's hours over the glow and mark (a year: its game of the year's cover), the
+         cards' number ones' covers beside, its figures along the bottom. -->
+  @let h = hero();
+  @if (h === undefined) {
+    <app-skeleton class="h-[142px] md:h-[176px]" [class]="heroRadius" />
+  } @else {
+    <app-stats-hero
+      role="region"
+      [backdrop]="h.backdrop"
+      [attr.aria-label]="
+        (year === null ? 'stats.hub.hero.label' : 'stats.hub.hero.yearLabel') | translate: { year }
+      "
+      data-hub-hero
+    >
+      <div class="flex items-center gap-4 p-[18px] md:gap-6 md:p-7">
+        <div class="min-w-0 flex-1">
+          <p
+            class="font-display text-hero leading-none font-bold tracking-[-0.04em] whitespace-nowrap md:text-5xl"
+            data-hub-total
+          >
+            <span class="text-figure text-brand-light">{{
+              h.hours !== null ? (h.hours | hours) : '—'
+            }}</span>
+          </p>
+          @if (h.since !== null) {
+            <p class="mt-1.5 text-sm text-text-3">
+              {{ 'stats.hub.hero.since' | translate: { year: h.since } }}
+            </p>
+          }
+          @if (h.change || h.highlight) {
+            <p class="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-sm text-text-3">
+              @if (h.change; as c) {
+                <span
+                  class="font-mono"
+                  [class]="c.up ? 'text-success' : 'text-danger'"
+                  data-hub-change
+                  >{{ 'stats.hub.hero.vsYear' | translate: { change: c.text, year: c.year } }}</span
+                >
+              }
+              @if (h.highlight; as hl) {
+                <span data-hub-highlight>{{
+                  'years.highlight.' + hl.key | translatePlural: hl.params?.['count'] : hl.params
+                }}</span>
+              }
+            </p>
+          }
+          <!-- Where the hours went: runs and online play -->
+          @if (h.split; as sp) {
+            <div class="mt-3 flex max-w-sm flex-col gap-1.5" data-hub-split>
+              <div class="flex h-1.5 gap-0.5 overflow-hidden rounded-full" aria-hidden="true">
+                <span
+                  class="h-full rounded-full bg-brand-light"
+                  [style.width.%]="(1 - sp.share) * 100"
+                ></span>
+                <span
+                  class="h-full rounded-full bg-[oklch(0.78_0.12_205)]"
+                  [style.width.%]="sp.share * 100"
+                ></span>
+              </div>
+              <p class="flex flex-wrap gap-x-4 gap-y-1 text-caption text-text-3">
+                <span class="flex items-center gap-1.5">
+                  <span class="size-2 rounded-full bg-brand-light" aria-hidden="true"></span>
+                  {{ 'stats.hub.hero.runHours' | translate }}
+                  <span class="font-mono text-text-2">{{ sp.runs | hours }}</span>
+                </span>
+                <span class="flex items-center gap-1.5">
+                  <span
+                    class="size-2 rounded-full bg-[oklch(0.78_0.12_205)]"
+                    aria-hidden="true"
+                  ></span>
+                  {{ 'years.onlineTag' | translate }}
+                  <span class="font-mono text-text-2">{{ sp.online | hours }}</span>
+                </span>
+              </p>
+            </div>
+          }
+          @if (h.pills.length) {
+            <p class="mt-3 flex flex-wrap gap-1.5">
+              @for (pill of h.pills; track pill) {
+                <app-stats-pill>{{ pill }}</app-stats-pill>
+              }
+            </p>
+          }
+        </div>
+        <app-stats-cover-stack
+          size="md"
+          compactSize="sm"
+          [covers]="h.covers"
+          [pending]="coversPending()"
+        />
+      </div>
+      <!-- The period's figures along the bottom of the hero: one row of four, or two (a year) -->
+      @if (h.figures.length) {
+        <dl
+          class="grid grid-cols-2 divide-divider border-t border-divider sm:grid-cols-4 sm:divide-x"
+          data-hub-hero-figures
+        >
+          @for (f of h.figures; track f.key) {
+            <div class="flex flex-col gap-0.5 px-[18px] py-3 md:px-7 md:py-4" data-hub-hero-figure>
+              <dt class="order-2 text-caption text-text-3 md:text-xs">{{ f.label | translate }}</dt>
+              <dd
+                class="order-1 font-display text-title font-bold tracking-[-0.02em] md:text-stat"
+                [class]="f.rating !== undefined ? 'font-mono ' + (f.rating | ratingTone) : ''"
+              >
+                {{ f.value }}
+              </dd>
+            </div>
+          }
+        </dl>
+      }
+    </app-stats-hero>
+  }
+
+  <!-- 2. Hours by year (all time; a taller chart (the full-width one read flat) beside the years at a glance. -->
+  @if (year !== null) {
+    <app-stats-month-hours [year]="year" />
+  } @else {
+    <section
+      class="rounded-[14px] border border-card-border card-glass p-4 md:p-[22px]"
+      data-hub-years
+    >
       <app-section-header class="mb-3 md:mb-[18px]" [label]="'dashboard.hoursByYear' | translate" />
       @if (yearBars(); as bars) {
         @if (bars.length) {
           <div class="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_15rem] lg:gap-8">
             <div class="md:hidden">
-              <app-recent-bar-chart [bars]="bars" [height]="220" expressive [title]="'dashboard.hoursByYear' | translate" />
+              <app-recent-bar-chart
+                [bars]="bars"
+                [height]="220"
+                expressive
+                [title]="'dashboard.hoursByYear' | translate"
+              />
             </div>
             <div class="hidden md:block">
-              <app-recent-bar-chart [bars]="bars" [height]="300" large expressive [title]="'dashboard.hoursByYear' | translate" />
+              <app-recent-bar-chart
+                [bars]="bars"
+                [height]="300"
+                large
+                expressive
+                [title]="'dashboard.hoursByYear' | translate"
+              />
             </div>
             @if (yearsOverview(); as o) {
               <!-- One panel split by hairlines (side column on desktop), like the stat strips. -->
@@ -92,21 +184,46 @@
                 class="grid grid-cols-3 divide-x divide-divider overflow-hidden rounded-xl border border-card-border bg-hover/30 lg:grid-cols-1 lg:content-center lg:divide-x-0 lg:divide-y lg:self-center"
                 data-hub-years-overview
               >
-                <div class="flex flex-col items-center gap-1 px-2 py-3 text-center lg:items-start lg:px-5 lg:py-4 lg:text-left">
+                <div
+                  class="flex flex-col items-center gap-1 px-2 py-3 text-center lg:items-start lg:px-5 lg:py-4 lg:text-left"
+                >
                   <dt class="order-2 text-caption leading-tight text-text-3 md:text-xs">
                     {{ 'stats.hub.years.best' | translate: { hours: (o.best.hours | hours) } }}
                   </dt>
-                  <dd class="order-1 font-display text-title leading-none font-bold tracking-[-0.02em] text-brand-light md:text-stat">
-                    <a routerLink="/stats" [queryParams]="{ year: o.best.year }" class="hover:underline">{{ o.best.year }}</a>
+                  <dd
+                    class="order-1 font-display text-title leading-none font-bold tracking-[-0.02em] text-brand-light md:text-stat"
+                  >
+                    <a
+                      routerLink="/stats"
+                      [queryParams]="{ year: o.best.year }"
+                      class="hover:underline"
+                      >{{ o.best.year }}</a
+                    >
                   </dd>
                 </div>
-                <div class="flex flex-col items-center gap-1 px-2 py-3 text-center lg:items-start lg:px-5 lg:py-4 lg:text-left">
-                  <dt class="order-2 text-caption leading-tight text-text-3 md:text-xs">{{ 'stats.hub.years.average' | translate }}</dt>
-                  <dd class="order-1 font-display text-title leading-none font-bold tracking-[-0.02em] md:text-stat">{{ o.average | hours }}</dd>
+                <div
+                  class="flex flex-col items-center gap-1 px-2 py-3 text-center lg:items-start lg:px-5 lg:py-4 lg:text-left"
+                >
+                  <dt class="order-2 text-caption leading-tight text-text-3 md:text-xs">
+                    {{ 'stats.hub.years.average' | translate }}
+                  </dt>
+                  <dd
+                    class="order-1 font-display text-title leading-none font-bold tracking-[-0.02em] md:text-stat"
+                  >
+                    {{ o.average | hours }}
+                  </dd>
                 </div>
-                <div class="flex flex-col items-center gap-1 px-2 py-3 text-center lg:items-start lg:px-5 lg:py-4 lg:text-left">
-                  <dt class="order-2 text-caption leading-tight text-text-3 md:text-xs">{{ 'stats.hub.years.count' | translatePlural: o.count }}</dt>
-                  <dd class="order-1 font-display text-title leading-none font-bold tracking-[-0.02em] md:text-stat">{{ o.count }}</dd>
+                <div
+                  class="flex flex-col items-center gap-1 px-2 py-3 text-center lg:items-start lg:px-5 lg:py-4 lg:text-left"
+                >
+                  <dt class="order-2 text-caption leading-tight text-text-3 md:text-xs">
+                    {{ 'stats.hub.years.count' | translatePlural: o.count }}
+                  </dt>
+                  <dd
+                    class="order-1 font-display text-title leading-none font-bold tracking-[-0.02em] md:text-stat"
+                  >
+                    {{ o.count }}
+                  </dd>
                 </div>
               </dl>
             }
@@ -118,182 +235,328 @@
         <app-skeleton class="h-[220px] rounded-lg md:h-[300px]" />
       }
     </section>
+  }
 
-    <section data-hub-style>
-      <app-section-header class="mb-3" [label]="'stats.hub.style' | translate" />
-      <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 md:gap-6">
-        @let a = activity();
-        <app-stats-hub-card
-          class="col-span-2 sm:col-span-1"
-          link="/stats/habits"
-          seeIn="habits"
-          fragment="activity"
-          [icon]="icons.flame"
-          [title]="'stats.hub.activity' | translate"
-          [loading]="a === undefined"
-          [figure]="a ? ('stats.days' | translatePlural: a.currentStreak.length) : null"
-          [hint]="
-            a
-              ? a.longestStreak.length > 0
-                ? ('stats.hub.activityHint' | translate: { best: ('stats.days' | translatePlural: a.longestStreak.length) })
+  <!-- 3. The best of the year (a year), or a call to play in a year without anything -->
+  @if (yearSummary(); as ys) {
+    @if (emptyYear()) {
+      <div
+        class="flex flex-col items-center gap-3 rounded-[14px] border border-card-border card-glass px-6 py-12 text-center"
+        data-empty-year
+      >
+        <svg
+          [lucideIcon]="icons.calendarDays"
+          [size]="28"
+          class="text-brand-light"
+          aria-hidden="true"
+        ></svg>
+        <p class="text-body font-medium text-text-2">
+          {{ 'years.emptyYear' | translate: { year: ys.year } }}
+        </p>
+        <button type="button" (click)="newRun()" class="btn btn-primary btn-md mt-1 flex">
+          <svg [lucideIcon]="icons.plus" [size]="15"></svg>
+          {{ 'dashboard.startRun' | translate }}
+        </button>
+      </div>
+    } @else {
+      <section data-hub-best>
+        <app-section-header
+          class="mb-3"
+          [label]="'stats.hub.best' | translate: { year: ys.year }"
+        />
+        <app-stats-year-best [summary]="ys" />
+      </section>
+    }
+  } @else if (yearSummary() === null && year !== null) {
+    <div
+      class="flex flex-col items-center gap-3 rounded-[14px] border border-card-border card-glass px-6 py-12 text-center"
+      data-year-failed
+    >
+      <p class="text-sm text-muted">{{ 'years.loadError' | translate }}</p>
+    </div>
+  }
+
+  <!-- 4. How you play, in the period -->
+  <section data-hub-style>
+    <app-section-header class="mb-3" [label]="'stats.hub.style' | translate" />
+    <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 md:gap-6">
+      @let a = activity();
+      <app-stats-hub-card
+        class="col-span-2 sm:col-span-1"
+        link="/stats/habits"
+        [queryParams]="period.params()"
+        seeIn="habits"
+        fragment="activity"
+        [icon]="icons.flame"
+        [title]="'stats.habits.sections.activity' | translate"
+        [loading]="a === undefined"
+        [figure]="
+          a
+            ? ('stats.days'
+              | translatePlural: (year === null ? a.currentStreak.length : a.activeDays))
+            : null
+        "
+        [hint]="
+          a
+            ? year !== null
+              ? ('stats.hub.activityYearHint' | translate: { year })
+              : a.longestStreak.length > 0
+                ? ('stats.hub.activityHint'
+                  | translate: { best: ('stats.days' | translatePlural: a.longestStreak.length) })
                 : ('stats.hub.activityEmpty' | translate)
-              : null
-          "
-        >
-          <!-- Fixed cells, newest on the right: a wider card shows more days, the oldest are clipped. -->
-          <span class="flex h-full items-end justify-end gap-[3px] overflow-hidden">
-            @for (day of activityStrip(); track day.date) {
-              <span class="h-4 w-2.5 shrink-0 rounded-[3px] md:h-5 md:w-3" [class]="levelClass[day.level]" data-hub-day></span>
-            }
-          </span>
-        </app-stats-hub-card>
-
-        @let median = medianDays();
-        <app-stats-hub-card
-          link="/stats/habits"
-          seeIn="habits"
-          fragment="play"
-          [icon]="icons.habits"
-          [title]="'stats.hub.habits' | translate"
-          [loading]="completion() === undefined"
-          [figure]="median !== null ? ('stats.days' | translatePlural: median) : null"
-          [hint]="median !== null ? ('stats.hub.habitsHint' | translate) : ('common.noData' | translate)"
-        >
-          <ng-container *ngTemplateOutlet="shareBar; context: { $implicit: habitSlices() }" />
-        </app-stats-hub-card>
-
-        @let r = ratingsTeaser();
-        <app-stats-hub-card
-          link="/stats/habits"
-          seeIn="habits"
-          fragment="ratings"
-          [accent]="gold"
-          [icon]="icons.star"
-          [title]="'stats.hub.ratings' | translate"
-          [loading]="r === undefined"
-          [figure]="r ? (r.mean | rating) : null"
-          [figureClass]="r ? 'font-mono ' + (r.mean | ratingTone) : ''"
-          [hint]="r ? ('stats.hub.ratingsHint' | translatePlural: r.count) : ('common.noData' | translate)"
-        >
-          <span class="flex h-full items-end gap-0.5">
-            @for (height of ratingBars(); track $index) {
-              <span class="bar-grow min-w-0 flex-1 rounded-t-[2px] bg-gold" [style.height.%]="height" data-hub-rating-bar></span>
-            }
-          </span>
-        </app-stats-hub-card>
-      </div>
-    </section>
-
-    <!-- The first of each ranking, opening it: six cards, two columns (three full rows) up to lg. -->
-    <section data-hub-leaders>
-      <app-section-header class="mb-3" [label]="'stats.hub.leaders' | translate" />
-      <div class="grid grid-cols-2 gap-2 md:gap-6 lg:grid-cols-3">
-        @let played = topPlayed();
-        <app-stats-hub-card
-          link="/stats/games"
-          seeIn="games"
-          [icon]="icons.gamepad2"
-          [title]="'stats.hub.mostPlayed' | translate"
-          [loading]="played === undefined"
-          [figure]="played ? played.gameName : null"
-          [hint]="played ? ('stats.hub.mostPlayedHint' | translate: { hours: (played.totalHours | hours) }) : ('common.noData' | translate)"
-        >
-          <app-stats-cover-stack size="sm" compactSize="xs" compactBelow="md" [covers]="topPlayedCover()" />
-        </app-stats-hub-card>
-
-        @let rated = bestRated();
-        <app-stats-hub-card
-          link="/stats/games"
-          seeIn="games"
-          [queryParams]="{ by: 'topRated' }"
-          [accent]="gold"
-          [icon]="icons.star"
-          [title]="'stats.hub.bestRated' | translate"
-          [loading]="rated === undefined"
-          [figure]="rated ? rated.gameName : null"
-          [hint]="rated ? ('stats.hub.bestRatedHint' | translate: { rating: (rated.rating | rating) }) : ('common.noData' | translate)"
-        >
-          <app-stats-cover-stack size="sm" compactSize="xs" compactBelow="md" [covers]="bestRatedCover()" />
-        </app-stats-hub-card>
-
-        @let s = sagas();
-        <app-stats-hub-card
-          link="/stats/collection/sagas"
-          seeIn="collection"
-          [icon]="icons.sagas"
-          [title]="'stats.hub.saga' | translate"
-          [loading]="s === undefined"
-          [figure]="s && s.top ? s.top.sagaName : null"
-          [hint]="s && s.top ? ('stats.hub.sagaHint' | translate: { hours: (s.top.totalHours | hours) }) : ('common.noData' | translate)"
-        >
-          @if (sagaCovers().length) {
-            <span class="flex h-full items-end gap-2.5">
-              <app-stats-cover-stack size="sm" compactSize="xs" compactBelow="md" [covers]="sagaCovers()" />
-              @if (sagaPlayed(); as progress) {
-                <!-- The most played saga's progress (games played of its games), as the sagas page counts it. -->
-                <span class="min-w-0 truncate pb-0.5 font-mono text-xs text-muted" data-hub-saga-played>{{ progress.played }}/{{ progress.total }}</span>
-              }
-            </span>
-          } @else {
-            <ng-container *ngTemplateOutlet="shareBar; context: { $implicit: sagaSlices() }" />
+            : null
+        "
+      >
+        <!-- Fixed cells, newest on the right: a wider card shows more days, the oldest are clipped. -->
+        <span class="flex h-full items-end justify-end gap-[3px] overflow-hidden">
+          @for (day of activityStrip(); track day.date) {
+            <span
+              class="h-4 w-2.5 shrink-0 rounded-[3px] md:h-5 md:w-3"
+              [class]="levelClass[day.level]"
+              data-hub-day
+            ></span>
           }
-        </app-stats-hub-card>
+        </span>
+      </app-stats-hub-card>
 
-        @let g = topGenre();
-        <app-stats-hub-card
-          link="/stats/collection/genres"
-          seeIn="collection"
-          [icon]="icons.genres"
-          [title]="'stats.hub.genre' | translate"
-          [loading]="g === undefined"
-          [figure]="g ? g.name : null"
-          [hint]="g && g.percent ? ('stats.hub.genresHint' | translate: { percent: g.percent }) : ('common.noData' | translate)"
-        >
-          <span class="flex h-full items-end gap-3">
-            @if (g && g.covers.length) {
-              <app-stats-cover-stack size="sm" compactSize="xs" compactBelow="md" [covers]="g.covers" />
-            }
-            <span class="min-w-0 flex-1">
-              <ng-container *ngTemplateOutlet="shareBar; context: { $implicit: genreSlices() }" />
-            </span>
-          </span>
-        </app-stats-hub-card>
+      @let median = medianDays();
+      <app-stats-hub-card
+        link="/stats/habits"
+        [queryParams]="period.params()"
+        seeIn="habits"
+        fragment="play"
+        [icon]="icons.habits"
+        [title]="'stats.habits.sections.play' | translate"
+        [loading]="completion() === undefined"
+        [figure]="median !== null ? ('stats.days' | translatePlural: median) : null"
+        [hint]="
+          median !== null ? ('stats.hub.habitsHint' | translate) : ('common.noData' | translate)
+        "
+      >
+        <ng-container *ngTemplateOutlet="shareBar; context: { $implicit: habitSlices() }" />
+      </app-stats-hub-card>
 
-        @let p = topPlatform();
-        <app-stats-hub-card
-          link="/stats/collection/platforms"
-          seeIn="collection"
-          [icon]="icons.monitor"
-          [title]="'stats.hub.platform' | translate"
-          [loading]="p === undefined"
-          [figure]="p ? platformName(p.name) : null"
-          [hint]="p ? ('stats.hub.platformsHint' | translate: { hours: (p.hours | hours) }) : ('common.noData' | translate)"
-        >
-          <ng-container *ngTemplateOutlet="shareBar; context: { $implicit: platformSlices() }" />
-        </app-stats-hub-card>
-
-        @let d = topDeveloper();
-        <app-stats-hub-card
-          link="/stats/collection/studios"
-          seeIn="collection"
-          [icon]="icons.building"
-          [title]="'stats.hub.studio' | translate"
-          [loading]="d === undefined"
-          [figure]="d ? d.developer : null"
-          [hint]="d ? ('stats.hub.studiosHint' | translate: { hours: (d.hours | hours) }) : ('common.noData' | translate)"
-        >
-          @if (studioCovers().length) {
-            <app-stats-cover-stack size="sm" compactSize="xs" compactBelow="md" [covers]="studioCovers()" />
-          } @else {
-            <span class="flex h-full flex-col justify-end gap-[3px]">
-              @for (bar of studioBars(); track bar.key) {
-                <span class="bar-fill block h-1 rounded-full" [style.width.%]="bar.width" [style.background-color]="bar.color" data-hub-studio-bar></span>
-              }
-            </span>
+      @let r = ratingsTeaser();
+      <app-stats-hub-card
+        link="/stats/habits"
+        [queryParams]="period.params()"
+        seeIn="habits"
+        fragment="ratings"
+        [accent]="gold"
+        [icon]="icons.star"
+        [title]="'stats.habits.sections.ratings' | translate"
+        [loading]="r === undefined"
+        [figure]="r ? (r.mean | rating) : null"
+        [figureClass]="r ? 'font-mono ' + (r.mean | ratingTone) : ''"
+        [hint]="
+          r ? ('stats.hub.ratingsHint' | translatePlural: r.count) : ('common.noData' | translate)
+        "
+      >
+        <span class="flex h-full items-end gap-0.5">
+          @for (height of ratingBars(); track $index) {
+            <span
+              class="bar-grow min-w-0 flex-1 rounded-t-[2px] bg-gold"
+              [style.height.%]="height"
+              data-hub-rating-bar
+            ></span>
           }
-        </app-stats-hub-card>
-      </div>
-    </section>
+        </span>
+      </app-stats-hub-card>
+    </div>
+  </section>
+
+  <!-- 5. The first of each ranking in the period, opening it: six cards, two columns (three full rows) up to lg. -->
+  <section data-hub-leaders>
+    <app-section-header class="mb-3" [label]="'stats.hub.leaders' | translate" />
+    <div class="grid grid-cols-2 gap-2 md:gap-6 lg:grid-cols-3">
+      @let played = topPlayed();
+      <app-stats-hub-card
+        link="/stats/games"
+        [queryParams]="period.params()"
+        seeIn="games"
+        [icon]="icons.gamepad2"
+        [title]="'stats.hub.mostPlayed' | translate"
+        [loading]="played === undefined"
+        [figure]="played ? played.gameName : null"
+        [hint]="
+          played
+            ? ('stats.hub.mostPlayedHint' | translate: { hours: (played.totalHours | hours) })
+            : ('common.noData' | translate)
+        "
+      >
+        <app-stats-cover-stack
+          size="sm"
+          compactSize="xs"
+          compactBelow="md"
+          [covers]="topPlayedCover()"
+        />
+      </app-stats-hub-card>
+
+      @let rated = bestRated();
+      <app-stats-hub-card
+        link="/stats/games"
+        seeIn="games"
+        [queryParams]="period.params({ by: 'topRated' })"
+        [accent]="gold"
+        [icon]="icons.star"
+        [title]="'stats.hub.bestRated' | translate"
+        [loading]="rated === undefined"
+        [figure]="rated ? rated.gameName : null"
+        [hint]="
+          rated
+            ? ('stats.hub.bestRatedHint' | translate: { rating: (rated.rating | rating) })
+            : ('common.noData' | translate)
+        "
+      >
+        <app-stats-cover-stack
+          size="sm"
+          compactSize="xs"
+          compactBelow="md"
+          [covers]="bestRatedCover()"
+        />
+      </app-stats-hub-card>
+
+      @let s = sagas();
+      <app-stats-hub-card
+        link="/stats/collection/sagas"
+        [queryParams]="period.params()"
+        seeIn="collection"
+        [icon]="icons.sagas"
+        [title]="'stats.hub.saga' | translate"
+        [loading]="s === undefined"
+        [figure]="s && s.top ? s.top.sagaName : null"
+        [hint]="
+          s && s.top
+            ? ('stats.hub.sagaHint' | translate: { hours: (s.top.totalHours | hours) })
+            : ('common.noData' | translate)
+        "
+      >
+        @if (sagaCovers().length) {
+          <span class="flex h-full items-end gap-2.5">
+            <app-stats-cover-stack
+              size="sm"
+              compactSize="xs"
+              compactBelow="md"
+              [covers]="sagaCovers()"
+            />
+            @if (sagaPlayed(); as progress) {
+              <!-- The most played saga's progress (games played of its games), as the sagas page counts it. -->
+              <span
+                class="min-w-0 truncate pb-0.5 font-mono text-xs text-muted"
+                data-hub-saga-played
+                >{{ progress.played }}/{{ progress.total }}</span
+              >
+            }
+          </span>
+        } @else {
+          <ng-container *ngTemplateOutlet="shareBar; context: { $implicit: sagaSlices() }" />
+        }
+      </app-stats-hub-card>
+
+      @let g = topGenre();
+      <app-stats-hub-card
+        link="/stats/collection/genres"
+        [queryParams]="period.params()"
+        seeIn="collection"
+        [icon]="icons.genres"
+        [title]="'stats.hub.genre' | translate"
+        [loading]="g === undefined"
+        [figure]="g ? g.name : null"
+        [hint]="
+          g && g.percent
+            ? ('stats.hub.genresHint' | translate: { percent: g.percent })
+            : ('common.noData' | translate)
+        "
+      >
+        <span class="flex h-full items-end gap-3">
+          @if (g && g.covers.length) {
+            <app-stats-cover-stack
+              size="sm"
+              compactSize="xs"
+              compactBelow="md"
+              [covers]="g.covers"
+            />
+          }
+          <span class="min-w-0 flex-1">
+            <ng-container *ngTemplateOutlet="shareBar; context: { $implicit: genreSlices() }" />
+          </span>
+        </span>
+      </app-stats-hub-card>
+
+      @let p = topPlatform();
+      <app-stats-hub-card
+        link="/stats/collection/platforms"
+        [queryParams]="period.params()"
+        seeIn="collection"
+        [icon]="icons.monitor"
+        [title]="'stats.hub.platform' | translate"
+        [loading]="p === undefined"
+        [figure]="p ? platformName(p.name) : null"
+        [hint]="
+          p
+            ? ('stats.hub.platformsHint' | translate: { hours: (p.hours | hours) })
+            : ('common.noData' | translate)
+        "
+      >
+        <ng-container *ngTemplateOutlet="shareBar; context: { $implicit: platformSlices() }" />
+      </app-stats-hub-card>
+
+      @let d = topDeveloper();
+      <app-stats-hub-card
+        link="/stats/collection/studios"
+        [queryParams]="period.params()"
+        seeIn="collection"
+        [icon]="icons.building"
+        [title]="'stats.hub.studio' | translate"
+        [loading]="d === undefined"
+        [figure]="d ? d.developer : null"
+        [hint]="
+          d
+            ? ('stats.hub.studiosHint' | translate: { hours: (d.hours | hours) })
+            : ('common.noData' | translate)
+        "
+      >
+        @if (studioCovers().length) {
+          <app-stats-cover-stack
+            size="sm"
+            compactSize="xs"
+            compactBelow="md"
+            [covers]="studioCovers()"
+          />
+        } @else {
+          <span class="flex h-full flex-col justify-end gap-[3px]">
+            @for (bar of studioBars(); track bar.key) {
+              <span
+                class="bar-fill block h-1 rounded-full"
+                [style.width.%]="bar.width"
+                [style.background-color]="bar.color"
+                data-hub-studio-bar
+              ></span>
+            }
+          </span>
+        }
+      </app-stats-hub-card>
+    </div>
+  </section>
+
+  @if (yearSummary(); as ys) {
+    <!-- 6. The year's notes -->
+    <app-stats-year-notes [year]="ys.year" [note]="ys.note" />
+
+    <!-- 7. Every run of the year, on the games tab -->
+    @if (ys.experienceCount > 0) {
+      <a
+        routerLink="/stats/games"
+        [queryParams]="{ year: ys.year, by: 'runs' }"
+        class="self-start text-sm font-medium text-brand-lighter hover:underline"
+        data-hub-year-runs
+        >{{
+          'stats.hub.yearRuns'
+            | translatePlural: ys.experienceCount : { count: ys.experienceCount, year: ys.year }
+        }}
+        ›</a
+      >
+    }
   }
 </app-stats-layout>
 
@@ -302,7 +565,12 @@
   <span class="flex h-full items-end">
     <span class="flex h-2 w-full gap-0.5 overflow-hidden rounded-full">
       @for (slice of slices; track slice.key) {
-        <span class="bar-fill h-full basis-0" [style.flex-grow]="slice.share" [style.background-color]="slice.color" data-hub-slice></span>
+        <span
+          class="bar-fill h-full basis-0"
+          [style.flex-grow]="slice.share"
+          [style.background-color]="slice.color"
+          data-hub-slice
+        ></span>
       }
     </span>
   </span>

@@ -10,23 +10,45 @@ import { StatsService } from '../../core/services/stats.service';
 import { Navbar } from '../../shared/navbar/navbar';
 import { StatsHub } from './stats-hub';
 import { StatsLayout } from './stats-layout';
-import { yearSummary } from './stats-year.fixtures';
+import { yearRun as run, yearSummary } from './stats-year.fixtures';
 
 @Component({ selector: 'app-navbar', template: '' })
 class NavbarStub {}
 
 const LIBRARY = [
-  { id: 1, name: 'Elden Ring', developer: 'FromSoftware', sagaId: null, coverImageUrl: 'er.jpg', totalHours: 200 },
-  { id: 2, name: 'Witcher 3', developer: 'CDPR', sagaId: 1, coverImageUrl: 'w3.jpg', totalHours: 90 },
-].map((g) => ({ ...g, genres: [{ id: 5, name: 'RPG' }], sagaName: g.sagaId ? 'Zelda' : null, reviewStatus: 'REVIEWED', experienceCount: 1 }));
+  {
+    id: 1,
+    name: 'Elden Ring',
+    developer: 'FromSoftware',
+    sagaId: null,
+    coverImageUrl: 'er.jpg',
+    totalHours: 200,
+  },
+  {
+    id: 2,
+    name: 'Witcher 3',
+    developer: 'CDPR',
+    sagaId: 1,
+    coverImageUrl: 'w3.jpg',
+    totalHours: 90,
+  },
+].map((g) => ({
+  ...g,
+  genres: [{ id: 5, name: 'RPG' }],
+  sagaName: g.sagaId ? 'Zelda' : null,
+  reviewStatus: 'REVIEWED',
+  experienceCount: 1,
+}));
 
 /** A card's teaser visual and figure, found by the section it links to. */
-const visual = (el: HTMLElement, link: string) => el.querySelector<HTMLElement>(`[data-hub-card][href="${link}"] [data-hub-visual]`)!;
+const visual = (el: HTMLElement, link: string) =>
+  el.querySelector<HTMLElement>(`[data-hub-card][href="${link}"] [data-hub-visual]`)!;
 const figure = (el: HTMLElement, link: string) =>
   el.querySelector(`[data-hub-card][href="${link}"] [data-hub-figure]`)!.textContent!.trim();
 
 /** The ratings card is the last one (it shares its link with the habits card). */
-const ratingFigure = (el: HTMLElement) => [...el.querySelectorAll('[data-hub-style] [data-hub-figure]')].at(-1)!.textContent!.trim();
+const ratingFigure = (el: HTMLElement) =>
+  [...el.querySelectorAll('[data-hub-style] [data-hub-figure]')].at(-1)!.textContent!.trim();
 
 describe('Stats summary', () => {
   function setup(
@@ -41,7 +63,10 @@ describe('Stats summary', () => {
       providers: [
         provideRouter([]),
         provideTranslateService(),
-        { provide: ActivatedRoute, useValue: { queryParamMap, snapshot: { queryParamMap: queryParamMap.value } } },
+        {
+          provide: ActivatedRoute,
+          useValue: { queryParamMap, snapshot: { queryParamMap: queryParamMap.value } },
+        },
         { provide: RunFormLauncher, useValue: { saved$ } },
         {
           provide: GameService,
@@ -54,10 +79,21 @@ describe('Stats summary', () => {
             getYears: () => of([2026, 2024]),
             getRecentActivity: () =>
               of({ currentStreak: { length: 4 }, longestStreak: { length: 12 }, activeDays: 30 }),
-            getByYear: () => of([{ year: 2024, totalHours: 80 }, { year: 2026, totalHours: 12.5 }]),
+            getByYear: () =>
+              of([
+                { year: 2024, totalHours: 80 },
+                { year: 2026, totalHours: 12.5 },
+              ]),
             // Undated runs and online hours outside the diary: the all-time total is above the years' 92,5 h.
             getSummary: () =>
-              of({ totalSingleplayerHours: 70, totalOnlineHours: 30, totalExperiences: 21, totalPlatinums: 4, totalFullCompletions: 2, averageRating: 7.9 }),
+              of({
+                totalSingleplayerHours: 70,
+                totalOnlineHours: 30,
+                totalExperiences: 21,
+                totalPlatinums: 4,
+                totalFullCompletions: 2,
+                averageRating: 7.9,
+              }),
             getBySaga: () => of([{ sagaId: 1, sagaName: 'Zelda', gameCount: 3, totalHours: 90 }]),
             getByPlatform: () =>
               of({
@@ -67,22 +103,40 @@ describe('Stats summary', () => {
                 ],
               }),
             getByDeveloper: () => of({ topByHours: [{ developer: 'FromSoftware', hours: 250 }] }),
-            getCompletion: () => of({ completedCount: 8, abandonedCount: 2, triedCount: 3, timeToFinish: { medianDays: 22.6 } }),
+            getCompletion: () =>
+              of({
+                completedCount: 8,
+                abandonedCount: 2,
+                triedCount: 3,
+                timeToFinish: { medianDays: 22.6 },
+              }),
             getByGenre: () =>
               of([
                 { genreId: 5, genreName: 'RPG', gameCount: 2, totalHours: 46.25 },
                 { genreId: 6, genreName: 'SHOOTER', gameCount: 1, totalHours: 10 },
               ]),
-            getMostPlayedSingleplayer: () => of([{ gameId: 1, gameName: 'Elden Ring', totalHours: 200 }]),
-            getTopRatedGames: () => of([{ gameId: 2, gameName: 'Witcher 3', rating: 9.5, ratedCount: 1, hours: 90 }]),
+            getMostPlayedSingleplayer: () =>
+              of([{ gameId: 1, gameName: 'Elden Ring', totalHours: 200 }]),
+            getTopRatedGames: () =>
+              of([{ gameId: 2, gameName: 'Witcher 3', rating: 9.5, ratedCount: 1, hours: 90 }]),
             getRatings: () =>
-              of({ mean: 7.94, ratedCount: 40, histogram: [{ from: 7, to: 7.5, count: 30 }, { from: 9, to: 9.5, count: 10 }] }),
+              of({
+                mean: 7.94,
+                ratedCount: 40,
+                histogram: [
+                  { from: 7, to: 7.5, count: 30 },
+                  { from: 9, to: 9.5, count: 10 },
+                ],
+              }),
             ...overrides,
           },
         },
       ],
     });
-    TestBed.overrideComponent(StatsLayout, { remove: { imports: [Navbar] }, add: { imports: [NavbarStub] } });
+    TestBed.overrideComponent(StatsLayout, {
+      remove: { imports: [Navbar] },
+      add: { imports: [NavbarStub] },
+    });
     const fixture = TestBed.createComponent(StatsHub);
     fixture.detectChanges();
     return Object.assign(fixture.nativeElement as HTMLElement, { fixture, saved$ });
@@ -94,7 +148,8 @@ describe('Stats summary', () => {
 
   it('links every number one to its ranking, and the habits cards to their sections', () => {
     const el = setup();
-    const links = (area: string) => [...el.querySelectorAll(`${area} [data-hub-card]`)].map((a) => a.getAttribute('href'));
+    const links = (area: string) =>
+      [...el.querySelectorAll(`${area} [data-hub-card]`)].map((a) => a.getAttribute('href'));
     expect(links('[data-hub-leaders]')).toEqual([
       '/stats/games',
       '/stats/games?by=topRated',
@@ -103,35 +158,260 @@ describe('Stats summary', () => {
       '/stats/collection/platforms',
       '/stats/collection/studios',
     ]);
-    expect(links('[data-hub-style]')).toEqual([ACTIVITY, '/stats/habits#play', '/stats/habits#ratings']);
+    expect(links('[data-hub-style]')).toEqual([
+      ACTIVITY,
+      '/stats/habits#play',
+      '/stats/habits#ratings',
+    ]);
   });
 
   it('ends every card with the tab it opens', () => {
     const el = setup();
     const destinations = (area: string) =>
-      [...el.querySelectorAll(`${area} [data-hub-card]`)].map((a) => a.querySelector('[data-hub-destination]')?.textContent?.trim());
+      [...el.querySelectorAll(`${area} [data-hub-card]`)].map((a) =>
+        a.querySelector('[data-hub-destination]')?.textContent?.trim(),
+      );
     // Untranslated keys in tests: the tab name is the param, so the line reads as the key.
     expect(destinations('[data-hub-style]')).toEqual(Array(3).fill('stats.hub.seeIn'));
     expect(destinations('[data-hub-leaders]')).toEqual(Array(6).fill('stats.hub.seeIn'));
   });
 
-  it('shows the year in review instead of the all-time summary when a year is picked', () => {
-    const el = setup({ getYearSummary: () => of(yearSummary({ year: 2024 })) }, () => of(LIBRARY), { year: '2024' });
-    expect(el.querySelector('app-stats-year-review')).not.toBeNull();
-    expect(el.querySelector('[data-hub-hero]')).toBeNull();
-    expect(el.querySelector('[data-hub-leaders]')).toBeNull();
+  /** The summary with 2025 picked: its year summary, its activity and the years 2026, 2025 and 2024. */
+  function setupYear(
+    summary = yearSummary({}),
+    extra: Record<string, () => Observable<unknown>> = {},
+  ) {
+    return setup(
+      {
+        getYears: () => of([2026, 2025, 2024]),
+        getByYear: () =>
+          of([
+            { year: 2024, totalHours: 40 },
+            { year: 2025, totalHours: 50 },
+            { year: 2026, totalHours: 12.5 },
+          ]),
+        getYearSummary: () => of(summary),
+        getActivity: () =>
+          of({
+            currentStreak: { length: 4 },
+            longestStreak: { length: 12 },
+            activeDays: 45,
+            days: [],
+            to: '2025-12-31',
+          }),
+        ...extra,
+      },
+      () => of(LIBRARY),
+      { year: '2025' },
+    );
+  }
+
+  /** The top-level sections of the summary, in order. */
+  const SECTIONS: [string, string][] = [
+    ['[data-hub-hero]', 'hero'],
+    ['[data-hub-years]', 'years'],
+    ['app-stats-month-hours', 'months'],
+    ['[data-hub-best]', 'best'],
+    ['[data-empty-year]', 'empty'],
+    ['[data-hub-style]', 'habits'],
+    ['[data-hub-leaders]', 'leaders'],
+    ['app-stats-year-notes', 'notes'],
+    ['[data-hub-year-runs]', 'runs'],
+  ];
+  const sections = (el: HTMLElement) =>
+    [...el.querySelectorAll(SECTIONS.map(([selector]) => selector).join(', '))].map(
+      (node) => SECTIONS.find(([selector]) => node.matches(selector))![1],
+    );
+
+  it('keeps one template for any period: a year adds its best games, its notes and its runs', () => {
+    expect(sections(setup())).toEqual(['hero', 'years', 'habits', 'leaders']);
+    TestBed.resetTestingModule();
+    expect(sections(setupYear(yearSummary({ experienceCount: 3 })))).toEqual(['hero', 'months', 'best', 'habits', 'leaders', 'notes', 'runs']);
+  });
+
+  it('titles a year «Tu 2025», with arrows to the years with data around it', () => {
+    const el = setupYear();
+    expect(el.querySelector('h1')!.textContent).toContain('stats.heading.year');
+    expect(el.querySelector('h1')!.textContent).toContain('2025');
+    const step = (name: string) => el.querySelector(`[data-year-step="${name}"]`)!;
+    expect(step('previous').getAttribute('href')).toBe('/stats?year=2024');
+    expect(step('next').getAttribute('href')).toBe('/stats?year=2026');
+    expect(step('previous').getAttribute('aria-label')).toBe('stats.period.previous');
+    expect(el.querySelector('[data-hub-hero]')!.textContent).not.toContain('stats.allTime');
+  });
+
+  it('disables the arrow at the ends of the years with data', () => {
+    const el = setup(
+      {
+        getYears: () => of([2025, 2024]),
+        getYearSummary: () => of(yearSummary({})),
+        getActivity: () => of({ activeDays: 1, days: [] }),
+      },
+      () => of(LIBRARY),
+      {
+        year: '2025',
+      },
+    );
+    expect(el.querySelector('[data-year-step="next"]')!.getAttribute('aria-disabled')).toBe('true');
+    expect(
+      el.querySelector('[data-year-step="previous"]')!.getAttribute('aria-disabled'),
+    ).toBeNull();
+    TestBed.resetTestingModule();
+    expect(setup().querySelector('[data-year-steps]')).toBeNull();
+  });
+
+  it("heads a year with its hours, its change against the year before, its GOTY's cover and eight figures", () => {
+    const el = setupYear(
+      yearSummary({
+        triedCount: 4,
+        platinumCount: 2,
+        fullCompletionCount: 3,
+        experiences: [
+          run(1, 'Hades', 'hades.jpg'),
+          run(1, 'Hades', 'hades.jpg'),
+          run(2, 'Celeste', null),
+        ],
+        goty: {
+          gameId: 1,
+          gameName: 'Hades',
+          avgRating: 10,
+          experienceCount: 1,
+          totalHours: 40,
+          coverImageUrl: 'goty.jpg',
+        },
+      }),
+    );
+    const hero = el.querySelector('[data-hub-hero]')!;
+    expect(hero.querySelector('[data-hub-total]')!.textContent).toContain('50');
+    expect(hero.querySelector('[data-hub-change]')!.textContent!.trim()).toBe(
+      'stats.hub.hero.vsYear',
+    );
+    expect(hero.querySelector('img')!.getAttribute('src')).toContain('goty');
+    const figures = [...hero.querySelectorAll('[data-hub-hero-figure]')].map((f) =>
+      f.querySelector('dt')!.textContent!.trim(),
+    );
+    expect(figures).toEqual([
+      'years.stats.runs',
+      'years.stats.completed',
+      'years.stats.abandoned',
+      'years.stats.tried',
+      'years.stats.avgRating',
+      'years.stats.platinums',
+      'years.stats.fullCompletions',
+      'stats.hub.hero.games',
+    ]);
+    const value = (label: string) =>
+      [...hero.querySelectorAll('[data-hub-hero-figure]')]
+        .find((f) => f.textContent!.includes(label))!
+        .querySelector('dd')!
+        .textContent!.trim();
+    expect(value('years.stats.tried')).toBe('4');
+    expect(value('stats.hub.hero.games')).toBe('2');
+    expect(el.querySelectorAll('app-stat-card')).toHaveLength(0);
+  });
+
+  it('splits the year hours between runs and online, only with online play', () => {
+    const online = setupYear(
+      yearSummary({
+        onlineHours: 20,
+        onlineGames: [
+          { gameId: 7, gameName: 'Arena', coverImageUrl: null, hours: 20, dayCount: 9 },
+        ],
+      }),
+    );
+    expect(online.querySelector('[data-hub-hero] [data-hub-split]')).not.toBeNull();
+    TestBed.resetTestingModule();
+    expect(
+      setupYear(yearSummary({ onlineHours: 0, onlineGames: [] })).querySelector('[data-hub-split]'),
+    ).toBeNull();
+  });
+
+  it('gives the habits and number ones the year: active days, the year leaders, links keeping it', () => {
+    const getCompletion = vi.fn(() =>
+      of({ completedCount: 1, abandonedCount: 0, triedCount: 0, timeToFinish: { medianDays: 3 } }),
+    );
+    const getBySaga = vi.fn(() => of([]));
+    const el = setupYear(
+      yearSummary({
+        mostPlayed: [{ gameId: 2, gameName: 'Witcher 3', totalHours: 30 }],
+        topRated: [
+          { gameId: 1, gameName: 'Elden Ring', avgRating: 9.5, experienceCount: 1, totalHours: 20 },
+        ],
+      }),
+      { getCompletion, getBySaga },
+    );
+    expect(getCompletion).toHaveBeenCalledWith(2025);
+    expect(getBySaga).toHaveBeenCalledWith(2025);
+    const figures = [...el.querySelectorAll('[data-hub-leaders] [data-hub-figure]')].map((f) =>
+      f.textContent!.trim(),
+    );
+    expect(figures.slice(0, 2)).toEqual(['Witcher 3', 'Elden Ring']);
+    const activity = el.querySelector('[data-hub-style] [data-hub-card]')!;
+    expect(activity.textContent).toContain('stats.hub.activityYearHint');
+    expect(activity.getAttribute('href')).toBe('/stats/habits?year=2025#activity');
+    const links = [...el.querySelectorAll('[data-hub-leaders] [data-hub-card]')].map((a) =>
+      a.getAttribute('href'),
+    );
+    expect(links[1]).toBe('/stats/games?by=topRated&year=2025');
+    expect(links.every((link) => link!.includes('year=2025'))).toBe(true);
+    // Habits titles match the habits tab's sections.
+    expect(
+      [...el.querySelectorAll('[data-hub-style] [data-hub-card]')].map(
+        (c) => c.querySelector('[data-hub-title]')?.textContent?.trim() ?? c.textContent,
+      ),
+    ).toEqual([
+      expect.stringContaining('stats.habits.sections.activity'),
+      expect.stringContaining('stats.habits.sections.play'),
+      expect.stringContaining('stats.habits.sections.ratings'),
+    ]);
+  });
+
+  it("links to the year's runs on the games tab", () => {
+    const el = setupYear(yearSummary({ experienceCount: 12 }));
+    expect(el.querySelector('[data-hub-year-runs]')!.getAttribute('href')).toBe(
+      '/stats/games?year=2025&by=runs',
+    );
+  });
+
+  it('shows the empty-year card instead of the best of the year when the year has nothing, but not for a year with only hours', () => {
+    expect(
+      setupYear(
+        yearSummary({ experienceCount: 0, totalHours: 0, completedCount: 0 }),
+      ).querySelector('[data-empty-year]'),
+    ).not.toBeNull();
+    TestBed.resetTestingModule();
+    const hours = setupYear(
+      yearSummary({ experienceCount: 0, totalHours: 9.6, completedCount: 0 }),
+    );
+    expect(hours.querySelector('[data-empty-year]')).toBeNull();
+    expect(hours.querySelector('[data-hub-best]')).not.toBeNull();
   });
 
   it('is the summary tab of the stats area', () => {
     const tabs = [...setup().querySelectorAll('[data-stats-tab]')];
-    expect(tabs.map((a) => a.getAttribute('href'))).toEqual(['/stats', '/stats/games', '/stats/collection', '/stats/habits']);
+    expect(tabs.map((a) => a.getAttribute('href'))).toEqual([
+      '/stats',
+      '/stats/games',
+      '/stats/collection',
+      '/stats/habits',
+    ]);
     expect(tabs.map((a) => a.getAttribute('aria-current'))).toEqual(['true', null, null, null]);
   });
 
   it('shows a teaser figure per card', () => {
     const el = setup();
     const figures = [...el.querySelectorAll('[data-hub-figure]')].map((f) => f.textContent!.trim());
-    expect(figures).toEqual(['stats.days', 'stats.days', '7,94', 'Elden Ring', 'Witcher 3', 'Zelda', 'RPG', 'PlayStation 5', 'FromSoftware']);
+    expect(figures).toEqual([
+      'stats.days',
+      'stats.days',
+      '7,94',
+      'Elden Ring',
+      'Witcher 3',
+      'Zelda',
+      'RPG',
+      'PlayStation 5',
+      'FromSoftware',
+    ]);
   });
 
   it('charts the hours of every year, each opening the summary of that year', () => {
@@ -145,8 +425,12 @@ describe('Stats summary', () => {
     expect(el.querySelectorAll('[data-hub-visual]')).toHaveLength(9);
     // Activity: fixed cells (the card clips the oldest); platforms: one slice each; ratings: 11 whole points.
     expect(visual(el, ACTIVITY).querySelectorAll('[data-hub-day]')).toHaveLength(70);
-    expect(visual(el, '/stats/collection/platforms').querySelectorAll('[data-hub-slice]')).toHaveLength(2);
-    expect(visual(el, '/stats/collection/genres').querySelectorAll('[data-hub-slice]')).toHaveLength(2);
+    expect(
+      visual(el, '/stats/collection/platforms').querySelectorAll('[data-hub-slice]'),
+    ).toHaveLength(2);
+    expect(
+      visual(el, '/stats/collection/genres').querySelectorAll('[data-hub-slice]'),
+    ).toHaveLength(2);
     // Habits: completed, abandoned and tried.
     expect(visual(el, '/stats/habits#play').querySelectorAll('[data-hub-slice]')).toHaveLength(3);
     expect(el.querySelectorAll('[data-hub-rating-bar]')).toHaveLength(11);
@@ -159,14 +443,26 @@ describe('Stats summary', () => {
     // Pills: completed and tried runs among them.
     expect(hero.textContent).toContain('stats.platforms.completed');
     expect(hero.textContent).toContain('stats.platforms.tried');
-    expect(hero.querySelectorAll('app-stats-cover-stack')[0].querySelectorAll('app-game-cover')).toHaveLength(2);
-    expect(visual(el, '/stats/collection/genres').querySelectorAll('app-game-cover')).toHaveLength(2);
-    expect(visual(el, '/stats/collection/sagas').querySelectorAll('app-game-cover')).toHaveLength(1);
+    expect(
+      hero.querySelectorAll('app-stats-cover-stack')[0].querySelectorAll('app-game-cover'),
+    ).toHaveLength(2);
+    expect(visual(el, '/stats/collection/genres').querySelectorAll('app-game-cover')).toHaveLength(
+      2,
+    );
+    expect(visual(el, '/stats/collection/sagas').querySelectorAll('app-game-cover')).toHaveLength(
+      1,
+    );
     // The most played saga's progress beside its covers: 1 of its 1 game played.
-    expect(visual(el, '/stats/collection/sagas').querySelector('[data-hub-saga-played]')!.textContent).toBe('1/1');
-    expect(visual(el, '/stats/collection/studios').querySelectorAll('app-game-cover')).toHaveLength(1);
+    expect(
+      visual(el, '/stats/collection/sagas').querySelector('[data-hub-saga-played]')!.textContent,
+    ).toBe('1/1');
+    expect(visual(el, '/stats/collection/studios').querySelectorAll('app-game-cover')).toHaveLength(
+      1,
+    );
     expect(visual(el, '/stats/games').querySelectorAll('app-game-cover')).toHaveLength(1);
-    expect(visual(el, '/stats/games?by=topRated').querySelectorAll('app-game-cover')).toHaveLength(1);
+    expect(visual(el, '/stats/games?by=topRated').querySelectorAll('app-game-cover')).toHaveLength(
+      1,
+    );
   });
 
   for (const [name, findAll] of [
@@ -178,9 +474,13 @@ describe('Stats summary', () => {
       const el = setup({}, findAll);
       expect(el.querySelector('[data-hub-hero] [data-hub-total]')!.textContent).toContain('100 h');
       expect(visual(el, '/stats/collection/sagas').querySelector('app-game-cover')).toBeNull();
-      expect(visual(el, '/stats/collection/sagas').querySelectorAll('[data-hub-slice]')).toHaveLength(1);
+      expect(
+        visual(el, '/stats/collection/sagas').querySelectorAll('[data-hub-slice]'),
+      ).toHaveLength(1);
       expect(visual(el, '/stats/collection/studios').querySelector('app-game-cover')).toBeNull();
-      expect(visual(el, '/stats/collection/studios').querySelectorAll('[data-hub-studio-bar]')).toHaveLength(1);
+      expect(
+        visual(el, '/stats/collection/studios').querySelectorAll('[data-hub-studio-bar]'),
+      ).toHaveLength(1);
     });
   }
 
@@ -208,7 +508,9 @@ describe('Stats summary', () => {
     const el = setup();
     const hero = el.querySelector('[data-hub-hero]')!;
     expect(hero.querySelector('[data-hub-split]')).not.toBeNull();
-    const figures = [...hero.querySelectorAll('[data-hub-hero-figure]')].map((f) => f.textContent!.replace(/\s+/g, ' ').trim());
+    const figures = [...hero.querySelectorAll('[data-hub-hero-figure]')].map((f) =>
+      f.textContent!.replace(/\s+/g, ' ').trim(),
+    );
     expect(figures).toEqual([
       expect.stringContaining('21'),
       expect.stringContaining('4'),

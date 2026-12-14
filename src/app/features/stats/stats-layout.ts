@@ -22,7 +22,8 @@ import { StatsTab, StatsTabs } from './stats-tabs';
 /**
  * Shell of every stats page: the navbar, then one sticky block kept on screen while scrolling (the
  * topic tabs, N2, beside the period button, N1, and under them the page's section nav, N3, projected
- * with `statsSubnav`), the page title and the page's content (projected). The sticky block's height
+ * with `statsSubnav`), the page title (beside it `statsTitleEnd`, at its end `statsHeaderEnd`) and the
+ * page's content (projected). The sticky block's height
  * is published as `--stats-sticky-h` on the main element, so anchored sections scroll clear of it.
  * A year without data in the URL falls back to all time with a toast.
  */
@@ -50,6 +51,7 @@ import { StatsTab, StatsTabs } from './stats-tabs';
         <ng-content select="[statsSubnav]" />
       </div>
       <app-stats-page-header [title]="title()" [highlight]="highlight()" [subtitle]="subtitle()">
+        <ng-container ngProjectAs="[statsTitleEnd]"><ng-content select="[statsTitleEnd]" /></ng-container>
         <ng-content select="[statsHeaderEnd]" />
       </app-stats-page-header>
       <ng-content />
