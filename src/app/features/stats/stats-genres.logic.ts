@@ -31,12 +31,16 @@ function byDisplayName(a: { name: string; genreId: number }, b: { name: string; 
  * carries the same per-game total (`Game.totalHours`, run + online), so the confirmed games'
  * totals are the matching base. `/stats/by-year` is only the fallback (library not loaded or
  * failed): it counts dated runs and the online hours logged in the diary, so it can be smaller
- * than a genre's hours, and `genreProfiles` clamps the share to 100%.
+ * than a genre's hours, and `genreProfiles` clamps the share to 100%. With a `year`, the genres
+ * carry that year's hours, so the base is that year's total from `/stats/by-year`.
  */
 export function genreShareBase(
   library: readonly Pick<Game, 'totalHours' | 'reviewStatus'>[] | null,
-  years: readonly { totalHours: number }[],
+  years: readonly { year: number; totalHours: number }[],
+  year: number | null = null,
 ): number {
+  // A year's genres share that year's hours.
+  if (year !== null) return years.find((y) => y.year === year)?.totalHours ?? 0;
   const confirmed = (library ?? []).filter((g) => g.reviewStatus !== 'PENDING_REVIEW');
   return confirmed.length ? confirmed.reduce((sum, g) => sum + (g.totalHours ?? 0), 0) : totalHours(years);
 }

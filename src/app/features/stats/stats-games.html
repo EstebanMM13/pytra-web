@@ -10,12 +10,6 @@
     <app-stats-year-runs [year]="year" />
   }
   <app-stats-subnav [items]="items()" [active]="by()" label="stats.games.orderLabel" />
-  @if (allTimeOnly()) {
-    <p class="-mt-1 flex items-center gap-1.5 text-xs text-faint md:-mt-3" data-all-time-only>
-      <svg [lucideIcon]="icons.info" [size]="14" aria-hidden="true"></svg>
-      {{ 'stats.allTimeOnly' | translate }}
-    </p>
-  }
 
   @let s = state();
   @if (ranking(); as r) {

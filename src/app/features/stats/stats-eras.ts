@@ -75,7 +75,7 @@ interface EraCallout {
   templateUrl: './stats-eras.html',
 })
 export class StatsEras {
-  /** The period on screen; null for all time (this section is all time only, for now). */
+  /** The period on screen; null for all time (a year: the games played in it). */
   readonly year = input<number | null>(null);
   protected readonly icons = ICONS;
   protected readonly preview = STATS_LIST_PREVIEW;
@@ -85,8 +85,7 @@ export class StatsEras {
   private readonly format = statsFormat();
   private readonly library = statsLibrary();
 
-  // All-time data: the year param is ignored.
-  protected readonly section = statsSection(() => this.stats.getByReleaseEra());
+  protected readonly section = statsSection((year) => this.stats.getByReleaseEra(year), this.year);
   protected readonly state = this.section.state;
   protected readonly coversPending = computed(() => this.library() === null);
 
@@ -111,7 +110,7 @@ export class StatsEras {
         format.plural('common.games', top.gameCount),
         top.averageRating !== null ? format.text('stats.platforms.average', { rating: format.rating(top.averageRating) }) : null,
       ]),
-      queryParams: gamesLinkParams({ decade: top.decade, sort: 'hours' }),
+      queryParams: gamesLinkParams({ decade: top.decade, year: this.year(), sort: 'hours' }),
       covers: withArt(topCovers(this.library() ?? [], inDecade(top.decade), MAX_STACK_COVERS)),
     };
   });
@@ -130,7 +129,7 @@ export class StatsEras {
         figureClass: ratingTone(best.averageRating),
         covers: [],
         link: GAMES_LINK,
-        queryParams: gamesLinkParams({ decade: best.decade, sort: 'rating' }),
+        queryParams: gamesLinkParams({ decade: best.decade, year: this.year(), sort: 'rating' }),
       },
       ...[
         { key: 'oldest' as const, label: 'stats.eras.oldest', game: oldest },
@@ -162,7 +161,7 @@ export class StatsEras {
       figure: String(d.gameCount),
       title: `${this.decadeLabel(d.decade)}: ${format.plural('common.games', d.gameCount)}`,
       link: d.gameCount > 0 ? GAMES_LINK : null,
-      queryParams: gamesLinkParams({ decade: d.decade }),
+      queryParams: gamesLinkParams({ decade: d.decade, year: this.year() }),
     }));
   });
 
@@ -193,7 +192,7 @@ export class StatsEras {
             : null,
       ]),
       link: GAMES_LINK,
-      queryParams: gamesLinkParams({ decade: d.decade, sort: this.ranking() }),
+      queryParams: gamesLinkParams({ decade: d.decade, year: this.year(), sort: this.ranking() }),
     }));
   });
 
@@ -213,7 +212,7 @@ export class StatsEras {
         y.averageRating !== null ? format.text('stats.platforms.average', { rating: format.rating(y.averageRating) }) : null,
       ]),
       link: GAMES_LINK,
-      queryParams: gamesLinkParams({ released: y.year, sort: 'hours' }),
+      queryParams: gamesLinkParams({ released: y.year, year: this.year(), sort: 'hours' }),
       cover: covers.get(y.year) ?? null,
     }));
   });

@@ -1,4 +1,5 @@
 import { Game } from '../../core/models/game.model';
+import { SagaStat } from '../../core/models/stats.model';
 import { gameGroupFigures } from '../sagas/saga.logic';
 import { RankingMode } from './stats-ranking';
 
@@ -67,6 +68,16 @@ const byName = (a: SagaProgress, b: SagaProgress): number =>
   a.name.localeCompare(b.name, 'es', { sensitivity: 'base' }) || a.sagaId - b.sagaId;
 
 /** The sagas with hours (or with a rating, by rating), best first; ties by name. */
+/**
+ * `sagas` limited to those played in a year, with that year's hours (`yearSagas`, from
+ * `/stats/by-saga?year=`). Their progress (played of total) and rating stay the library's.
+ */
+export function sagasInYear(sagas: readonly SagaProgress[], yearSagas: readonly SagaStat[]): SagaProgress[] {
+  const hours = new Map<number, number>();
+  for (const saga of yearSagas) if (saga.sagaId !== null) hours.set(saga.sagaId, saga.totalHours);
+  return sagas.filter((saga) => hours.has(saga.sagaId)).map((saga) => ({ ...saga, hours: hours.get(saga.sagaId)! }));
+}
+
 export function rankSagas(sagas: readonly SagaProgress[], mode: RankingMode): SagaProgress[] {
   return mode === 'rating'
     ? sagas.filter((s) => s.avgRating !== null).sort((a, b) => b.avgRating! - a.avgRating! || b.hours - a.hours || byName(a, b))

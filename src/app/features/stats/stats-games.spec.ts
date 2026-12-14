@@ -179,9 +179,23 @@ describe('Stats games page', () => {
     expect(links(rated.el, 'topRated')).toEqual(['/games/2']);
   });
 
-  it('notes the rankings that are still all time with a year picked', () => {
-    const { el } = setup('longestRuns', { getYears: () => of([2025]), getYearSummary: () => of(YEAR) }, { year: '2025' });
-    expect(el.querySelector('[data-all-time-only]')).not.toBeNull();
+  it('asks the game rankings of the picked year, or of all time without one', () => {
+    const asked: (number | null)[] = [];
+    const getGameRankings = (year: number | null = null) => {
+      asked.push(year);
+      return of(RANKINGS);
+    };
+    const { el } = setup(
+      'longestRuns',
+      { getYears: () => of([2025]), getYearSummary: () => of(YEAR), getGameRankings } as never,
+      { year: '2025' },
+    );
+    expect(asked).toEqual([2025]);
+    expect(el.querySelector('[data-all-time-only]')).toBeNull();
+    TestBed.resetTestingModule();
+    asked.length = 0;
+    setup('longestRuns', { getGameRankings } as never);
+    expect(asked).toEqual([null]);
   });
 
   it('picks the ranking from a dropdown on phones, replacing the history entry', () => {

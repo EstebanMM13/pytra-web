@@ -64,7 +64,7 @@ interface GenreCallout {
   templateUrl: './stats-genres.html',
 })
 export class StatsGenres {
-  /** The period on screen; null for all time (this section is all time only, for now). */
+  /** The period on screen; null for all time. */
   readonly year = input<number | null>(null);
   protected readonly preview = STATS_LIST_PREVIEW;
   protected readonly heroRadius = STATS_HERO_RADIUS;
@@ -75,14 +75,18 @@ export class StatsGenres {
   private readonly library = statsLibrary();
   private readonly playFacts = statsPlayFacts();
 
-  // All-time data: the year param is ignored. Only the genre list is essential.
-  protected readonly section = statsSection(() =>
-    combineLatest([
-      this.stats.getByGenre(),
-      this.stats.getRatings().pipe(catchError(() => of<Pick<RatingStats, 'byGenre'>>({ byGenre: [] }))),
-      this.stats.getCompletion().pipe(catchError(() => of<Pick<CompletionStats, 'abandonmentByGenre'>>({ abandonmentByGenre: [] }))),
-      this.stats.getByYear().pipe(catchError(() => of<YearStat[]>([]))),
-    ]).pipe(map(([byGenre, ratings, completion, years]) => ({ byGenre, ratings, completion, years }))),
+  // Only the genre list is essential.
+  protected readonly section = statsSection(
+    (year) =>
+      combineLatest([
+        this.stats.getByGenre(year),
+        this.stats.getRatings(year).pipe(catchError(() => of<Pick<RatingStats, 'byGenre'>>({ byGenre: [] }))),
+        this.stats
+          .getCompletion(year)
+          .pipe(catchError(() => of<Pick<CompletionStats, 'abandonmentByGenre'>>({ abandonmentByGenre: [] }))),
+        this.stats.getByYear().pipe(catchError(() => of<YearStat[]>([]))),
+      ]).pipe(map(([byGenre, ratings, completion, years]) => ({ byGenre, ratings, completion, years }))),
+    this.year,
   );
   protected readonly state = this.section.state;
   protected readonly coversPending = computed(() => this.library() === null);
@@ -96,7 +100,7 @@ export class StatsGenres {
       data.byGenre,
       data.ratings.byGenre,
       data.completion.abandonmentByGenre,
-      genreShareBase(this.library(), data.years),
+      genreShareBase(this.library(), data.years, this.year()),
       formatGenreName,
     );
   });
@@ -119,7 +123,7 @@ export class StatsGenres {
         format.plural('common.games', top.gameCount),
         top.rating !== null ? format.text('stats.platforms.average', { rating: format.rating(top.rating) }) : null,
       ]),
-      queryParams: gamesLinkParams({ genre: top.genreId, sort: 'hours' }),
+      queryParams: gamesLinkParams({ genre: top.genreId, year: this.year(), sort: 'hours' }),
     };
   });
 
@@ -147,7 +151,7 @@ export class StatsGenres {
       .map((c) => ({
         ...c,
         covers: this.coversOf(c.genre.genreId).slice(0, 1),
-        queryParams: gamesLinkParams({ genre: c.genre.genreId, sort: c.key === 'bestRated' ? 'rating' : undefined }),
+        queryParams: gamesLinkParams({ genre: c.genre.genreId, year: this.year(), sort: c.key === 'bestRated' ? 'rating' : undefined }),
       }));
   });
 
@@ -185,13 +189,17 @@ export class StatsGenres {
             p.abandonment !== null ? format.text('stats.genres.abandonedShare', { percent: percent(p.abandonment) }) : null,
           ]),
       link: GAMES_LINK,
-      queryParams: gamesLinkParams({ genre: p.genreId, sort: this.ranking() }),
+      queryParams: gamesLinkParams({ genre: p.genreId, year: this.year(), sort: this.ranking() }),
       cover: this.coversOf(p.genreId)[0] ?? null,
     }));
   });
 
-  /** Each year's main genre, newest first, as bars of its share of the year (needs the play facts and the library). */
+  /**
+   * Each year's main genre, newest first, as bars of its share of the year (needs the play facts and
+   * the library); not with a year picked (a list of years).
+   */
   protected readonly years = computed<StatsBar[]>(() => {
+    if (this.year() !== null) return [];
     const facts = this.playFacts();
     const games = this.library();
     if (!facts || !games?.length) return [];

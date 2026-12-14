@@ -1,10 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
-import { LucideDynamicIcon } from '@lucide/angular';
 import { TranslatePipe } from '@ngx-translate/core';
 import { map } from 'rxjs';
-import { ICONS } from '../../shared/ui/icons';
 import { COLLECTION_KINDS, CollectionKind } from './stats-collection-kinds';
 import { StatsEras } from './stats-eras';
 import { StatsGenres } from './stats-genres';
@@ -15,9 +13,6 @@ import { StatsSagas } from './stats-sagas';
 import { StatsStudios } from './stats-studios';
 import { StatsSubnav, StatsSubnavItem } from './stats-subnav';
 
-/** Kinds whose figures follow a picked year; the others show all time with a notice. */
-const YEAR_KINDS: ReadonlySet<CollectionKind> = new Set<CollectionKind>(['platforms']);
-
 /**
  * Collection tab (`/stats/collection/:kind`): the library's sagas, genres, platforms, studios or
  * release eras, one section each (N3), for the period on screen.
@@ -25,7 +20,6 @@ const YEAR_KINDS: ReadonlySet<CollectionKind> = new Set<CollectionKind>(['platfo
 @Component({
   selector: 'app-stats-collection',
   imports: [
-    LucideDynamicIcon,
     StatsEras,
     StatsGenres,
     StatsLayout,
@@ -46,12 +40,6 @@ const YEAR_KINDS: ReadonlySet<CollectionKind> = new Set<CollectionKind>(['platfo
       [subtitle]="'stats.' + k + '.subtitle' | translate"
     >
       <app-stats-subnav [items]="items()" [active]="k" label="stats.collection.label" />
-      @if (allTimeOnly()) {
-        <p class="-mt-1 flex items-center gap-1.5 text-xs text-faint md:-mt-3" data-all-time-only>
-          <svg [lucideIcon]="icons.info" [size]="14" aria-hidden="true"></svg>
-          {{ 'stats.allTimeOnly' | translate }}
-        </p>
-      }
       @switch (k) {
         @case ('sagas') {
           <app-stats-sagas [year]="year()" />
@@ -73,7 +61,6 @@ const YEAR_KINDS: ReadonlySet<CollectionKind> = new Set<CollectionKind>(['platfo
   `,
 })
 export class StatsCollection {
-  protected readonly icons = ICONS;
   protected readonly period = statsPeriod();
   protected readonly year = this.period.year;
   private readonly route = inject(ActivatedRoute);
@@ -86,7 +73,4 @@ export class StatsCollection {
     const queryParams = this.period.params();
     return COLLECTION_KINDS.map((key) => ({ key, label: `stats.rankings.${key}`, link: `/stats/collection/${key}`, queryParams }));
   });
-
-  /** A year is picked but the section only has all-time figures. */
-  protected readonly allTimeOnly = computed(() => this.year() !== null && !YEAR_KINDS.has(this.kind()));
 }

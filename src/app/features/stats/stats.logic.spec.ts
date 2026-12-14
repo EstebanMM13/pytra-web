@@ -23,7 +23,11 @@ import {
   percentFormat,
   histogramColumns,
   hoursTrend,
-  monthlyHours,
+  activityWindow,
+  buildWindowHeatmap,
+  windowActiveShare,
+  windowHalves,
+  windowHoursTrend,
   platformColor,
   platformShades,
   shadeLightnesses,
@@ -462,21 +466,71 @@ describe('topCovers', () => {
   });
 });
 
-describe('monthlyHours', () => {
-  it('adds the diary hours of the year per month, other years left out', () => {
-    const months = monthlyHours(
-      [
-        { date: '2025-01-03', hours: 2, gameCount: 1 },
-        { date: '2025-01-20', hours: 1.5, gameCount: 1 },
-        { date: '2025-12-31', hours: 4, gameCount: 1 },
-        { date: '2024-12-31', hours: 9, gameCount: 1 },
-      ],
-      2025,
-    );
+describe('activityWindow', () => {
+  it('uses the answer dates, else its calendar year', () => {
+    expect(activityWindow({ year: 2026, from: '2025-12-01', to: '2026-11-30' })).toEqual({ from: '2025-12-01', to: '2026-11-30' });
+    expect(activityWindow({ year: 2025 })).toEqual({ from: '2025-01-01', to: '2025-12-31' });
+  });
+});
+
+describe('buildWindowHeatmap', () => {
+  it('covers the last 12 months across the new year, month labels in order', () => {
+    const map = buildWindowHeatmap({ from: '2025-12-01', to: '2026-11-30' }, [{ date: '2026-01-02', hours: 3, gameCount: 1 }]);
+    const cells = map.cells.filter((cell) => cell !== null);
+    expect(cells[0]?.date).toBe('2025-12-01');
+    expect(cells.at(-1)?.date).toBe('2026-11-30');
+    expect(map.months.map((m) => m.month)).toEqual([11, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(cells.find((cell) => cell?.date === '2026-01-02')?.hours).toBe(3);
+  });
+
+  it('matches buildHeatmap for a calendar year', () => {
+    expect(buildWindowHeatmap({ from: '2026-01-01', to: '2026-12-31' }, [])).toEqual(buildHeatmap(2026, []));
+  });
+});
+
+describe('windowHalves', () => {
+  it('splits a calendar year like HEATMAP_HALVES', () => {
+    expect(windowHalves({ from: '2026-01-01', to: '2026-12-31' })).toEqual([
+      { from: '2026-01-01', to: '2026-06-30' },
+      { from: '2026-07-01', to: '2026-12-31' },
+    ]);
+  });
+
+  it('splits the last 12 months after their sixth month', () => {
+    expect(windowHalves({ from: '2025-12-01', to: '2026-11-30' })).toEqual([
+      { from: '2025-12-01', to: '2026-05-31' },
+      { from: '2026-06-01', to: '2026-11-30' },
+    ]);
+  });
+});
+
+describe('windowHoursTrend', () => {
+  const days = [
+    { date: '2025-12-03', hours: 2, gameCount: 1 },
+    { date: '2026-01-20', hours: 1.5, gameCount: 1 },
+    { date: '2026-11-29', hours: 4, gameCount: 1 },
+    { date: '2025-11-30', hours: 9, gameCount: 1 },
+  ];
+
+  it('adds the hours per month of the window up to today, days outside left out', () => {
+    const months = windowHoursTrend(days, { from: '2025-12-01', to: '2026-11-30' }, '2026-11-30');
     expect(months).toHaveLength(12);
-    expect(months[0]).toBe(3.5);
+    expect(months[0]).toBe(2);
+    expect(months[1]).toBe(1.5);
     expect(months[11]).toBe(4);
-    expect(months.slice(1, 11).every((h) => h === 0)).toBe(true);
+  });
+
+  it('stops at the month of today and is empty for a window to come', () => {
+    expect(windowHoursTrend(days, { from: '2026-01-01', to: '2026-12-31' }, '2026-02-10')).toEqual([1.5, 0]);
+    expect(windowHoursTrend(days, { from: '2027-01-01', to: '2027-12-31' }, '2026-02-10')).toEqual([]);
+  });
+});
+
+describe('windowActiveShare', () => {
+  it('divides by the days of the window up to today', () => {
+    expect(windowActiveShare(73, { from: '2025-12-01', to: '2026-11-30' }, '2026-11-30')).toBeCloseTo(73 / 365);
+    expect(windowActiveShare(10, { from: '2026-01-01', to: '2026-12-31' }, '2026-01-10')).toBe(1);
+    expect(windowActiveShare(0, { from: '2027-01-01', to: '2027-12-31' }, '2026-01-10')).toBeNull();
   });
 });
 

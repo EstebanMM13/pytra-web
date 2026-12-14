@@ -239,6 +239,17 @@ function weekdayRow(time: number): number {
   return (new Date(time).getUTCDay() + 6) % 7;
 }
 
+/** The days an activity covers, YYYY-MM-DD, both included: a calendar year or the last 12 months. */
+export interface ActivityWindow {
+  from: string;
+  to: string;
+}
+
+/** The window of an activity answer: its `from`/`to`, else (an older answer) its calendar year. */
+export function activityWindow(activity: { year: number; from?: string | null; to?: string | null }): ActivityWindow {
+  return { from: activity.from ?? `${activity.year}-01-01`, to: activity.to ?? `${activity.year}-12-31` };
+}
+
 /**
  * Heatmap of `fromMonth`..`toMonth` (0-based, inclusive) of `year`. Days missing from `days` are
  * empty (level 0). Levels follow the diary calendar's scale, so both screens read alike.
@@ -249,9 +260,14 @@ export function buildHeatmap(
   fromMonth = 0,
   toMonth = 11,
 ): Heatmap {
+  return buildWindowHeatmap({ from: isoOf(Date.UTC(year, fromMonth, 1)), to: isoOf(Date.UTC(year, toMonth + 1, 0)) }, days);
+}
+
+/** Heatmap of the days of `window` (see `buildHeatmap`). */
+export function buildWindowHeatmap(window: ActivityWindow, days: readonly ActivityDay[]): Heatmap {
   const byDate = new Map(days.map((day) => [day.date, day]));
-  const start = Date.UTC(year, fromMonth, 1);
-  const end = Date.UTC(year, toMonth + 1, 0);
+  const start = Date.parse(window.from + 'T00:00:00Z');
+  const end = Date.parse(window.to + 'T00:00:00Z');
   const lead = weekdayRow(start);
   const dayCount = Math.round((end - start) / DAY_MS) + 1;
   const columns = Math.ceil((lead + dayCount) / 7);
@@ -271,11 +287,24 @@ export function buildHeatmap(
   return { columns, cells, months };
 }
 
-/** Month spans of the two phone heatmap strips (0-based, inclusive): January-June and July-December. */
+/** Halves of a calendar year: two half-year heatmap strips on phones. */
 export const HEATMAP_HALVES = [
   { fromMonth: 0, toMonth: 5 },
   { fromMonth: 6, toMonth: 11 },
 ] as const;
+
+/**
+ * `window` split into its first six months and the rest: the phone strips. A calendar year gives
+ * January-June and July-December, like `HEATMAP_HALVES`.
+ */
+export function windowHalves(window: ActivityWindow): ActivityWindow[] {
+  const [y, m] = window.from.split('-').map(Number);
+  const second = Date.UTC(y, m - 1 + 6, 1);
+  return [
+    { from: window.from, to: isoOf(second - DAY_MS) },
+    { from: isoOf(second), to: window.to },
+  ];
+}
 
 /** Short weekday names, Monday first (the heatmap row labels). */
 export function weekdayShortLabels(locale: string): string[] {
@@ -691,26 +720,32 @@ export function coverMap(games: readonly CoverSource[]): Map<number, string> {
   return new Map(games.filter((g) => !!g.coverImageUrl).map((g) => [g.id, g.coverImageUrl!]));
 }
 
-/** Diary hours per month of `year` (12 values, January first). */
-export function monthlyHours(days: readonly ActivityDay[], year: number): number[] {
-  const months = Array.from({ length: 12 }, () => 0);
-  for (const day of days) {
-    const [y, m] = day.date.split('-').map(Number);
-    if (y === year && m >= 1 && m <= 12) months[m - 1] += day.hours;
-  }
-  return months;
-}
-
 /**
  * The activity hours trend of `year` as of `today` (YYYY-MM-DD): its months up to today's in the
  * current year (the months to come would drag the line to 0), every month of a past year, none
  * of a future one.
  */
 export function hoursTrend(days: readonly ActivityDay[], year: number, today: string): number[] {
-  const [thisYear, thisMonth] = today.split('-').map(Number);
-  if (year > thisYear) return [];
-  const months = monthlyHours(days, year);
-  return year === thisYear ? months.slice(0, thisMonth) : months;
+  return windowHoursTrend(days, { from: `${year}-01-01`, to: `${year}-12-31` }, today);
+}
+
+/**
+ * Hours per month of `window` as of `today` (YYYY-MM-DD): its months up to today's (the months to
+ * come would drag the line to 0), none when it starts after today.
+ */
+export function windowHoursTrend(days: readonly ActivityDay[], window: ActivityWindow, today: string): number[] {
+  if (window.from > today) return [];
+  const last = window.to < today ? window.to : today;
+  const [fromYear, fromMonth] = window.from.split('-').map(Number);
+  const [lastYear, lastMonth] = last.split('-').map(Number);
+  const count = (lastYear - fromYear) * 12 + lastMonth - fromMonth + 1;
+  const months = Array.from({ length: count }, () => 0);
+  for (const day of days) {
+    if (day.date < window.from || day.date > last) continue;
+    const [y, m] = day.date.split('-').map(Number);
+    months[(y - fromYear) * 12 + m - fromMonth] += day.hours;
+  }
+  return months;
 }
 
 /**
@@ -750,11 +785,14 @@ export function recordDay(days: readonly ActivityDay[]): ActivityDay | null {
  * current year, over the whole year (365 or 366) for a past one; null for a future year.
  */
 export function activeDayShare(activeDays: number, year: number, today: string): number | null {
-  const thisYear = Number(today.slice(0, 4));
-  if (year > thisYear) return null;
-  const start = Date.UTC(year, 0, 1);
-  const end = year === thisYear ? Date.parse(today + 'T00:00:00Z') + DAY_MS : Date.UTC(year + 1, 0, 1);
-  const days = Math.round((end - start) / DAY_MS);
+  return windowActiveShare(activeDays, { from: `${year}-01-01`, to: `${year}-12-31` }, today);
+}
+
+/** Share of the days of `window` played, counting only its days up to `today`; null when it starts after today. */
+export function windowActiveShare(activeDays: number, window: ActivityWindow, today: string): number | null {
+  if (window.from > today) return null;
+  const last = window.to < today ? window.to : today;
+  const days = Math.round((Date.parse(last + 'T00:00:00Z') - Date.parse(window.from + 'T00:00:00Z')) / DAY_MS) + 1;
   return Math.min(1, activeDays / days);
 }
 

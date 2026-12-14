@@ -26,13 +26,14 @@ function activity(partial: Partial<ActivityStats> = {}): ActivityStats {
 describe('Stats activity block', () => {
   function setup(data: ActivityStats, year: number | null = 2026) {
     const getActivity = vi.fn(() => of(data));
+    const getRecentActivity = vi.fn(() => of(data));
     TestBed.configureTestingModule({
       imports: [StatsActivity],
       providers: [
         provideRouter([]),
         provideTranslateService(),
         { provide: RunFormLauncher, useValue: { saved$: new Subject() } },
-        { provide: StatsService, useValue: { getActivity } },
+        { provide: StatsService, useValue: { getActivity, getRecentActivity } },
       ],
     });
     const fixture = TestBed.createComponent(StatsActivity);
@@ -40,7 +41,7 @@ describe('Stats activity block', () => {
     fixture.detectChanges();
     TestBed.tick();
     fixture.detectChanges();
-    return { fixture, el: fixture.nativeElement as HTMLElement, getActivity };
+    return { fixture, el: fixture.nativeElement as HTMLElement, getActivity, getRecentActivity };
   }
 
   afterEach(() => TestBed.resetTestingModule());
@@ -56,6 +57,26 @@ describe('Stats activity block', () => {
   it('asks the API for the year it is given', () => {
     const { getActivity } = setup(activity({ year: 2025 }), 2025);
     expect(getActivity).toHaveBeenLastCalledWith(2025);
+  });
+
+  it('asks for the last 12 months without a year and draws them, the live streak shown', () => {
+    const today = new Date().toISOString().slice(0, 10);
+    const from = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() - 11, 1)).toISOString().slice(0, 10);
+    const { el, getActivity, getRecentActivity } = setup(
+      activity({ year: Number(today.slice(0, 4)), from, to: today, days: [{ date: today, hours: 2, gameCount: 1 }] }),
+      null,
+    );
+    expect(getRecentActivity).toHaveBeenCalled();
+    expect(getActivity).not.toHaveBeenCalled();
+    const dates = [...el.querySelectorAll<HTMLElement>('[data-activity-hero] .hidden [data-heat-cell]')].map((c) => c.title);
+    expect(dates.length).toBeGreaterThan(330);
+    expect(el.querySelector('[data-current-streak]')).not.toBeNull();
+    expect(el.querySelector('[data-year-streak]')!.textContent).toContain('stats.activity.recent.streak');
+  });
+
+  it('says "last 12 months" when they have no play days', () => {
+    const { el } = setup(activity({ activeDays: 0, days: [] }), null);
+    expect(el.querySelector('[data-activity-empty]')!.textContent).toContain('stats.activity.recent.emptyTitle');
   });
 
   it('points to the diary when the year has no play days', () => {

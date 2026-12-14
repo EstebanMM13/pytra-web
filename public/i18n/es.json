@@ -1715,7 +1715,14 @@
       "emptyText": "El diario guarda lo que juegas cada día: con él verás aquí tu calendario y tus rachas.",
       "emptyCta": "Ir al diario",
       "heatmapHint": "Toca un día para ver sus horas y abrirlo en el diario.",
-      "openDay": "Ver en el diario"
+      "openDay": "Ver en el diario",
+      "recent": {
+        "label": "Últimos 12 meses",
+        "emptyTitle": "Aún no hay días apuntados en los últimos 12 meses",
+        "hours": "Horas en 12 meses",
+        "streak": "Mejor racha en 12 meses",
+        "activeShare": "{{share}} de los últimos 12 meses"
+      }
     },
     "platforms": {
       "subtitle": "Dónde juegas y cuánto.",
@@ -1940,7 +1947,6 @@
     },
     "collection": {
       "label": "Secciones de la colección"
-    },
-    "allTimeOnly": "Solo historial completo"
+    }
   }
 }

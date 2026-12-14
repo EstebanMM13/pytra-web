@@ -74,10 +74,10 @@ describe('Stats habits page', () => {
     expect(el.querySelector('[data-stats-tab="habits"]')!.getAttribute('aria-current')).toBe('page');
   });
 
-  it('shows all time without hours per month, the activity marked with the current year', () => {
+  it('shows all time without hours per month, the activity marked as the last 12 months', () => {
     const el = setup();
     expect(years(el)).toEqual({ 'app-stats-activity': 'all', 'app-stats-habits': 'all', 'app-stats-ratings': 'all' });
-    expect(el.querySelector('[data-activity-year]')!.textContent!.trim()).toBe(String(new Date().getFullYear()));
+    expect(el.querySelector('[data-activity-recent]')!.textContent!.trim()).toBe('stats.activity.recent.label');
   });
 
   it('gives every section the picked year, with its hours per month', () => {
@@ -88,7 +88,7 @@ describe('Stats habits page', () => {
       'app-stats-habits': '2024',
       'app-stats-ratings': '2024',
     });
-    expect(el.querySelector('[data-activity-year]')).toBeNull();
+    expect(el.querySelector('[data-activity-recent]')).toBeNull();
   });
 
   it('marks the section of the URL anchor', () => {

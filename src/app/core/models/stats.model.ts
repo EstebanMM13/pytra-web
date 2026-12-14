@@ -268,7 +268,11 @@ export interface WeekdayActivity {
  * all-time; the current one is alive while its last day is yesterday, today or tomorrow (the server's UTC date can lag the user's).
  */
 export interface ActivityStats {
+  /** The year of the data; for the last 12 months, the current year. */
   year: number;
+  /** First and last day of the data (YYYY-MM-DD): a calendar year or the last 12 months up to today. */
+  from?: string;
+  to?: string;
   totalHours: number;
   activeDays: number;
   days: ActivityDay[];

@@ -52,8 +52,8 @@ const SECTION_ITEMS: readonly StatsSubnavItem[] = HABITS_SECTIONS.map((key) => (
         <h2 class="flex items-center gap-3 font-display text-title font-bold tracking-[-0.02em]">
           {{ 'stats.habits.sections.activity' | translate }}
           @if (year === null) {
-            <!-- All time: the activity is still the current year's. -->
-            <app-stats-period-pill [year]="currentYear" data-activity-year />
+            <!-- All time: the activity covers the last 12 months (a calendar needs a span). -->
+            <app-stats-period-pill label="stats.activity.recent.label" data-activity-recent />
           }
         </h2>
         <app-stats-activity [year]="year">
@@ -79,7 +79,6 @@ export class StatsHabitsPage {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly period = statsPeriod();
   protected readonly items = SECTION_ITEMS;
-  protected readonly currentYear = new Date().getFullYear();
   /** The section in view (the URL's anchor until the page scrolls). */
   protected readonly active = signal<HabitsSection>(
     HABITS_SECTIONS.find((key) => key === inject(ActivatedRoute).snapshot.fragment) ?? HABITS_SECTIONS[0],

@@ -2,7 +2,11 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, signal } f
 import { RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { TranslatePipe } from '@ngx-translate/core';
+import { Observable, combineLatest, map } from 'rxjs';
+import { Game } from '../../core/models/game.model';
+import { SagaStat } from '../../core/models/stats.model';
 import { GameService } from '../../core/services/game.service';
+import { StatsService } from '../../core/services/stats.service';
 import { ICONS } from '../../shared/ui/icons';
 import { SectionHeader } from '../../shared/ui/section-header';
 import { Segmented } from '../../shared/ui/segmented';
@@ -14,15 +18,16 @@ import { statsFormat } from './stats-format';
 import { STATS_HERO_RADIUS } from './stats-hero';
 import { StatsLoadError } from './stats-load-error';
 import { RANKING_OPTIONS, RankingMode } from './stats-ranking';
-import { rankSagas, sagaProgress } from './stats-sagas.logic';
+import { rankSagas, sagaProgress, sagasInYear } from './stats-sagas.logic';
 import { statsSection } from './stats-section';
 import { StatsSpotlight } from './stats-spotlight';
 import { CoverRef, joinParts, ratingShare, shares, topCovers, withArt } from './stats.logic';
 
 /**
  * Sagas ranking (`/stats/collection/sagas`): the first saga of the picked order as the spotlight and
- * every saga by hours or by rating, from the library list. Each opens its saga; the sagas
- * themselves are managed in the library (`/sagas`).
+ * every saga by hours or by rating, from the library list. With a year, only the sagas played in it,
+ * with that year's hours (`/stats/by-saga?year=`). Each opens its saga; the sagas themselves are
+ * managed in the library (`/sagas`).
  */
 @Component({
   selector: 'app-stats-sagas',
@@ -42,7 +47,7 @@ import { CoverRef, joinParts, ratingShare, shares, topCovers, withArt } from './
   templateUrl: './stats-sagas.html',
 })
 export class StatsSagas {
-  /** The period on screen; null for all time (this section is all time only, for now). */
+  /** The period on screen; null for all time. */
   readonly year = input<number | null>(null);
   protected readonly icons = ICONS;
   protected readonly preview = STATS_LIST_PREVIEW;
@@ -50,14 +55,27 @@ export class StatsSagas {
   protected readonly rankingOptions = RANKING_OPTIONS;
   protected readonly ranking = signal<RankingMode>('hours');
   private readonly games = inject(GameService);
+  private readonly stats = inject(StatsService);
   private readonly format = statsFormat();
-  protected readonly section = statsSection(() => this.games.findAll());
+  protected readonly section = statsSection(
+    (year): Observable<{ games: Game[]; yearSagas: SagaStat[] | null }> =>
+      year === null
+        ? this.games.findAll().pipe(map((games) => ({ games, yearSagas: null })))
+        : combineLatest([this.games.findAll(), this.stats.getBySaga(year)]).pipe(
+            map(([games, yearSagas]) => ({ games, yearSagas })),
+          ),
+    this.year,
+  );
   protected readonly state = this.section.state;
 
-  private readonly ranked = computed(() => rankSagas(sagaProgress(this.state().data ?? []), this.ranking()));
+  private readonly ranked = computed(() => {
+    const data = this.state().data;
+    const progress = sagaProgress(data?.games ?? []);
+    return rankSagas(data?.yearSagas ? sagasInYear(progress, data.yearSagas) : progress, this.ranking());
+  });
 
   private coversOf(sagaId: number, limit: number): CoverRef[] {
-    return topCovers(this.state().data ?? [], (g) => g.sagaId === sagaId, limit);
+    return topCovers(this.state().data?.games ?? [], (g) => g.sagaId === sagaId, limit);
   }
 
   private playedOf(saga: { played: number; total: number }): string {

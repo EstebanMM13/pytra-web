@@ -88,7 +88,7 @@ const STUDIO_LINK: readonly string[] = ['/stats/studio'];
   templateUrl: './stats-studios.html',
 })
 export class StatsStudios {
-  /** The period on screen; null for all time (this section is all time only, for now). */
+  /** The period on screen; null for all time. */
   readonly year = input<number | null>(null);
   protected readonly icons = ICONS;
   protected readonly studioLink = STUDIO_LINK;
@@ -107,12 +107,15 @@ export class StatsStudios {
   );
   protected readonly text = computed(() => KIND_TEXT[this.kind()]);
 
-  // All-time data: the year param is ignored.
-  private readonly developers = statsSection(() =>
-    // Same parameters as the hub teaser: one shared cache entry.
-    this.stats.getByDeveloper(DEVELOPER_RANKING_LIMIT, DEVELOPER_MIN_RATED_GAMES),
+  private readonly developers = statsSection(
+    // Same parameters as the hub teaser: one shared cache entry for all time.
+    (year) => this.stats.getByDeveloper(year, DEVELOPER_RANKING_LIMIT, DEVELOPER_MIN_RATED_GAMES),
+    this.year,
   );
-  private readonly publishers = statsSection(() => this.stats.getByPublisher(DEVELOPER_RANKING_LIMIT, DEVELOPER_MIN_RATED_GAMES));
+  private readonly publishers = statsSection(
+    (year) => this.stats.getByPublisher(year, DEVELOPER_RANKING_LIMIT, DEVELOPER_MIN_RATED_GAMES),
+    this.year,
+  );
   protected readonly section = computed(() => (this.kind() === 'publisher' ? this.publishers : this.developers));
   protected readonly state = computed(() => this.section().state());
   private readonly library = statsLibrary();

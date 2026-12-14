@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
-import { LucideDynamicIcon } from '@lucide/angular';
 import { TranslatePipe } from '@ngx-translate/core';
 import { combineLatest, map, of } from 'rxjs';
 import { TopRatedGame } from '../../core/models/stats.model';
@@ -14,7 +13,6 @@ import { StatsBar, StatsBarList } from './stats-bar-list';
 import { statsFormat } from './stats-format';
 import { statsLibrary } from './stats-library';
 import { StatsLoadError } from './stats-load-error';
-import { ICONS } from '../../shared/ui/icons';
 import { StatsLayout } from './stats-layout';
 import { statsPeriod } from './stats-period';
 import { StatsSubnav, StatsSubnavItem } from './stats-subnav';
@@ -44,6 +42,8 @@ const RANKING_PREVIEW = 10;
 /** The rankings to pick from, in order; the picked one is in `?by=` (the first one without it). */
 const GAME_RANKINGS = ['mostPlayed', 'topRated', 'mostReplayed', 'longestRuns', 'shortGems', 'mostDaysPlayed'] as const;
 type GameRanking = (typeof GAME_RANKINGS)[number];
+/** Rankings that read the picked year's summary; the others come from the year's game rankings. */
+const SUMMARY_RANKINGS: ReadonlySet<GameRanking> = new Set<GameRanking>(['mostPlayed', 'topRated']);
 
 /** The ranking on screen. */
 interface Ranking {
@@ -65,7 +65,6 @@ interface Ranking {
 @Component({
   selector: 'app-stats-games',
   imports: [
-    LucideDynamicIcon,
     TranslatePipe,
     SectionHeader,
     Segmented,
@@ -80,7 +79,6 @@ interface Ranking {
   templateUrl: './stats-games.html',
 })
 export class StatsGames {
-  protected readonly icons = ICONS;
   protected readonly period = statsPeriod();
   private readonly stats = inject(StatsService);
   private readonly format = statsFormat();
@@ -94,14 +92,16 @@ export class StatsGames {
   protected readonly playModeOptions = PLAY_MODE_OPTIONS;
   protected readonly playMode = signal<PlayMode>('single');
 
-  // All-time data: the year param is ignored.
-  protected readonly section = statsSection(() =>
-    combineLatest([
-      this.stats.getMostPlayedSingleplayer(STATS_RANKING_LIMIT),
-      this.stats.getMostPlayedOnline(STATS_RANKING_LIMIT),
-      this.stats.getTopRatedGames(STATS_RANKING_LIMIT),
-      this.stats.getGameRankings(),
-    ]),
+  // Most played and top rated are all time here; with a year they come from the year summary below.
+  protected readonly section = statsSection(
+    (year) =>
+      combineLatest([
+        this.stats.getMostPlayedSingleplayer(STATS_RANKING_LIMIT),
+        this.stats.getMostPlayedOnline(STATS_RANKING_LIMIT),
+        this.stats.getTopRatedGames(STATS_RANKING_LIMIT),
+        this.stats.getGameRankings(year),
+      ]),
+    this.period.year,
   );
   protected readonly state = this.section.state;
   /** The picked year's summary (its most played, top rated and online games); null for all time. */
@@ -109,10 +109,6 @@ export class StatsGames {
     (year) => (year === null ? of(null) : this.stats.getYearSummary(year)),
     this.period.year,
   ).state;
-  /** Rankings of the picked year; the others are all time until the API filters them by year. */
-  private readonly yearRankings: ReadonlySet<GameRanking> = new Set<GameRanking>(['mostPlayed', 'topRated']);
-  /** A year is picked but the ranking on screen is all time. */
-  protected readonly allTimeOnly = computed(() => this.period.year() !== null && !this.yearRankings.has(this.by()));
   private readonly library = statsLibrary();
   private readonly covers = computed(() => coverMap(this.library() ?? []));
   /** Library games by id, for each row's small line (runs, hours) the rankings do not send. */
@@ -178,7 +174,7 @@ export class StatsGames {
   /** The picked ranking; null until the data loads (and the picked year's summary, when it needs it). */
   protected readonly ranking = computed<Ranking | null>(() => {
     const by = this.by();
-    if (this.period.year() !== null && this.yearRankings.has(by) && !this.yearSummary().data) return null;
+    if (this.period.year() !== null && SUMMARY_RANKINGS.has(by) && !this.yearSummary().data) return null;
     return this.rankings().find((r) => r.key === by) ?? null;
   });
 

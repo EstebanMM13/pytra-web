@@ -21,17 +21,18 @@ import { StatsHero } from './stats-hero';
 import { StatsLoadError } from './stats-load-error';
 import { statsSection } from './stats-section';
 import {
-  HEATMAP_HALVES,
   HeatCell,
-  activeDayShare,
-  buildHeatmap,
+  activityWindow,
+  buildWindowHeatmap,
   percentFormat,
   recordDay,
   yearLongestStreak,
   isoToUtcDate,
-  hoursTrend,
   weekdayDate,
   weekdayShortLabels,
+  windowActiveShare,
+  windowHalves,
+  windowHoursTrend,
 } from './stats.logic';
 
 /**
@@ -68,16 +69,26 @@ export class StatsActivity {
   private readonly stats = inject(StatsService);
   private readonly format = statsFormat();
 
-  /** The year on screen; null for the API's current one. */
+  /** The year on screen; null for the last 12 months (all time has no single calendar to draw). */
   readonly year = input<number | null>(null);
-  protected readonly section = statsSection((year) => this.stats.getActivity(year), this.year);
+  protected readonly section = statsSection(
+    (year) => (year === null ? this.stats.getRecentActivity() : this.stats.getActivity(year)),
+    this.year,
+  );
+  /** Whether the last 12 months are on screen (texts say "12 months" instead of "the year"). */
+  protected readonly recent = computed(() => this.year() === null);
   protected readonly state = this.section.state;
   /** Today (YYYY-MM-DD), read once: the current year and the trend's last month. */
   private readonly today = todayIso();
   private readonly currentYear = Number(this.today.slice(0, 4));
 
-  /** The year on screen: the API's answer, else the requested one, else the current year. */
+  /** The year of the data (the current one for the last 12 months): streak dates outside it show their year. */
   private readonly viewYear = computed(() => this.state().data?.year ?? this.year() ?? this.currentYear);
+  /** The days on screen: the answer's calendar year or last 12 months. */
+  private readonly window = computed(() => {
+    const data = this.state().data;
+    return data ? activityWindow(data) : null;
+  });
   protected readonly months = computed(() => monthLabels(this.format.lang(), 'short'));
   /** Monday, Wednesday and Friday rows are labelled (GitHub style); the others stay blank. */
   protected readonly rowLabels = computed(() =>
@@ -86,28 +97,35 @@ export class StatsActivity {
 
   protected readonly heatmap = computed(() => {
     const data = this.state().data;
-    return data ? buildHeatmap(data.year, data.days) : null;
+    const window = this.window();
+    return data && window ? buildWindowHeatmap(window, data.days) : null;
   });
   /**
-   * Hours per month of the viewed year (see `hoursTrend`): the hours tile's sparkline. It adds up
+   * Hours per month of the viewed days (see `windowHoursTrend`): the hours tile's sparkline. It adds up
    * the same diary days as the tile's figure (the API's `totalHours` is their sum), and only its
    * shape is drawn, so a rounding difference would not show.
    */
   protected readonly hoursTrend = computed(() => {
     const data = this.state().data;
-    return data ? hoursTrend(data.days, data.year, this.today) : null;
+    const window = this.window();
+    return data && window ? windowHoursTrend(data.days, window, this.today) : null;
   });
-  /** Share of the year's days played (elapsed days for the current year): the active days meter. */
+  /** Share of the viewed days played (elapsed days only): the active days meter. */
   protected readonly activeShare = computed(() => {
     const data = this.state().data;
-    return data ? activeDayShare(data.activeDays, data.year, this.today) : null;
+    const window = this.window();
+    return data && window ? windowActiveShare(data.activeDays, window, this.today) : null;
   });
   protected readonly activeShareHint = computed(() => {
     const share = this.activeShare();
-    return share === null ? null : this.format.text('stats.activity.activeShare', { share: percentFormat(this.format.locale())(share) });
+    const key = this.recent() ? 'stats.activity.recent.activeShare' : 'stats.activity.activeShare';
+    return share === null ? null : this.format.text(key, { share: percentFormat(this.format.locale())(share) });
   });
-  /** Only the current year has a live streak; a past year shows its record day in that tile. */
-  protected readonly isCurrentYear = computed(() => this.viewYear() === this.currentYear);
+  /** Only days reaching today have a live streak; a past year shows its record day in that tile. */
+  protected readonly isCurrentYear = computed(() => {
+    const window = this.window();
+    return window ? window.from <= this.today && this.today <= window.to : this.year() === null || this.year() === this.currentYear;
+  });
   /** The year's own best streak: the API's streaks are all-time, the same for every year. */
   protected readonly yearStreak = computed(() => yearLongestStreak(this.state().data?.days ?? []));
   protected readonly record = computed(() => recordDay(this.state().data?.days ?? []));
@@ -135,7 +153,8 @@ export class StatsActivity {
 
   protected readonly halves = computed(() => {
     const data = this.state().data;
-    return data ? HEATMAP_HALVES.map((half) => buildHeatmap(data.year, data.days, half.fromMonth, half.toMonth)) : [];
+    const window = this.window();
+    return data && window ? windowHalves(window).map((half) => buildWindowHeatmap(half, data.days)) : [];
   });
 
 

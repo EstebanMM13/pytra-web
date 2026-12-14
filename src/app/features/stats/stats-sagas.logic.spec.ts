@@ -1,5 +1,5 @@
 import { Game } from '../../core/models/game.model';
-import { rankSagas, sagaInsights, sagaProgress } from './stats-sagas.logic';
+import { rankSagas, sagaInsights, sagaProgress, sagasInYear } from './stats-sagas.logic';
 
 const game = (id: number, sagaId: number | null, played: boolean, hours = 0, reviewStatus = 'CONFIRMED'): Game =>
   ({
@@ -67,5 +67,19 @@ describe('saga insights', () => {
 
   it('has nothing to point at without sagas', () => {
     expect(sagaInsights([])).toEqual({ complete: 0, inProgress: 0, notStarted: 0, closest: null, longest: null });
+  });
+});
+
+describe('sagasInYear', () => {
+  it("keeps the sagas played in the year with that year's hours, progress and rating untouched", () => {
+    const sagas = [
+      { sagaId: 1, name: 'Zelda', played: 2, total: 3, hours: 90, avgRating: 9 },
+      { sagaId: 2, name: 'Halo', played: 1, total: 4, hours: 40, avgRating: 7 },
+    ];
+    const year = [
+      { sagaId: 1, sagaName: 'Zelda', gameCount: 1, totalHours: 12 },
+      { sagaId: null, sagaName: 'Sin saga', gameCount: 2, totalHours: 30 },
+    ];
+    expect(sagasInYear(sagas, year)).toEqual([{ sagaId: 1, name: 'Zelda', played: 2, total: 3, hours: 12, avgRating: 9 }]);
   });
 });

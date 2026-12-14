@@ -52,7 +52,7 @@ describe('Stats summary', () => {
           provide: StatsService,
           useValue: {
             getYears: () => of([2026, 2024]),
-            getActivity: () =>
+            getRecentActivity: () =>
               of({ currentStreak: { length: 4 }, longestStreak: { length: 12 }, activeDays: 30 }),
             getByYear: () => of([{ year: 2024, totalHours: 80 }, { year: 2026, totalHours: 12.5 }]),
             // Undated runs and online hours outside the diary: the all-time total is above the years' 92,5 h.

@@ -52,7 +52,7 @@ export class StatsService {
   private readonly inProgress = this.cache.resource(() =>
     this.http.get<InProgressExperience[]>(`${this.baseUrl}/in-progress`),
   );
-  private readonly bySaga = this.cache.resource(() => this.http.get<SagaStat[]>(`${this.baseUrl}/by-saga`));
+  private readonly bySaga = new Map<YearKey, CachedResource<SagaStat[]>>();
   /** One cached resource per limit (callers use a few fixed limits: the dashboard, the run rank). */
   private readonly topRated = new Map<number, CachedResource<TopRatedExperience[]>>();
   private readonly topRatedGames = new Map<number, CachedResource<TopRatedGame[]>>();
@@ -60,19 +60,18 @@ export class StatsService {
   private readonly mostPlayedOnline = new Map<number, CachedResource<MostPlayedGame[]>>();
   /** Per-year resources of the stats hub sections; the key `all` is the request without a year. */
   private readonly activity = new Map<YearKey, CachedResource<ActivityStats>>();
+  private readonly recentActivity = this.cache.resource(() =>
+    this.http.get<ActivityStats>(`${this.baseUrl}/activity`, { params: { range: 'last12' } }),
+  );
   private readonly byPlatform = new Map<YearKey, CachedResource<PlatformStats>>();
   private readonly completion = new Map<YearKey, CachedResource<CompletionStats>>();
   private readonly ratings = new Map<YearKey, CachedResource<RatingStats>>();
   private readonly byDeveloper = new Map<string, CachedResource<DeveloperStats>>();
   private readonly byPublisher = new Map<string, CachedResource<DeveloperStats>>();
-  private readonly byReleaseEra = this.cache.resource(() =>
-    this.http.get<ReleaseEraStats>(`${this.baseUrl}/by-release-era`),
-  );
-  private readonly byGenre = this.cache.resource(() => this.http.get<GenreStat[]>(`${this.baseUrl}/by-genre`));
+  private readonly byReleaseEra = new Map<YearKey, CachedResource<ReleaseEraStats>>();
+  private readonly byGenre = new Map<YearKey, CachedResource<GenreStat[]>>();
   private readonly playFacts = this.cache.resource(() => this.http.get<PlayFacts>(`${this.baseUrl}/play-facts`));
-  private readonly gameRankings = this.cache.resource(() =>
-    this.http.get<GameRankings>(`${this.baseUrl}/game-rankings`, { params: { limit: STATS_RANKING_LIMIT } }),
-  );
+  private readonly gameRankings = new Map<YearKey, CachedResource<GameRankings>>();
 
   /** Cached (see `UserDataCache`): may emit the cached summary, then a fresher one. */
   getSummary(): Observable<StatsSummary> {
@@ -110,14 +109,17 @@ export class StatsService {
     return this.inProgress.get();
   }
 
-  /** Cached (see `UserDataCache`). */
-  getBySaga(): Observable<SagaStat[]> {
-    return this.bySaga.get();
+  /** Hours and games per saga of a year (the games played in it; null: all time). Cached per year. */
+  getBySaga(year: number | null = null): Observable<SagaStat[]> {
+    return this.perYear(this.bySaga, year, 'by-saga').get();
   }
 
-  /** Hours and games per genre (all time). Cached (see `UserDataCache`): the hub and the genres section share it. */
-  getByGenre(): Observable<GenreStat[]> {
-    return this.byGenre.get();
+  /**
+   * Hours and games per genre of a year (the games played in it; null: all time). Cached per year: the hub
+   * and the genres section share it.
+   */
+  getByGenre(year: number | null = null): Observable<GenreStat[]> {
+    return this.perYear(this.byGenre, year, 'by-genre').get();
   }
 
   /** Rated runs (and online ratings), one entry each: the run rank of a run's page. Cached per limit. */
@@ -148,42 +150,56 @@ export class StatsService {
     return this.perYear(this.activity, year, 'activity').get();
   }
 
+  /** Diary activity of the last 12 months (up to today) plus all-time streaks. Cached. */
+  getRecentActivity(): Observable<ActivityStats> {
+    return this.recentActivity.get();
+  }
+
   /** Hours, runs and ratings per platform of a year (null: all time). Cached per year. */
   getByPlatform(year: number | null = null): Observable<PlatformStats> {
     return this.perYear(this.byPlatform, year, 'by-platform').get();
   }
 
-  /** Top developers by hours and by rating (all time). Cached per parameters. */
-  getByDeveloper(limit = DEVELOPER_RANKING_LIMIT, minRatedGames = DEVELOPER_MIN_RATED_GAMES): Observable<DeveloperStats> {
-    return this.studioRanking(this.byDeveloper, 'by-developer', limit, minRatedGames);
+  /** Top developers by hours and by rating of a year (null: all time). Cached per parameters. */
+  getByDeveloper(
+    year: number | null = null,
+    limit = DEVELOPER_RANKING_LIMIT,
+    minRatedGames = DEVELOPER_MIN_RATED_GAMES,
+  ): Observable<DeveloperStats> {
+    return this.studioRanking(this.byDeveloper, 'by-developer', year, limit, minRatedGames);
   }
 
-  /** Top publishers by hours and by rating (all time); each stat's `developer` holds the publisher. */
-  getByPublisher(limit = DEVELOPER_RANKING_LIMIT, minRatedGames = DEVELOPER_MIN_RATED_GAMES): Observable<DeveloperStats> {
-    return this.studioRanking(this.byPublisher, 'by-publisher', limit, minRatedGames);
+  /** Top publishers by hours and by rating of a year (null: all time); each stat's `developer` holds the publisher. */
+  getByPublisher(
+    year: number | null = null,
+    limit = DEVELOPER_RANKING_LIMIT,
+    minRatedGames = DEVELOPER_MIN_RATED_GAMES,
+  ): Observable<DeveloperStats> {
+    return this.studioRanking(this.byPublisher, 'by-publisher', year, limit, minRatedGames);
   }
 
   /** A studio ranking (`path`) cached per parameters. */
   private studioRanking(
     resources: Map<string, CachedResource<DeveloperStats>>,
     path: string,
+    year: number | null,
     limit: number,
     minRatedGames: number,
   ): Observable<DeveloperStats> {
-    const key = `${limit}:${minRatedGames}`;
+    const key = `${year ?? 'all'}:${limit}:${minRatedGames}`;
     let resource = resources.get(key);
     if (!resource) {
-      resource = this.cache.resource(() =>
-        this.http.get<DeveloperStats>(`${this.baseUrl}/${path}`, { params: { limit, minRatedGames } }),
-      );
+      const params: Record<string, number> = { limit, minRatedGames };
+      if (year !== null) params['year'] = year;
+      resource = this.cache.resource(() => this.http.get<DeveloperStats>(`${this.baseUrl}/${path}`, { params }));
       resources.set(key, resource);
     }
     return resource.get();
   }
 
-  /** Games per release decade and year (all time). Cached (see `UserDataCache`). */
-  getByReleaseEra(): Observable<ReleaseEraStats> {
-    return this.byReleaseEra.get();
+  /** Games per release decade and year (the games played in a year; null: all time). Cached per year. */
+  getByReleaseEra(year: number | null = null): Observable<ReleaseEraStats> {
+    return this.perYear(this.byReleaseEra, year, 'by-release-era').get();
   }
 
   /** Completion habits of a year (null: all time). Cached per year. */
@@ -196,9 +212,12 @@ export class StatsService {
     return this.perYear(this.ratings, year, 'ratings').get();
   }
 
-  /** Replays, longest runs, short gems, diary days and pending games (all time). Cached: the hub and the Games section share it. */
-  getGameRankings(): Observable<GameRankings> {
-    return this.gameRankings.get();
+  /**
+   * Replays, longest runs, short gems, diary days and pending games of a year (null: all time; the pending
+   * games do not depend on it). Cached per year: the hub and the Games section share it.
+   */
+  getGameRankings(year: number | null = null): Observable<GameRankings> {
+    return this.perYear(this.gameRankings, year, 'game-rankings', { limit: STATS_RANKING_LIMIT }).get();
   }
 
   /** Every run's year, platform, hours and days to finish, for the library's run filters. Cached. */
@@ -206,12 +225,18 @@ export class StatsService {
     return this.playFacts.get();
   }
 
-  /** The cached resource of `path?year=<year>` (no param for null), created on first use. */
-  private perYear<T>(resources: Map<YearKey, CachedResource<T>>, year: number | null, path: string): CachedResource<T> {
+  /** The cached resource of `path?year=<year>` (no year param for null) plus `params`, created on first use. */
+  private perYear<T>(
+    resources: Map<YearKey, CachedResource<T>>,
+    year: number | null,
+    path: string,
+    params: Record<string, number> = {},
+  ): CachedResource<T> {
     const key: YearKey = year ?? 'all';
     let resource = resources.get(key);
     if (!resource) {
-      const options = year === null ? {} : { params: { year } };
+      const all = year === null ? params : { ...params, year };
+      const options = Object.keys(all).length ? { params: all } : {};
       resource = this.cache.resource(() => this.http.get<T>(`${this.baseUrl}/${path}`, options));
       resources.set(key, resource);
     }

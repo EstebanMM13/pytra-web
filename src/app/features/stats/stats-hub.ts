@@ -146,7 +146,8 @@ export class StatsHub {
   private readonly stats = inject(StatsService);
   private readonly format = statsFormat();
 
-  protected readonly activity = teaser(() => this.stats.getActivity());
+  /** The last 12 months, like the Habits activity with all time selected (one cached request). */
+  protected readonly activity = teaser(() => this.stats.getRecentActivity());
   protected readonly byYear = teaser(() => this.stats.getByYear());
   /** All-time totals, like the dashboard: every run (dated or not) plus every online hour. */
   private readonly summary = teaser(() => this.stats.getSummary());
@@ -154,7 +155,7 @@ export class StatsHub {
   protected readonly platforms = teaser(() => this.stats.getByPlatform());
   // Same parameters as the studios section: one shared cache entry.
   protected readonly developers = teaser(() =>
-    this.stats.getByDeveloper(DEVELOPER_RANKING_LIMIT, DEVELOPER_MIN_RATED_GAMES),
+    this.stats.getByDeveloper(null, DEVELOPER_RANKING_LIMIT, DEVELOPER_MIN_RATED_GAMES),
   );
   protected readonly completion = teaser(() => this.stats.getCompletion());
   private readonly ratings = teaser(() => this.stats.getRatings());

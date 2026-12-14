@@ -158,8 +158,10 @@ export class StatsPeriodNav {
     '[class]': "year() === null ? 'bg-brand-tint text-brand-lighter' : 'bg-gold-tint font-mono text-gold-tint-fg'",
     '[attr.data-period-pill]': "year() ?? 'all'",
   },
-  template: `{{ year() ?? ('stats.period.all' | translate) }}`,
+  template: `{{ year() ?? (label() ?? 'stats.period.all' | translate) }}`,
 })
 export class StatsPeriodPill {
   readonly year = input<number | null>(null);
+  /** Translation key shown instead of "Todo" when there is no year (e.g. the last 12 months). */
+  readonly label = input<string | null>(null);
 }

@@ -6,7 +6,9 @@
       data-activity-empty
     >
       <svg [lucideIcon]="icons.notebookPen" [size]="28" class="text-brand-light" aria-hidden="true"></svg>
-      <p class="text-body font-medium text-text-2">{{ 'stats.activity.emptyTitle' | translate: { year: a.year } }}</p>
+      <p class="text-body font-medium text-text-2">
+        {{ recent() ? ('stats.activity.recent.emptyTitle' | translate) : ('stats.activity.emptyTitle' | translate: { year: a.year }) }}
+      </p>
       <p class="max-w-sm text-sm text-muted">{{ 'stats.activity.emptyText' | translate }}</p>
       <a
         routerLink="/diary"
@@ -21,7 +23,7 @@
     <app-stat-strip role="region" class="grid-cols-2 sm:grid-cols-4" [attr.aria-label]="'stats.activity.statsLabel' | translate">
       <app-stat-card
         [icon]="icons.clock"
-        [label]="'stats.activity.hours' | translate"
+        [label]="(recent() ? 'stats.activity.recent.hours' : 'stats.activity.hours') | translate"
         [value]="a.totalHours | hours"
         [hint]="perDayHint()"
         [trend]="hoursTrend()"
@@ -33,7 +35,7 @@
         [hint]="activeShareHint()"
         [meter]="activeShare()"
       />
-      <!-- The live streak only means something this year; a past year shows its biggest day instead. -->
+      <!-- The live streak only means something when the days reach today; a past year shows its biggest day instead. -->
       @if (isCurrentYear()) {
         <app-stat-card
           [icon]="icons.flame"
@@ -56,7 +58,7 @@
       <app-stat-card
         [icon]="icons.trophy"
         tone="gold"
-        [label]="'stats.activity.yearStreak' | translate"
+        [label]="(recent() ? 'stats.activity.recent.streak' : 'stats.activity.yearStreak') | translate"
         [value]="'stats.days' | translatePlural: yearStreak().length"
         [hint]="streakRange(yearStreak())"
         data-year-streak
@@ -66,8 +68,11 @@
     <!-- Hero: the year's heatmap, set apart with the dashboard's glow and a flame watermark. -->
     <app-stats-hero class="p-[18px] md:p-[22px]" [watermark]="icons.flame" data-activity-hero>
       <app-section-header class="mb-3.5" [label]="'stats.activity.heatmap' | translate" />
-      <div role="img" [attr.aria-label]="('stats.activity.heatmap' | translate) + ' ' + a.year">
-        <!-- Phones: two half-year strips (about 10px cells); md+: the whole year in one strip. -->
+      <div
+        role="img"
+        [attr.aria-label]="('stats.activity.heatmap' | translate) + ' ' + (recent() ? ('stats.activity.recent.label' | translate) : a.year)"
+      >
+        <!-- Phones: two half strips (about 10px cells); md+: the whole year or 12 months in one strip. -->
         <div class="flex flex-col gap-4 md:hidden">
           @for (half of halves(); track $index) {
             <ng-container *ngTemplateOutlet="heat; context: { $implicit: half }" />

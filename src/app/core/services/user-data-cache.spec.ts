@@ -269,7 +269,7 @@ describe('UserDataCache (through the cached services)', () => {
     expect(revisit).toEqual([{ ratedCount: 3 }]);
     http.expectOne(ratingsUrl).flush({ ratedCount: 3 });
 
-    stats.getByDeveloper(10, 2).subscribe();
+    stats.getByDeveloper(null, 10, 2).subscribe();
     http.expectOne(`${API_BASE_URL}/stats/by-developer?limit=10&minRatedGames=2`).flush({});
   });
   it('drops every stats hub section on a write so the next read waits for fresh data', () => {
@@ -282,6 +282,13 @@ describe('UserDataCache (through the cached services)', () => {
       [() => stats.getByReleaseEra(), `${base}/by-release-era`],
       [() => stats.getCompletion(2025), `${base}/completion?year=2025`],
       [() => stats.getRatings(), `${base}/ratings`],
+      [() => stats.getRecentActivity(), `${base}/activity?range=last12`],
+      [() => stats.getBySaga(2025), `${base}/by-saga?year=2025`],
+      [() => stats.getByGenre(2025), `${base}/by-genre?year=2025`],
+      [() => stats.getByDeveloper(2025), `${base}/by-developer?limit=0&minRatedGames=2&year=2025`],
+      [() => stats.getByPublisher(2025), `${base}/by-publisher?limit=0&minRatedGames=2&year=2025`],
+      [() => stats.getByReleaseEra(2025), `${base}/by-release-era?year=2025`],
+      [() => stats.getGameRankings(2025), `${base}/game-rankings?limit=50&year=2025`],
     ];
     for (const [read, url] of reads) {
       read().subscribe(() => undefined);

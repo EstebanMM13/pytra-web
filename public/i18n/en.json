@@ -1715,7 +1715,14 @@
       "emptyText": "The diary keeps what you play each day: with it you will see your calendar and streaks here.",
       "emptyCta": "Go to the diary",
       "heatmapHint": "Tap a day to see its hours and open it in the diary.",
-      "openDay": "Open in the diary"
+      "openDay": "Open in the diary",
+      "recent": {
+        "label": "Last 12 months",
+        "emptyTitle": "No days logged in the last 12 months yet",
+        "hours": "Hours in 12 months",
+        "streak": "Best streak in 12 months",
+        "activeShare": "{{share}} of the last 12 months"
+      }
     },
     "platforms": {
       "subtitle": "Where you play, and how much.",
@@ -1940,7 +1947,6 @@
     },
     "collection": {
       "label": "Collection sections"
-    },
-    "allTimeOnly": "All time only"
+    }
   }
 }

@@ -53,12 +53,19 @@ describe('genreShareBase', () => {
       { totalHours: null, reviewStatus: 'CONFIRMED' as const },
       { totalHours: 50, reviewStatus: 'PENDING_REVIEW' as const },
     ];
-    expect(genreShareBase(library, [{ totalHours: 999 }])).toBe(100);
+    expect(genreShareBase(library, [{ year: 2025, totalHours: 999 }])).toBe(100);
   });
 
   it('falls back to the yearly hours without a library', () => {
-    expect(genreShareBase(null, [{ totalHours: 30 }, { totalHours: 12 }])).toBe(42);
-    expect(genreShareBase([], [{ totalHours: 30 }])).toBe(30);
+    expect(genreShareBase(null, [{ year: 2025, totalHours: 30 }, { year: 2024, totalHours: 12 }])).toBe(42);
+    expect(genreShareBase([], [{ year: 2025, totalHours: 30 }])).toBe(30);
+  });
+
+  it("uses the picked year's hours, not the library's, with a year", () => {
+    const library = [{ totalHours: 100, reviewStatus: 'CONFIRMED' as const }];
+    const years = [{ year: 2025, totalHours: 30 }, { year: 2024, totalHours: 12 }];
+    expect(genreShareBase(library, years, 2024)).toBe(12);
+    expect(genreShareBase(library, years, 2020)).toBe(0);
   });
 });
 

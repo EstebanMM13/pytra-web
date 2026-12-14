@@ -84,14 +84,14 @@ describe('Stats collection page', () => {
     expect(el.querySelector('h1')!.textContent).toContain('stats.genres.heading.lead');
   });
 
-  it('gives the section the picked year, noting the sections that are all time only', () => {
+  it('gives every section the picked year, with no all-time notice', () => {
+    for (const kind of ['sagas', 'genres', 'platforms', 'studios', 'eras']) {
+      const el = setup(kind, { year: '2024' });
+      expect(el.querySelector('[data-stub]')!.getAttribute('data-year')).toBe('2024');
+      expect(el.querySelector('[data-all-time-only]')).toBeNull();
+      TestBed.resetTestingModule();
+    }
     const genres = setup('genres', { year: '2024' });
-    expect(genres.querySelector('[data-stub]')!.getAttribute('data-year')).toBe('2024');
     expect(genres.querySelector('[data-subnav-item="eras"]')!.getAttribute('href')).toBe('/stats/collection/eras?year=2024');
-    expect(genres.querySelector('[data-all-time-only]')).not.toBeNull();
-    TestBed.resetTestingModule();
-    expect(setup('platforms', { year: '2024' }).querySelector('[data-all-time-only]')).toBeNull();
-    TestBed.resetTestingModule();
-    expect(setup('genres').querySelector('[data-all-time-only]')).toBeNull();
   });
 });
