@@ -111,8 +111,14 @@
       </div>
     </app-stats-hero>
 
-    <!-- How the year spread: the page's hours per month (projected) next to the weekdays. -->
-    <div class="grid grid-cols-1 gap-4 md:gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+    <!-- How the year spread: the page's hours per month (projected, a year only) next to the weekdays.
+         The last 12 months have no month card: the weekdays take the whole row instead of leaving half
+         of it empty, under the full-width calendar, so the section reads as one column. -->
+    <div
+      class="grid grid-cols-1 gap-4 md:gap-6"
+      [class]="year() !== null ? 'lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]' : ''"
+      data-activity-spread
+    >
       <ng-container *ngTemplateOutlet="monthSlot" />
       <section class="flex flex-col rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
         <app-section-header class="mb-1" [label]="'stats.activity.weekdays' | translate" />

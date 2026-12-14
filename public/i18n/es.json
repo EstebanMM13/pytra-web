@@ -1694,7 +1694,6 @@
       "activeDays": "Días activos",
       "activeShare": "{{share}} del año",
       "currentStreak": "Racha actual",
-      "longestStreak": "Mejor racha",
       "perDay": "{{hours}} por día jugado",
       "recordDay": "Día récord",
       "yearStreak": "Mejor racha del año",
@@ -1912,7 +1911,6 @@
       "habits": "Hábitos"
     },
     "rankings": {
-      "games": "Juegos",
       "sagas": "Sagas",
       "genres": "Géneros",
       "platforms": "Plataformas",

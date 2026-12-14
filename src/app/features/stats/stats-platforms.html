@@ -27,8 +27,9 @@
     </app-stats-hero>
   }
 
-  <!-- Side by side from lg, both cards take the row's height. -->
-  <div class="grid grid-cols-1 gap-4 md:gap-6 lg:grid-cols-2">
+  <!-- Side by side from lg, both cards take the row's height; a year has no hours by year card, and the
+       platforms card takes the whole row (one column per card present). -->
+  <div class="grid grid-cols-1 gap-4 md:gap-6 lg:auto-cols-[minmax(0,1fr)] lg:grid-flow-col lg:grid-cols-none" data-platform-cards>
     <section class="flex flex-col rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
       <app-section-header class="mb-3" [label]="'stats.rankings.platforms' | translate">
         <app-segmented size="sm" tone="neutral" [options]="rankingOptions" [(value)]="ranking" data-ranking />
@@ -99,8 +100,10 @@
   <app-stats-load-error (retry)="section.retry()" />
 } @else {
   <app-skeleton class="h-[200px] rounded-[14px] md:h-[240px]" />
-  <div class="grid grid-cols-1 gap-4 md:gap-6 lg:grid-cols-2">
+  <div class="grid grid-cols-1 gap-4 md:gap-6 lg:auto-cols-[minmax(0,1fr)] lg:grid-flow-col lg:grid-cols-none">
     <app-skeleton class="h-[320px] rounded-[14px]" />
-    <app-skeleton class="h-[320px] rounded-[14px]" />
+    @if (year() === null) {
+      <app-skeleton class="h-[320px] rounded-[14px]" />
+    }
   </div>
 }

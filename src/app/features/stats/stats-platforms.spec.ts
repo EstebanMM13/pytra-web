@@ -80,6 +80,11 @@ describe('Stats platforms page', () => {
     fixture.detectChanges();
     expect(getByPlatform).toHaveBeenLastCalledWith(2026);
     expect(el.querySelector('[data-platform-years-card]')).toBeNull();
+    // The list alone takes the whole row: one column per card present, no empty half.
+    const cards = el.querySelector('[data-platform-cards]')!;
+    expect(cards.children).toHaveLength(1);
+    expect(cards.className).toContain('lg:grid-flow-col');
+    expect(cards.className).not.toContain('lg:grid-cols-2');
     // The library links keep the year.
     expect(el.querySelector('[data-platform-list] a[data-bar-link]')!.getAttribute('href')).toContain('year=2026');
   });

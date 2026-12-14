@@ -72,6 +72,8 @@ describe('Stats activity block', () => {
     expect(dates.length).toBeGreaterThan(330);
     expect(el.querySelector('[data-current-streak]')).not.toBeNull();
     expect(el.querySelector('[data-year-streak]')!.textContent).toContain('stats.activity.recent.streak');
+    // No month card beside the weekdays: they take the whole row.
+    expect(el.querySelector('[data-activity-spread]')!.className).not.toContain('lg:grid-cols-');
   });
 
   it('says "last 12 months" when they have no play days', () => {
@@ -140,5 +142,7 @@ describe('Stats activity block', () => {
     const { el } = setup(activity({ year: 2025, days: [{ date: '2025-03-02', hours: 4, gameCount: 1 }] }), 2025);
     expect(el.querySelector('[data-activity-hero] [data-heat-cell]')).not.toBeNull();
     expect(el.querySelector('[data-visual="trend"]')).not.toBeNull();
+    // A year has its month card beside the weekdays.
+    expect(el.querySelector('[data-activity-spread]')!.className).toContain('lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]');
   });
 });
