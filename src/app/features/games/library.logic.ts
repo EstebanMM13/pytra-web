@@ -1,4 +1,5 @@
 import { ExperienceStatus } from '../../core/models/experience.model';
+import { RunFact } from '../../core/models/stats.model';
 import { Game, GameCategory } from '../../core/models/game.model';
 import { PlatformRef } from '../../core/models/platform.model';
 import { distinctPlatformRefs } from '../../core/services/platform.logic';
@@ -14,6 +15,7 @@ import {
   matchesReleaseYear,
   picksRuns,
   playFilterCount,
+  runMatches,
 } from './play-filters.logic';
 
 /**
@@ -228,6 +230,46 @@ export function matchesAchievements(game: Game, query: Pick<LibraryQuery, 'plati
 /** Status tabs that are a run's status; the others (backlog, online) are the game's. */
 function runStatus(status: LibraryStatusFilter): ExperienceStatus | null {
   return status === 'ALL' || status === 'PENDIENTE' || status === 'ONLINE' ? null : status;
+}
+
+/** Hours of `run` in the card: the ones played in `year` when the filter has one, else the whole run's. */
+function scopedHours(run: RunFact, year: number | null): number {
+  if (year === null) return run.hours ?? 0;
+  const inYear = run.hoursByYear?.find((y) => y.year === year);
+  if (inYear) return inYear.hours;
+  // Older API (no hours per year), or a run with no hours: the whole run when it is the year's.
+  return !run.hoursByYear?.length && run.year === year ? (run.hours ?? 0) : 0;
+}
+
+/**
+ * Card copies of `games` that show only what the active run filters picked (played year, platform,
+ * days or hours to finish, the status tab and the achievements): the hours of those runs (of the
+ * filter's year, when there is one), their rating, achievements and latest status. Without run
+ * filters, or for a game matched by its online play only, the game is returned as it is.
+ */
+export function scopeToMatchedRuns(games: readonly Game[], query: LibraryQuery, play: PlayIndex | null | undefined): Game[] {
+  if (!play || !picksRuns(query.play, query.platforms)) return [...games];
+  const filters = query.play ?? NO_PLAY_FILTERS;
+  const traits: RunTraits = { status: runStatus(query.status), platinum: query.platinum, fullCompletion: query.fullCompletion };
+  return games.map((game) => {
+    const runs = (play.get(game.id)?.runs ?? []).filter((run) => runMatches(run, filters, query.platforms, traits));
+    if (!runs.length) return game;
+    const latest = runs.reduce((a, b) => (b.experienceId > a.experienceId ? b : a));
+    const ratings = runs.map((run) => run.rating).filter((r): r is number => r !== null && r !== undefined);
+    const knowsRatings = runs.every((run) => run.rating !== undefined);
+    return {
+      ...game,
+      totalHours: runs.reduce((sum, run) => sum + scopedHours(run, filters.year), 0),
+      ...(knowsRatings && {
+        averageRating: ratings.length ? ratings.reduce((a, b) => a + b, 0) / ratings.length : null,
+        bestRating: ratings.length ? Math.max(...ratings) : null,
+      }),
+      hasPlatinum: runs.some((run) => run.platinum ?? game.hasPlatinum ?? false),
+      hasFullCompletion: runs.some((run) => run.fullCompletion ?? game.hasFullCompletion ?? false),
+      lastExperienceStatus: latest.status,
+      lastExperiencePostgame: latest.postgame ?? game.lastExperiencePostgame,
+    };
+  });
 }
 
 /** The run filters, with the achievements and `status` on the same run. */

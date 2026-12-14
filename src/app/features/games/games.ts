@@ -76,6 +76,8 @@ import {
   serializeIdList,
   serializeNameList,
   gameRating,
+  scopeToMatchedRuns,
+  sortGames,
 } from './library.logic';
 import { LibraryFilters } from './library-filters';
 import { LibraryLongestPending } from './library-longest-pending';
@@ -416,7 +418,12 @@ export class Games {
   );
   protected readonly filtered = computed(() =>
     orderLibraryResults(
-      filterGames(this.cardGames(), this.query(), this.playIndex()),
+      // A card shows what the run filters picked (the year's hours, those runs' rating), so sort by that.
+      sortGames(
+        scopeToMatchedRuns(filterGames(this.cardGames(), this.query(), this.playIndex()), this.query(), this.playIndex()),
+        this.query().sort,
+        this.query().reverse ?? false,
+      ),
       this.query().sort,
     ),
   );

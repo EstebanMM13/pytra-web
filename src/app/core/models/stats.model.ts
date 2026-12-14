@@ -521,6 +521,8 @@ export interface RunFact {
   platinum?: boolean;
   fullCompletion?: boolean;
   postgame?: boolean;
+  /** The run's own rating; null when unrated. Absent from older APIs. */
+  rating?: number | null;
 }
 
 export interface YearHours {

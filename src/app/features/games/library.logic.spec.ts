@@ -52,6 +52,7 @@ import {
   parseRatingRange,
   serializeRatingRange,
   parseReverse,
+  scopeToMatchedRuns,
 } from './library.logic';
 
 const PC = { id: 1, name: 'PC', color: '#8A857C' };
@@ -786,5 +787,58 @@ describe('reversed sort', () => {
     expect(parseReverse('1')).toBe(true);
     expect(parseReverse(null)).toBe(false);
     expect(parseReverse('0')).toBe(false);
+  });
+});
+
+describe('scopeToMatchedRuns', () => {
+  // Like The Last of Us: a 2024 run and a 2026 replay with the platinum.
+  const tlou = {
+    id: 1, name: 'The Last of Us', genres: [], category: 'SINGLEPLAYER', reviewStatus: 'CONFIRMED', totalHours: 27.5,
+    averageRating: 9.25, bestRating: 9.5, hasPlatinum: true, hasFullCompletion: true, lastExperienceStatus: 'COMPLETADO',
+  } as unknown as Game;
+  const fact = (over: object) => ({
+    experienceId: 1, gameId: 1, platformId: 1, year: 2024, status: 'COMPLETADO' as const, hours: 14.5, daysToFinish: null,
+    hoursByYear: [{ year: 2024, hours: 14.5 }], platinum: false, fullCompletion: false, postgame: false, rating: 9.5, ...over,
+  });
+  const play = buildPlayIndex({
+    runs: [
+      fact({}),
+      fact({ experienceId: 2, year: 2026, hours: 13, hoursByYear: [{ year: 2025, hours: 1 }, { year: 2026, hours: 12 }], platinum: true, fullCompletion: true, rating: 9 }),
+    ],
+    onlineYears: [],
+  });
+  const query = (over: Partial<LibraryQuery>): LibraryQuery => ({ text: '', status: 'COMPLETADO', sort: 'name', ...over });
+  const year = (y: number) => ({ year: y, days: null, runHours: null });
+
+  it("shows the hours of the filter's year, the rating and achievements of the runs it picked", () => {
+    const [card] = scopeToMatchedRuns([tlou], query({ play: year(2026) }), play);
+    expect(card.totalHours).toBe(12);
+    expect(card.averageRating).toBe(9);
+    expect(card.bestRating).toBe(9);
+    expect(card.hasPlatinum).toBe(true);
+
+    const [older] = scopeToMatchedRuns([tlou], query({ play: year(2024) }), play);
+    expect(older.totalHours).toBe(14.5);
+    expect(older.averageRating).toBe(9.5);
+    expect(older.hasPlatinum).toBe(false);
+    expect(older.hasFullCompletion).toBe(false);
+  });
+
+  it('adds up every picked run, whole, when no year is filtered (platform only)', () => {
+    const [card] = scopeToMatchedRuns([tlou], query({ status: 'ALL', platforms: ['1'] }), play);
+    expect(card.totalHours).toBe(27.5);
+    expect(card.averageRating).toBe(9.25);
+  });
+
+  it('leaves the game as it is without run filters, or when the API sends no play facts', () => {
+    expect(scopeToMatchedRuns([tlou], query({}), play)[0]).toBe(tlou);
+    expect(scopeToMatchedRuns([tlou], query({ play: year(2026) }), null)[0]).toBe(tlou);
+  });
+
+  it("keeps the game's rating when an older API sends no run ratings", () => {
+    const old = buildPlayIndex({ runs: [{ ...fact({ year: 2026, hoursByYear: [{ year: 2026, hours: 14.5 }] }), rating: undefined }], onlineYears: [] });
+    const [card] = scopeToMatchedRuns([tlou], query({ play: year(2026) }), old);
+    expect(card.totalHours).toBe(14.5);
+    expect(card.averageRating).toBe(9.25);
   });
 });
