@@ -5,7 +5,7 @@
   [highlight]="'stats.games.heading.key' | translate"
   [subtitle]="'stats.games.subtitle' | translate"
 >
-  <app-stats-subnav [items]="items()" [active]="by()" label="stats.games.orderLabel" />
+  <app-stats-subnav statsSubnav [items]="items()" [active]="by()" label="stats.games.orderLabel" />
 
   @let s = state();
   @let year = period.year();

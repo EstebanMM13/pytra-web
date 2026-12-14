@@ -39,7 +39,7 @@ import { StatsSubnav, StatsSubnavItem } from './stats-subnav';
       [highlight]="'stats.' + k + '.heading.key' | translate"
       [subtitle]="'stats.' + k + '.subtitle' | translate"
     >
-      <app-stats-subnav [items]="items()" [active]="k" label="stats.collection.label" />
+      <app-stats-subnav statsSubnav [items]="items()" [active]="k" label="stats.collection.label" />
       @switch (k) {
         @case ('sagas') {
           <app-stats-sagas [year]="year()" />

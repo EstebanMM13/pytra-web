@@ -36,7 +36,7 @@ class StatsMonthHoursStub {
 }
 
 describe('Stats habits page', () => {
-  function setup(query: Record<string, string> = {}, fragment: string | null = null) {
+  function setup(query: Record<string, string> = {}, fragment: string | null = null, onFixture?: (detect: () => void) => void) {
     const queryParamMap = new BehaviorSubject(convertToParamMap(query));
     TestBed.configureTestingModule({
       imports: [StatsHabitsPage],
@@ -58,6 +58,7 @@ describe('Stats habits page', () => {
     fixture.detectChanges();
     TestBed.tick();
     fixture.detectChanges();
+    onFixture?.(() => fixture.detectChanges());
     return fixture.nativeElement as HTMLElement;
   }
 
@@ -94,5 +95,33 @@ describe('Stats habits page', () => {
   it('marks the section of the URL anchor', () => {
     const el = setup({}, 'ratings');
     expect(el.querySelector('[data-subnav] [aria-current]')!.getAttribute('data-subnav-item')).toBe('ratings');
+  });
+
+  it('keeps the section nav in the sticky block, its sections scrolling clear of the measured block', () => {
+    const el = setup();
+    expect(el.querySelector('[data-stats-sticky] app-stats-subnav')).not.toBeNull();
+    expect(el.querySelector('#activity')!.className).toContain('var(--stats-sticky-h');
+  });
+
+  it('marks the section in view in the web nav and the phone dropdown alike', () => {
+    let notify: (entries: Partial<IntersectionObserverEntry>[]) => void = () => undefined;
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(callback: (entries: Partial<IntersectionObserverEntry>[]) => void) {
+          notify = callback;
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    let detect = () => undefined as void;
+    const el = setup({}, null, (d) => (detect = d));
+    const play = el.querySelector('#play')!;
+    notify([{ isIntersecting: true, target: play }]);
+    detect();
+    expect(el.querySelector('[data-subnav] [aria-current]')!.getAttribute('data-subnav-item')).toBe('play');
+    expect(el.querySelector('[data-subnav-select] button')!.textContent).toContain('stats.habits.sections.play');
+    vi.unstubAllGlobals();
   });
 });

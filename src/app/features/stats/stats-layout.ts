@@ -41,7 +41,7 @@ import { StatsTab, StatsTabs } from './stats-tabs';
       <!-- A direct child of main, so it sticks for the whole page. -->
       <div
         #sticky
-        class="pt-under-top-bar sticky z-20 -mx-5 flex flex-col gap-1.5 bg-bg/95 px-5 py-2 backdrop-blur-md md:-mx-6 md:px-6 lg:-mx-10 lg:px-10"
+        class="pt-under-top-bar sticky z-20 -mx-5 flex flex-col gap-1.5 bg-bg/95 px-5 py-1.5 backdrop-blur-md sm:py-2 md:-mx-6 md:px-6 lg:-mx-10 lg:px-10"
         data-stats-sticky
       >
         <div class="flex items-center gap-2">

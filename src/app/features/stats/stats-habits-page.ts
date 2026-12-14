@@ -30,7 +30,9 @@ const SECTION_ITEMS: readonly StatsSubnavItem[] = HABITS_SECTIONS.map((key) => (
 /**
  * Habits tab (`/stats/habits`, any period): the diary activity (streaks, calendar, weekdays, and
  * a year's hours per month), how runs end and how long they take, and how they are rated, one
- * anchored section each (`#activity`, `#play`, `#ratings`). The section nav follows the scroll.
+ * anchored section each (`#activity`, `#play`, `#ratings`). The section nav, in the layout's sticky
+ * block, follows the scroll (the underline from `sm`, the dropdown on phones); a section scrolls clear
+ * of that block, whose height the layout measures (`--stats-sticky-h`).
  * All time shows the current year's activity, with its year beside the section title.
  */
 @Component({
@@ -45,10 +47,10 @@ const SECTION_ITEMS: readonly StatsSubnavItem[] = HABITS_SECTIONS.map((key) => (
       [highlight]="'stats.habits.heading.key' | translate"
       [subtitle]="'stats.habits.subtitle' | translate"
     >
-      <app-stats-subnav [items]="items" [active]="active()" label="stats.habits.sections.label" />
+      <app-stats-subnav statsSubnav [items]="items" [active]="active()" label="stats.habits.sections.label" />
 
       @let year = period.year();
-      <section id="activity" class="flex scroll-mt-44 flex-col gap-4 md:scroll-mt-48 md:gap-6" data-habits-section="activity">
+      <section id="activity" class="flex scroll-mt-[calc(var(--stats-sticky-h,9rem)+0.75rem)] flex-col gap-4 md:gap-6" data-habits-section="activity">
         <h2 class="flex items-center gap-3 font-display text-title font-bold tracking-[-0.02em]">
           {{ 'stats.habits.sections.activity' | translate }}
           @if (year === null) {
@@ -63,12 +65,12 @@ const SECTION_ITEMS: readonly StatsSubnavItem[] = HABITS_SECTIONS.map((key) => (
         </app-stats-activity>
       </section>
 
-      <section id="play" class="flex scroll-mt-44 flex-col gap-4 md:scroll-mt-48 md:gap-6" data-habits-section="play">
+      <section id="play" class="flex scroll-mt-[calc(var(--stats-sticky-h,9rem)+0.75rem)] flex-col gap-4 md:gap-6" data-habits-section="play">
         <h2 class="mt-4 font-display text-title font-bold tracking-[-0.02em]">{{ 'stats.habits.sections.play' | translate }}</h2>
         <app-stats-habits [year]="year" />
       </section>
 
-      <section id="ratings" class="flex scroll-mt-44 flex-col gap-4 md:scroll-mt-48 md:gap-6" data-habits-section="ratings">
+      <section id="ratings" class="flex scroll-mt-[calc(var(--stats-sticky-h,9rem)+0.75rem)] flex-col gap-4 md:gap-6" data-habits-section="ratings">
         <h2 class="mt-4 font-display text-title font-bold tracking-[-0.02em]">{{ 'stats.habits.sections.ratings' | translate }}</h2>
         <app-stats-ratings [year]="year" />
       </section>
