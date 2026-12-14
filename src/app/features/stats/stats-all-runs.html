@@ -1,0 +1,82 @@
+@if (runs()) {
+  <section
+    class="flex flex-col rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]"
+    data-all-runs
+  >
+    <app-section-header collapseKey="stats.allRuns" class="mb-2" [label]="'stats.games.allRuns' | translate">
+      <!-- Newest first; one tap flips it -->
+      <button
+        type="button"
+        class="tap-area flex items-center gap-1 text-xs text-muted hover:text-text"
+        [attr.aria-pressed]="order() === 'oldest'"
+        (click)="flipOrder()"
+        data-run-order
+      >
+        <svg [lucideIcon]="icons.arrowUpDown" [size]="13" aria-hidden="true"></svg>
+        {{ (order() === 'newest' ? 'years.order.newest' : 'years.order.oldest') | translate }}
+      </button>
+    </app-section-header>
+    <div class="flex flex-1 flex-col gap-2">
+      @for (run of visibleRuns(); track run.experienceId) {
+        <a
+          [routerLink]="['/games', run.gameId, 'experiences', run.experienceId]"
+          class="block rounded-[10px]"
+          data-run
+        >
+          <app-run-row
+            class="year-run hover-lift"
+            [title]="run.gameName"
+            [meta]="runMeta(run)"
+            [hours]="run.hours"
+            [rating]="run.rating"
+            [platinum]="run.platinum"
+            [fullCompletion]="run.fullCompletion"
+            [coverUrl]="run.coverImageUrl"
+            [coverName]="run.gameName"
+            [backdropUrl]="run.coverImageUrl"
+          >
+            @let role = runRole(run);
+            <span runRowBelow class="mt-1 block text-xs sm:hidden" [class]="roleText[role]">{{
+              'years.role.' + role | translate
+            }}</span>
+            <span class="hidden shrink-0 text-xs whitespace-nowrap sm:block" [class]="roleText[role]" data-run-role>
+              {{ 'years.role.' + role | translate }}
+            </span>
+          </app-run-row>
+        </a>
+      } @empty {
+        <p class="border-t border-divider pt-3 text-sm text-muted">{{ 'common.noData' | translate }}</p>
+      }
+    </div>
+    @if (total() > preview) {
+      <!-- Show all, then the next page each tap while runs are left, then show less -->
+      <button
+        type="button"
+        (click)="toggle()"
+        [disabled]="loadingMore()"
+        [attr.aria-expanded]="expanded()"
+        class="mt-2 flex w-full items-center justify-center gap-1.5 rounded-lg border border-border py-2.5 text-label text-text-2 hover:border-border-strong disabled:opacity-60"
+        data-runs-toggle
+      >
+        @if (!expanded()) {
+          {{ 'years.showAll' | translate: { count: total() } }}
+        } @else if (unread() > 0) {
+          {{ 'stats.games.moreRuns' | translate: { count: nextCount() } }}
+        } @else {
+          {{ 'years.showLess' | translate }}
+        }
+        <svg
+          [lucideIcon]="icons.chevronDown"
+          [size]="16"
+          class="transition-transform"
+          [class.rotate-180]="expanded() && unread() === 0"
+          aria-hidden="true"
+        ></svg>
+      </button>
+    }
+  </section>
+} @else if (failed()) {
+  <app-stats-load-error (retry)="retry()" />
+} @else {
+  <app-skeleton class="h-[320px] rounded-[14px]" />
+}

@@ -108,6 +108,7 @@ describe('Stats games page', () => {
               ]);
             },
             getGameRankings: () => of(RANKINGS),
+            getRuns: () => of({ items: [], total: 0, page: 0, size: 50 }),
             ...overrides,
           },
         },
@@ -135,13 +136,22 @@ describe('Stats games page', () => {
 
   afterEach(() => TestBed.resetTestingModule());
 
-  it('shows one ranking at a time, the most played first, asking the full lists', () => {
+  it('opens on every run, then one ranking at a time, asking the full lists', () => {
     const { el } = setup();
+    expect(el.querySelector('[data-all-runs]')).not.toBeNull();
+    expect(el.querySelector('[data-ranking]')).toBeNull();
+    expect(el.querySelector('[data-year-runs]')).toBeNull();
     expect(
-      [...el.querySelectorAll('[data-ranking]')].map((s) => s.getAttribute('data-ranking')),
+      el.querySelector('[data-subnav] [aria-current="page"]')!.getAttribute('data-subnav-item'),
+    ).toBe('runs');
+    TestBed.resetTestingModule();
+    const ranking = setup('mostPlayed').el;
+    expect(
+      [...ranking.querySelectorAll('[data-ranking]')].map((s) => s.getAttribute('data-ranking')),
     ).toEqual(['mostPlayed']);
-    expect([...el.querySelectorAll('[data-subnav] a')].map((a) => a.getAttribute('href'))).toEqual([
+    expect([...ranking.querySelectorAll('[data-subnav] a')].map((a) => a.getAttribute('href'))).toEqual([
       '/stats/games',
+      '/stats/games?by=mostPlayed',
       '/stats/games?by=topRated',
       '/stats/games?by=mostReplayed',
       '/stats/games?by=longestRuns',
@@ -149,9 +159,9 @@ describe('Stats games page', () => {
       '/stats/games?by=mostDaysPlayed',
     ]);
     expect(
-      el.querySelector('[data-subnav] [aria-current="page"]')!.getAttribute('data-subnav-item'),
+      ranking.querySelector('[data-subnav] [aria-current="page"]')!.getAttribute('data-subnav-item'),
     ).toBe('mostPlayed');
-    expect(el.querySelector('[data-game-rankings]')).toBeNull();
+    expect(ranking.querySelector('[data-game-rankings]')).toBeNull();
     expect(limits).toEqual([STATS_RANKING_LIMIT, STATS_RANKING_LIMIT, STATS_RANKING_LIMIT]);
   });
 
@@ -192,7 +202,7 @@ describe('Stats games page', () => {
     ]);
   });
 
-  it("offers the year's runs as the first section, only with a year", () => {
+  it('offers the runs as the first section, with a year or without', () => {
     const year = setup(
       null,
       { getByYear: () => of([]), getYears: () => of([2025]), getYearSummary: () => of(YEAR) },
@@ -211,10 +221,10 @@ describe('Stats games page', () => {
       '/stats/games?by=mostPlayed&year=2025',
     );
     TestBed.resetTestingModule();
-    expect(keys(setup().el)).not.toContain('runs');
+    expect(keys(setup().el)[0]).toBe('runs');
   });
 
-  it("shows the year's runs on ?by=runs, falling back to the most played without a year", () => {
+  it("shows the year's runs on ?by=runs, every run without a year", () => {
     const runs = setup(
       'runs',
       { getByYear: () => of([]), getYears: () => of([2025]), getYearSummary: () => of(YEAR) },
@@ -228,9 +238,8 @@ describe('Stats games page', () => {
     TestBed.resetTestingModule();
     const allTime = setup('runs');
     expect(allTime.el.querySelector('[data-year-runs]')).toBeNull();
-    expect(allTime.el.querySelector('[data-ranking]')!.getAttribute('data-ranking')).toBe(
-      'mostPlayed',
-    );
+    expect(allTime.el.querySelector('[data-all-runs]')).not.toBeNull();
+    expect(allTime.el.querySelector('[data-ranking]')).toBeNull();
   });
 
   it("ranks the year's online games and best rated games from its summary", () => {
@@ -287,7 +296,7 @@ describe('Stats games page', () => {
       'stats.games.topRated',
     );
 
-    pick(2);
+    pick(3);
     expect(navigate).toHaveBeenLastCalledWith(['/stats/games'], {
       queryParams: { by: 'mostReplayed' },
       replaceUrl: true,
@@ -300,7 +309,7 @@ describe('Stats games page', () => {
   });
 
   it('keeps the play mode switch when the picked mode has no games', () => {
-    const { fixture, el } = setup(null, { getMostPlayedOnline: () => of([]) });
+    const { fixture, el } = setup('mostPlayed', { getMostPlayedOnline: () => of([]) });
     el.querySelectorAll<HTMLButtonElement>('[data-play-mode-phone] button')[2].click();
     fixture.detectChanges();
     expect(el.querySelector('[data-ranking-empty]')).not.toBeNull();
@@ -309,13 +318,14 @@ describe('Stats games page', () => {
     expect(rows(el, 'mostPlayed')).toHaveLength(2);
   });
 
-  it('falls back to the most played on an unknown ranking (pending games are in the library)', () => {
+  it('falls back to the runs on an unknown ranking (pending games are in the library)', () => {
     const { el } = setup('longestPending');
-    expect(el.querySelector('[data-ranking]')!.getAttribute('data-ranking')).toBe('mostPlayed');
+    expect(el.querySelector('[data-all-runs]')).not.toBeNull();
+    expect(el.querySelector('[data-ranking]')).toBeNull();
   });
 
   it('switches the most played ranking between all, single player and online', () => {
-    const { fixture, el } = setup();
+    const { fixture, el } = setup('mostPlayed');
     const modes = () => el.querySelectorAll<HTMLButtonElement>('[data-play-mode] button');
     expect([...modes()].map((b) => b.textContent!.trim())).toEqual([
       'stats.games.all',
@@ -378,7 +388,7 @@ describe('Stats games page', () => {
   });
 
   it('offers a retry when a ranking fails to load', () => {
-    const { el } = setup(null, { getGameRankings: () => throwError(() => new Error('down')) });
+    const { el } = setup('mostPlayed', { getGameRankings: () => throwError(() => new Error('down')) });
     expect(el.querySelector('[data-ranking]')).toBeNull();
     expect(el.querySelector('app-stats-load-error')).not.toBeNull();
   });

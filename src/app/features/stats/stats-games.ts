@@ -16,6 +16,7 @@ import { StatsLoadError } from './stats-load-error';
 import { StatsLayout } from './stats-layout';
 import { statsPeriod } from './stats-period';
 import { StatsSubnav, StatsSubnavItem } from './stats-subnav';
+import { StatsAllRuns } from './stats-all-runs';
 import { StatsYearRuns } from './stats-year-runs';
 import { statsSection } from './stats-section';
 import { coverMap, ratingShare, shares } from './stats.logic';
@@ -45,9 +46,11 @@ const RANKING_PREVIEW = 10;
 /** The rankings to pick from, in order; the picked one is in `?by=` (the first one without it). */
 const GAME_RANKINGS = ['mostPlayed', 'topRated', 'mostReplayed', 'longestRuns', 'shortGems', 'mostDaysPlayed'] as const;
 type GameRanking = (typeof GAME_RANKINGS)[number];
-/** The year's runs, the first section with a year picked (no `?by=`, or `?by=runs`); none without a year. */
+/** The runs, the first section (no `?by=`, or `?by=runs`): the picked year's, or every run without a year. */
 const YEAR_RUNS = 'runs';
 type GamesView = GameRanking | typeof YEAR_RUNS;
+/** The sections, in order: the runs first, then the rankings. */
+const GAMES_VIEWS: readonly GamesView[] = [YEAR_RUNS, ...GAME_RANKINGS];
 /** Rankings that read the picked year's summary; the others come from the year's game rankings. */
 const SUMMARY_RANKINGS: ReadonlySet<GameRanking> = new Set<GameRanking>(['mostPlayed', 'topRated']);
 
@@ -79,6 +82,7 @@ interface Ranking {
     StatsLoadError,
     StatsLayout,
     StatsSubnav,
+    StatsAllRuns,
     StatsYearRuns,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -92,14 +96,10 @@ export class StatsGames {
   private readonly requestedBy = toSignal(inject(ActivatedRoute).queryParamMap.pipe(map((params) => params.get('by'))), {
     initialValue: null,
   });
-  /** The sections of the period, in order: a year's runs first, then the rankings. */
-  private readonly views = computed<GamesView[]>(() =>
-    this.period.year() === null ? [...GAME_RANKINGS] : [YEAR_RUNS, ...GAME_RANKINGS],
-  );
   /** The section on screen: the one in `?by=`, else the period's first (an unknown one too). */
   protected readonly by = computed<GamesView>(() => {
     const by = this.requestedBy();
-    return this.views().find((view) => view === by) ?? this.views()[0];
+    return GAMES_VIEWS.find((view) => view === by) ?? GAMES_VIEWS[0];
   });
   protected readonly playModeOptions = PLAY_MODE_OPTIONS;
   protected readonly playMode = signal<PlayMode>('all');
@@ -130,7 +130,7 @@ export class StatsGames {
 
   /** The sections (N3), the first one without `?by=`; each keeps the period. */
   protected readonly items = computed<StatsSubnavItem[]>(() => {
-    return this.views().map((key, i) => ({
+    return GAMES_VIEWS.map((key, i) => ({
       key,
       label: `stats.games.${key}`,
       link: '/stats/games',

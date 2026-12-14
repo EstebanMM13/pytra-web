@@ -14,6 +14,8 @@ import {
   PlayFacts,
   RatingStats,
   ReleaseEraStats,
+  RunListOrder,
+  RunListPage,
   SagaStat,
   StatsSummary,
   TopRatedExperience,
@@ -86,6 +88,16 @@ export class StatsService {
   /** Years with data, most recent first. Cached (see `UserDataCache`). */
   getYears(): Observable<number[]> {
     return this.years.get();
+  }
+
+  /**
+   * A page of every run of the user (page from 0, up to 50 per page). Never cached: the list asks its
+   * first page when it opens and the next ones on demand, so it always reads the current runs.
+   */
+  getRuns(page: number, size: number, order: RunListOrder): Observable<RunListPage> {
+    return this.http.get<RunListPage>(`${this.baseUrl}/runs`, {
+      params: { page, size, order },
+    });
   }
 
   /** A year's summary. Cached per year (see `UserDataCache`): the summary and the habits tab share it. */

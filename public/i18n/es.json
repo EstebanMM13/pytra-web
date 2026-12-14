@@ -1851,7 +1851,9 @@
       "noDiary": "Apunta días en el diario para ver este ranking.",
       "orderLabel": "Ordenar por",
       "yearRuns": "Partidas de {{year}}",
-      "runs": "Partidas"
+      "runs": "Partidas",
+      "allRuns": "Todas tus partidas",
+      "moreRuns": "Ver {{count}} más"
     },
     "showAll": "Ver todos ({{total}})",
     "showLess": "Ver menos",

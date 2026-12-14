@@ -121,6 +121,36 @@ export interface MonthHours {
   hours: number;
 }
 
+/** A run of the all-time runs list (`/stats/runs`): only what its row shows. */
+export interface RunListItem {
+  experienceId: number;
+  gameId: number;
+  gameName: string;
+  coverImageUrl: string | null;
+  runLabel: string;
+  status: ExperienceStatus;
+  hours: number;
+  rating: number | null;
+  platinum: boolean;
+  fullCompletion: boolean;
+  postgame: boolean;
+  startDate: string | null;
+  endDate: string | null;
+  /** The run's own year field; null when it only has dates. */
+  year: number | null;
+}
+
+/** A page of the all-time runs list; `total` counts every run of the user. */
+export interface RunListPage {
+  items: RunListItem[];
+  total: number;
+  page: number;
+  size: number;
+}
+
+/** Order of the all-time runs list: by start (end when undated), the undated always last. */
+export type RunListOrder = 'newest' | 'oldest';
+
 /** A run counted in a year summary, ordered by rating desc (unrated last), then hours desc. */
 export interface YearExperience {
   experienceId: number;

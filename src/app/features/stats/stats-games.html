@@ -9,9 +9,13 @@
 
   @let s = state();
   @let year = period.year();
-  @if (by() === 'runs' && year !== null) {
-    <!-- The year's runs, the first section with a year picked -->
-    <app-stats-year-runs [year]="year" />
+  @if (by() === 'runs') {
+    <!-- The runs, the first section: the picked year's, or every run -->
+    @if (year !== null) {
+      <app-stats-year-runs [year]="year" />
+    } @else {
+      <app-stats-all-runs />
+    }
   } @else if (ranking(); as r) {
     <section
       class="rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]"
