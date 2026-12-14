@@ -116,6 +116,16 @@ export class StatsService {
       .pipe(this.cache.invalidateOnWrite());
   }
 
+  /**
+   * Picks the year's GOTY among the games tied on its best average (null: the automatic pick again);
+   * answers the year's summary with it.
+   */
+  chooseGoty(year: number, gameId: number | null): Observable<YearSummary> {
+    return this.http
+      .put<YearSummary>(`${this.baseUrl}/years/${year}/goty`, { gameId })
+      .pipe(this.cache.invalidateOnWrite());
+  }
+
   /** EN_CURSO runs across all games, most recently started first. Cached (see `UserDataCache`). */
   getInProgress(): Observable<InProgressExperience[]> {
     return this.inProgress.get();

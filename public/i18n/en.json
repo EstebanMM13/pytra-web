@@ -724,6 +724,12 @@
       "fullCompletions": "100%"
     },
     "goty": "GOTY {{year}}",
+    "gotyTieAuto": "Tied at {{rating}} with {{names}}: the most hours wins.",
+    "gotyTieChosen": "Your pick among {{count}} games tied at {{rating}}.",
+    "gotyChoose": "Choose",
+    "gotyChooseTitle": "Choose your {{year}} GOTY",
+    "gotyAutomatic": "Automatic (most hours)",
+    "gotyChooseError": "Your GOTY could not be saved.",
     "noGoty": "No GOTY: no rated runs completed this year.",
     "runsCount": "{{count}} runs",
     "runsCount_one": "{{count}} run",

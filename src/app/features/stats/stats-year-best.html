@@ -8,9 +8,9 @@
   >
     <span class="goty-aura" aria-hidden="true"></span>
     <h2 class="text-xs font-semibold tracking-[0.08em] text-gold md:text-label">
-      🏆 {{ 'years.goty' | translate: { year: summary().year } }}
+      🏆 {{ 'years.goty' | translate: { year: view().year } }}
     </h2>
-    @if (summary().goty; as g) {
+    @if (view().goty; as g) {
       <div class="flex flex-1 items-center gap-4 md:gap-5">
         <a
           [routerLink]="['/games', g.gameId]"
@@ -45,6 +45,62 @@
           </p>
         </div>
       </div>
+      @if (tiedGames().length) {
+        <!-- A tie on the average: the most hours wins unless the user picks another tied game -->
+        <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-text-3" data-goty-tie>
+          <span>
+            @if (view().gotyChosen) {
+              {{ 'years.gotyTieChosen' | translate: { count: tiedGames().length, rating: (g.avgRating | rating) } }}
+            } @else {
+              {{ 'years.gotyTieAuto' | translate: { rating: (g.avgRating | rating), names: tieNames() } }}
+            }
+          </span>
+          <button
+            type="button"
+            class="tap-area font-semibold text-gold hover:underline"
+            [attr.aria-expanded]="choosing()"
+            (click)="choosing.set(!choosing())"
+            data-goty-choose
+          >
+            {{ 'years.gotyChoose' | translate }}
+          </button>
+        </div>
+        @if (choosing()) {
+          <div
+            class="flex flex-col gap-1"
+            role="group"
+            [attr.aria-label]="'years.gotyChooseTitle' | translate: { year: view().year }"
+            data-goty-options
+          >
+            @for (option of tiedGames(); track option.gameId) {
+              <button
+                type="button"
+                class="flex items-center gap-2.5 rounded-lg border px-2 py-1.5 text-left text-sm hover:bg-hover disabled:opacity-60"
+                [class]="option.gameId === g.gameId ? 'border-gold-line text-text' : 'border-transparent text-text-2'"
+                [attr.aria-pressed]="option.gameId === g.gameId"
+                [disabled]="saving()"
+                (click)="option.gameId === g.gameId ? choosing.set(false) : choose(option.gameId)"
+                data-goty-option
+              >
+                <app-game-cover decorative size="xs" [url]="coverOf(option.gameId)" [name]="option.gameName" />
+                <span class="min-w-0 flex-1 wrap-break-word">{{ option.gameName }}</span>
+                <span class="shrink-0 font-mono text-xs text-muted">{{ option.totalHours | hours }}</span>
+              </button>
+            }
+            @if (view().gotyChosen) {
+              <button
+                type="button"
+                class="tap-area self-start text-xs text-muted hover:text-text"
+                [disabled]="saving()"
+                (click)="choose(null)"
+                data-goty-automatic
+              >
+                {{ 'years.gotyAutomatic' | translate }}
+              </button>
+            }
+          </div>
+        }
+      }
     } @else {
       <p class="text-sm text-muted">{{ 'years.noGoty' | translate }}</p>
     }
@@ -60,7 +116,7 @@
       {{ 'years.surprises' | translate }}
     </h2>
     <div class="flex flex-1 flex-col justify-evenly gap-2 md:gap-2.5">
-      @for (g of summary().surprises.slice(0, highlightLimit); track g.gameId) {
+      @for (g of view().surprises.slice(0, highlightLimit); track g.gameId) {
         <a
           [routerLink]="['/games', g.gameId]"
           class="hover-lift -mx-2 flex items-center gap-2.5 rounded-lg border border-transparent px-2 py-1 hover:bg-hover"
@@ -91,7 +147,7 @@
       {{ 'years.disappointments' | translate }}
     </h2>
     <div class="flex flex-1 flex-col justify-evenly gap-2 md:gap-2.5">
-      @for (g of summary().disappointments.slice(0, highlightLimit); track g.gameId) {
+      @for (g of view().disappointments.slice(0, highlightLimit); track g.gameId) {
         <a
           [routerLink]="['/games', g.gameId]"
           class="hover-lift -mx-2 flex items-center gap-2.5 rounded-lg border border-transparent px-2 py-1 hover:bg-hover"

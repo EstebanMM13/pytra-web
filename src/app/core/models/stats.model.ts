@@ -269,6 +269,10 @@ export interface YearSummary {
   onlineHours?: number;
   /** Online games with diary hours in the year, most hours first (absent from older APIs). */
   onlineGames?: YearOnlineGame[];
+  /** The other games tied on the GOTY's average, in ranking order; empty without a tie (absent on an older API). */
+  gotyTies?: RatedGame[];
+  /** The GOTY is the user's pick among the tied games, not the automatic one (more hours). */
+  gotyChosen?: boolean;
 }
 
 /** A diary day with hours, from `/stats/activity` (`date` is YYYY-MM-DD). */
