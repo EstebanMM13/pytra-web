@@ -1728,7 +1728,7 @@
       "leaders": "Your number ones",
       "style": "Habits",
       "mostPlayed": "Most played",
-      "mostPlayedHint": "{{hours}} · single player",
+      "mostPlayedHint": "{{hours}} · your most played game",
       "bestRated": "Best rated",
       "bestRatedHint": "Rated {{rating}} · your best game",
       "saga": "Saga",

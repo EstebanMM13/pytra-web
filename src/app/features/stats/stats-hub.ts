@@ -4,7 +4,8 @@ import { LucideDynamicIcon } from '@lucide/angular';
 import { NgTemplateOutlet } from '@angular/common';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { TranslatePipe } from '@ngx-translate/core';
-import { Observable, catchError, concat, of, startWith, switchMap } from 'rxjs';
+import { Observable, catchError, combineLatest, concat, map, of, startWith, switchMap } from 'rxjs';
+import { Game } from '../../core/models/game.model';
 import { RunFormLauncher } from '../../core/services/run-form-launcher.service';
 import {
   DEVELOPER_MIN_RATED_GAMES,
@@ -22,6 +23,7 @@ import { RecentBarChart } from '../../shared/ui/recent-bar-chart';
 import { SectionHeader } from '../../shared/ui/section-header';
 import { Skeleton } from '../../shared/ui/skeleton';
 import { StatCard } from '../../shared/ui/stat-card';
+import { mergePlayModes } from '../../shared/utils/play-modes';
 import { ratingTone } from '../../shared/utils/rating-tone';
 import { todayIso } from '../../shared/utils/run-dates';
 import { yearHourBars } from '../../shared/utils/year-bars';
@@ -39,7 +41,7 @@ import { statsPeriod } from './stats-period';
 import { StatsMonthHours } from './stats-month-hours';
 import { StatsYearBest } from './stats-year-best';
 import { StatsYearNotes } from './stats-year-notes';
-import { gotyCoverUrl, yearHighlight, yearOnline } from './stats-year.logic';
+import { gotyCoverUrl, yearGameHours, yearHighlight, yearOnline } from './stats-year.logic';
 import { sagaProgress } from './stats-sagas.logic';
 import {
   CoverRef,
@@ -219,7 +221,12 @@ export class StatsHub {
   private readonly byGenre = teaser(() => this.stats.getByGenre(this.period.year()));
   // The games ranking's all-time lists (one shared cache entry each); a year's come from its summary.
   private readonly mostPlayed = teaser(() =>
-    this.period.year() === null ? this.stats.getMostPlayedSingleplayer(STATS_RANKING_LIMIT) : of(null),
+    this.period.year() === null
+      ? combineLatest([
+          this.stats.getMostPlayedSingleplayer(STATS_RANKING_LIMIT),
+          this.stats.getMostPlayedOnline(STATS_RANKING_LIMIT),
+        ]).pipe(map(([single, online]) => mergePlayModes(single, online)))
+      : of(null),
   );
   private readonly topRated = teaser(() =>
     this.period.year() === null ? this.stats.getTopRatedGames(STATS_RANKING_LIMIT) : of(null),
@@ -227,8 +234,24 @@ export class StatsHub {
   private readonly today = todayIso();
   private readonly library = statsLibrary();
 
-  /** The library is still loading: the covers keep their room. */
-  protected readonly coversPending = computed(() => this.library() === null);
+  /** The library (or the picked year's summary) is still loading: the covers keep their room. */
+  protected readonly coversPending = computed(
+    () => this.library() === null || (this.period.year() !== null && this.yearSummary() === undefined),
+  );
+
+  /**
+   * The games the covers come from: the ones played in the period, with their hours in it (runs and
+   * online), so a cover never shows a game that was not part of it. Games waiting for review are left
+   * out, like in the rankings.
+   */
+  private readonly playedGames = computed<readonly Game[]>(() => {
+    const games = (this.library() ?? []).filter((g) => g.reviewStatus !== 'PENDING_REVIEW');
+    if (this.period.year() === null) return games.filter((g) => (g.totalHours ?? 0) > 0 || (g.experienceCount ?? 0) > 0);
+    const summary = this.yearSummary();
+    if (!summary) return [];
+    const hours = yearGameHours(summary);
+    return games.filter((g) => hours.has(g.id)).map((g) => ({ ...g, totalHours: hours.get(g.id) }));
+  });
 
   /**
    * The hero: the period's hours, where they went (runs and online) and a line about the period, with
@@ -325,13 +348,12 @@ export class StatsHub {
 
   /**
    * The hero's covers: the number one of the most played game, genre, saga and studio cards, then
-   * the most played games when some is missing or repeated.
+   * the period's most played games when some is missing or repeated.
    */
   private readonly heroCovers = computed(() => {
-    const games = this.library() ?? [];
     return leaderCovers(
       [this.coverOf(this.topPlayed()?.gameId)[0], this.topGenre()?.covers[0], this.sagaCovers()[0], this.studioCovers()[0]],
-      topCovers(games, (g) => (g.totalHours ?? 0) > 0, MAX_STACK_COVERS),
+      topCovers(this.playedGames(), (g) => (g.totalHours ?? 0) > 0, MAX_STACK_COVERS),
       MAX_STACK_COVERS,
     );
   });
@@ -342,8 +364,8 @@ export class StatsHub {
   }
 
   /**
-   * The most played singleplayer game and the best rated one: the first of their rankings, all time;
-   * the first of the year summary's, with a year.
+   * The most played game (runs and online hours together, like "All" in the games ranking) and the best
+   * rated one: the first of their rankings, all time; the first of the year summary's, with a year.
    */
   protected readonly topPlayed = computed(() => {
     if (this.period.year() === null) {
@@ -351,7 +373,9 @@ export class StatsHub {
       return games ? (games[0] ?? null) : games;
     }
     const summary = this.yearSummary();
-    return summary ? (summary.mostPlayed[0] ?? null) : summary;
+    if (!summary) return summary;
+    const online = (summary.onlineGames ?? []).map((g) => ({ gameId: g.gameId, gameName: g.gameName, totalHours: g.hours }));
+    return mergePlayModes(summary.mostPlayed, online)[0] ?? null;
   });
   protected readonly bestRated = computed(() => {
     if (this.period.year() === null) {
@@ -377,7 +401,7 @@ export class StatsHub {
     return {
       ...top,
       percent: base > 0 ? percentFormat(this.format.locale())(top.share) : null,
-      covers: withArt(topCovers(this.library() ?? [], inGenre(top.genreId), MAX_STACK_COVERS)),
+      covers: withArt(topCovers(this.playedGames(), inGenre(top.genreId), MAX_STACK_COVERS)),
     };
   });
 
@@ -394,16 +418,16 @@ export class StatsHub {
     return sagaProgress(games).find((s) => s.sagaId === top.sagaId) ?? null;
   });
 
-  /** Covers of the most played saga's games (from the cached library). */
+  /** Covers of the most played saga's games played in the period. */
   protected readonly sagaCovers = computed(() => {
     const top = this.sagas()?.top;
-    return top ? withArt(topCovers(this.library() ?? [], (g) => g.sagaId === top.sagaId, MAX_STACK_COVERS)) : [];
+    return top ? withArt(topCovers(this.playedGames(), (g) => g.sagaId === top.sagaId, MAX_STACK_COVERS)) : [];
   });
 
-  /** Covers of the most played studio's games (from the cached library). */
+  /** Covers of the most played studio's games played in the period. */
   protected readonly studioCovers = computed(() => {
     const top = this.topDeveloper();
-    return top ? withArt(topCovers(this.library() ?? [], byDeveloper(top.developer), MAX_STACK_COVERS)) : [];
+    return top ? withArt(topCovers(this.playedGames(), byDeveloper(top.developer), MAX_STACK_COVERS)) : [];
   });
 
   protected readonly sagas = computed(() => {

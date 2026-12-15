@@ -9,6 +9,18 @@ export interface YearOnlineRow extends YearOnlineGame {
   width: number;
 }
 
+/**
+ * Hours per game id of every game played in the year: its runs' hours in it plus its online diary hours.
+ * A run of the year without hours in it still counts as played (0).
+ */
+export function yearGameHours(summary: Pick<YearSummary, 'experiences' | 'onlineGames'>): Map<number, number> {
+  const hours = new Map<number, number>();
+  const add = (gameId: number, value: number) => hours.set(gameId, (hours.get(gameId) ?? 0) + value);
+  for (const run of summary.experiences) add(run.gameId, run.yearHours ?? run.hours ?? 0);
+  for (const game of summary.onlineGames ?? []) add(game.gameId, game.hours);
+  return hours;
+}
+
 /** The year's online play: its hours, their share of the year's hours (0–1), the rest (runs) and the games. */
 export interface YearOnline {
   hours: number;

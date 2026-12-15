@@ -1728,7 +1728,7 @@
       "leaders": "Tus números uno",
       "style": "Hábitos",
       "mostPlayed": "Más jugado",
-      "mostPlayedHint": "{{hours}} · un jugador",
+      "mostPlayedHint": "{{hours}} · tu juego con más horas",
       "bestRated": "Mejor nota",
       "bestRatedHint": "Nota {{rating}} · tu mejor juego",
       "saga": "Saga",

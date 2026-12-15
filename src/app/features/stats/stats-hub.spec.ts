@@ -132,6 +132,7 @@ describe('Stats summary', () => {
               ]),
             getMostPlayedSingleplayer: () =>
               of([{ gameId: 1, gameName: 'Elden Ring', totalHours: 200 }]),
+            getMostPlayedOnline: () => of([]),
             getTopRatedGames: () =>
               of([{ gameId: 2, gameName: 'Witcher 3', rating: 9.5, ratedCount: 1, hours: 90 }]),
             getRatings: () =>
@@ -506,6 +507,80 @@ describe('Stats summary', () => {
     expect(visual(el, '/stats/games?by=topRated').querySelectorAll('app-game-cover')).toHaveLength(
       1,
     );
+  });
+
+  describe('covers of the number ones', () => {
+    const game = (id: number, name: string, totalHours: number, partial: object = {}) => ({
+      id,
+      name,
+      developer: 'FromSoftware',
+      sagaId: 1,
+      sagaName: 'Zelda',
+      coverImageUrl: `${id}.jpg`,
+      totalHours,
+      genres: [{ id: 5, name: 'RPG' }],
+      reviewStatus: 'CONFIRMED',
+      experienceCount: totalHours ? 1 : 0,
+      ...partial,
+    });
+    const covers = (root: Element) =>
+      [...root.querySelectorAll('app-game-cover img')].map((img) => img.getAttribute('src'));
+    const MOST_PLAYED = '/stats/games?by=mostPlayed';
+
+    it('takes the most played game from single player and online together, adding both sides of a hybrid', () => {
+      const library = [game(1, 'Elden Ring', 200), game(3, 'Apex Legends', 900), game(4, 'GTA V', 950)];
+      const el = setup(
+        {
+          getMostPlayedSingleplayer: () =>
+            of([
+              { gameId: 1, gameName: 'Elden Ring', totalHours: 200 },
+              { gameId: 4, gameName: 'GTA V', totalHours: 150 },
+            ]),
+          getMostPlayedOnline: () =>
+            of([
+              { gameId: 3, gameName: 'Apex Legends', totalHours: 900 },
+              { gameId: 4, gameName: 'GTA V', totalHours: 800 },
+            ]),
+        },
+        () => of(library),
+      );
+      expect(figure(el, MOST_PLAYED)).toBe('GTA V');
+      expect(covers(visual(el, MOST_PLAYED))).toEqual(['4.jpg']);
+    });
+
+    it('never fills them with games that were not played or wait for review', () => {
+      const library = [
+        game(1, 'Played', 20),
+        game(2, 'Never played', 0),
+        game(3, 'In review', 500, { reviewStatus: 'PENDING_REVIEW' }),
+      ];
+      const el = setup({}, () => of(library));
+      for (const section of ['sagas', 'genres', 'studios']) {
+        expect(covers(visual(el, `/stats/collection/${section}`)), section).toEqual(['1.jpg']);
+      }
+    });
+
+    it('only shows games played in the picked year, by their hours in it, online included', () => {
+      // All time the first one leads; in 2025 it was not touched and the online one leads.
+      const library = [game(1, 'Other year', 900), game(2, 'Run of the year', 300), game(3, 'Online', 100)];
+      const summary = yearSummary({
+        mostPlayed: [{ gameId: 2, gameName: 'Run of the year', totalHours: 10 }],
+        experiences: [{ ...run(2, 'Run of the year', '2.jpg'), yearHours: 10 }],
+        onlineHours: 40,
+        onlineGames: [{ gameId: 3, gameName: 'Online', coverImageUrl: '3.jpg', hours: 40, dayCount: 9 }],
+      });
+      const el = setup(
+        { getYears: () => of([2025]), getYearSummary: () => of(summary), getActivity: () => of({ activeDays: 1, longestStreak: {}, currentStreak: {}, days: [] }) },
+        () => of(library),
+        { year: '2025' },
+      );
+      expect(figure(el, `${MOST_PLAYED}&year=2025`)).toBe('Online');
+      expect(covers(visual(el, `${MOST_PLAYED}&year=2025`))).toEqual(['3.jpg']);
+      for (const section of ['sagas', 'genres', 'studios']) {
+        expect(covers(visual(el, `/stats/collection/${section}?year=2025`)), section).toEqual(['3.jpg', '2.jpg']);
+      }
+      expect(covers(el.querySelector('[data-hub-hero]')!)).not.toContain('1.jpg');
+    });
   });
 
   for (const [name, findAll] of [
