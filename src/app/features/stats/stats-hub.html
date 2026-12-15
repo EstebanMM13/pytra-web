@@ -220,48 +220,53 @@
               />
             </div>
             @if (yearsOverview(); as o) {
-              <!-- One panel split by hairlines (side column on desktop), like the stat strips. -->
+              <!-- Phones: the best year on its own row, its hours at the end, over two cards. From md, one panel
+                   split by hairlines (side column on desktop), like the stat strips. -->
               <dl
-                class="grid grid-cols-3 divide-x divide-divider overflow-hidden rounded-xl border border-card-border bg-hover/30 lg:grid-cols-1 lg:content-center lg:divide-x-0 lg:divide-y lg:self-center"
+                class="grid grid-cols-2 gap-2 md:grid-cols-3 md:gap-0 md:divide-x md:divide-divider md:overflow-hidden md:rounded-xl md:border md:border-card-border md:bg-hover/30 lg:grid-cols-1 lg:content-center lg:divide-x-0 lg:divide-y lg:self-center"
                 data-hub-years-overview
               >
                 <div
-                  class="flex flex-col items-center gap-1 px-2 py-3 text-center lg:items-start lg:px-5 lg:py-4 lg:text-left"
+                  class="relative col-span-2 flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3.5 py-3 max-md:rounded-xl max-md:border max-md:border-brand/35 max-md:bg-brand-tint md:col-span-1 md:flex-col md:flex-nowrap md:justify-start md:px-2 md:text-center lg:items-start lg:px-5 lg:py-4 lg:text-left"
+                  data-hub-best-year
                 >
-                  <dt class="order-2 text-caption leading-tight text-text-3 md:text-xs">
-                    {{ 'stats.hub.years.best' | translate: { hours: (o.best.hours | hours) } }}
+                  <dt class="text-label leading-tight text-text-2 md:order-2 md:text-xs md:text-text-3">
+                    {{ 'stats.hub.years.best' | translate }}<span class="hidden md:inline">
+                      · {{ o.best.hours | hours }}</span
+                    >
                   </dt>
-                  <dd
-                    class="order-1 font-display text-title leading-none font-bold tracking-[-0.02em] text-brand-light md:text-stat"
-                  >
+                  <dd class="flex items-baseline gap-2.5 whitespace-nowrap md:order-1">
                     <a
                       routerLink="/stats"
                       [queryParams]="{ year: o.best.year }"
-                      class="hover:underline"
+                      class="font-display text-title leading-none font-bold tracking-[-0.02em] text-brand-light after:absolute after:inset-0 hover:underline md:text-stat"
                       >{{ o.best.year }}</a
                     >
+                    <span class="font-mono text-label text-text-2 md:hidden">{{
+                      o.best.hours | hours
+                    }}</span>
                   </dd>
                 </div>
                 <div
-                  class="flex flex-col items-center gap-1 px-2 py-3 text-center lg:items-start lg:px-5 lg:py-4 lg:text-left"
+                  class="flex min-w-0 flex-col gap-1.5 px-3.5 py-3 max-md:rounded-xl max-md:border max-md:border-card-border max-md:bg-hover/30 md:items-center md:px-2 md:text-center lg:items-start lg:px-5 lg:py-4 lg:text-left md:gap-1"
                 >
-                  <dt class="order-2 text-caption leading-tight text-text-3 md:text-xs">
+                  <dt class="order-2 text-label leading-tight text-text-3 md:text-xs">
                     {{ 'stats.hub.years.average' | translate }}
                   </dt>
                   <dd
-                    class="order-1 font-display text-title leading-none font-bold tracking-[-0.02em] md:text-stat"
+                    class="order-1 font-display text-title leading-none font-bold tracking-[-0.02em] whitespace-nowrap md:text-stat"
                   >
                     {{ o.average | hours }}
                   </dd>
                 </div>
                 <div
-                  class="flex flex-col items-center gap-1 px-2 py-3 text-center lg:items-start lg:px-5 lg:py-4 lg:text-left"
+                  class="flex min-w-0 flex-col gap-1.5 px-3.5 py-3 max-md:rounded-xl max-md:border max-md:border-card-border max-md:bg-hover/30 md:items-center md:px-2 md:text-center lg:items-start lg:px-5 lg:py-4 lg:text-left md:gap-1"
                 >
-                  <dt class="order-2 text-caption leading-tight text-text-3 md:text-xs">
+                  <dt class="order-2 text-label leading-tight text-text-3 md:text-xs">
                     {{ 'stats.hub.years.count' | translatePlural: o.count }}
                   </dt>
                   <dd
-                    class="order-1 font-display text-title leading-none font-bold tracking-[-0.02em] md:text-stat"
+                    class="order-1 font-display text-title leading-none font-bold tracking-[-0.02em] whitespace-nowrap md:text-stat"
                   >
                     {{ o.count }}
                   </dd>

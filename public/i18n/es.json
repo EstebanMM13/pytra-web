@@ -1719,7 +1719,7 @@
         "yearsPlayed_one": "{{count}} año con partidas"
       },
       "years": {
-        "best": "Mejor año · {{hours}}",
+        "best": "Mejor año",
         "average": "Media por año",
         "count": "Años jugados",
         "count_one": "Año jugado"

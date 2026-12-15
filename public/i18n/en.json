@@ -1719,7 +1719,7 @@
         "yearsPlayed_one": "{{count}} year with runs"
       },
       "years": {
-        "best": "Best year · {{hours}}",
+        "best": "Best year",
         "average": "Average per year",
         "count": "Years played",
         "count_one": "Year played"
