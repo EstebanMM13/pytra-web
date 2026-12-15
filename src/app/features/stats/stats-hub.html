@@ -376,7 +376,7 @@
       @let played = topPlayed();
       <app-stats-hub-card
         link="/stats/games"
-        [queryParams]="period.params()"
+        [queryParams]="period.params({ by: 'mostPlayed' })"
         seeIn="games"
         [icon]="icons.gamepad2"
         [title]="'stats.hub.mostPlayed' | translate"

@@ -151,7 +151,7 @@ describe('Stats summary', () => {
     const links = (area: string) =>
       [...el.querySelectorAll(`${area} [data-hub-card]`)].map((a) => a.getAttribute('href'));
     expect(links('[data-hub-leaders]')).toEqual([
-      '/stats/games',
+      '/stats/games?by=mostPlayed',
       '/stats/games?by=topRated',
       '/stats/collection/sagas',
       '/stats/collection/genres',
@@ -352,6 +352,7 @@ describe('Stats summary', () => {
     const links = [...el.querySelectorAll('[data-hub-leaders] [data-hub-card]')].map((a) =>
       a.getAttribute('href'),
     );
+    expect(links[0]).toBe('/stats/games?by=mostPlayed&year=2025');
     expect(links[1]).toBe('/stats/games?by=topRated&year=2025');
     expect(links.every((link) => link!.includes('year=2025'))).toBe(true);
     // Habits titles match the habits tab's sections.
@@ -459,7 +460,9 @@ describe('Stats summary', () => {
     expect(visual(el, '/stats/collection/studios').querySelectorAll('app-game-cover')).toHaveLength(
       1,
     );
-    expect(visual(el, '/stats/games').querySelectorAll('app-game-cover')).toHaveLength(1);
+    expect(visual(el, '/stats/games?by=mostPlayed').querySelectorAll('app-game-cover')).toHaveLength(
+      1,
+    );
     expect(visual(el, '/stats/games?by=topRated').querySelectorAll('app-game-cover')).toHaveLength(
       1,
     );
