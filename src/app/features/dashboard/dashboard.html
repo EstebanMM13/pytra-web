@@ -23,8 +23,10 @@
           {{ 'dashboard.greetingHello' | translate }}
           <span class="text-figure text-brand-light">{{ name }}</span>
         </h1>
-        @if (context(); as line) {
-          <p class="mt-1.5 text-sm leading-snug text-text-2 md:mt-2" data-context-line>{{ line }}</p>
+        @if (phrase(); as line) {
+          <p class="mt-1.5 text-sm leading-snug wrap-break-word text-text-2 md:mt-2" data-daily-phrase>{{ line }}</p>
+        } @else {
+          <app-skeleton class="mt-1.5 h-[19px] w-48 rounded-md md:mt-2" />
         }
       } @else {
         <app-skeleton class="h-9 w-56 rounded-lg" />

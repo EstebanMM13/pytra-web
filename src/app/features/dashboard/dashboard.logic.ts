@@ -1,6 +1,6 @@
 import type { LibraryStatusFilter } from '../games/library.logic';
 import { ActivityDay, YearStat } from '../../core/models/stats.model';
-import { Achievement, sortAchievements } from '../../shared/achievements/achievements';
+import { Achievement, LEGEND_ID, sortAchievements } from '../../shared/achievements/achievements';
 import { todayIso } from '../../shared/utils/run-dates';
 
 /** The library lists behind the dashboard's "Library ›" and "Pending ›" links (`games.ts` parses `status`). */
@@ -19,19 +19,6 @@ export function daysSince(isoDate: string, today: Date): number {
 /** `date` moved by `days` local calendar days. */
 function addDays(date: Date, days: number): Date {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
-}
-
-/** The line under the greeting: runs in progress and this year's hours; null keys leave a part out. */
-export interface ContextLine {
-  playing: number | null;
-  hours: number | null;
-}
-
-/** "{n} runs in progress · {h} in {year}": each part only when it has something; null when neither does. */
-export function contextLine(playing: number | null, yearHours: number | null): ContextLine | null {
-  const runs = playing !== null && playing > 0 ? playing : null;
-  const hours = yearHours !== null && yearHours > 0 ? yearHours : null;
-  return runs === null && hours === null ? null : { playing: runs, hours };
 }
 
 /** One day of "Your week": Monday first. */
@@ -111,8 +98,7 @@ export type AchievementUnit =
   | 'platinums'
   | 'fullCompletions'
   | 'platforms'
-  | 'years'
-  | 'achievements';
+  | 'years';
 
 /** Achievements whose target counts something nameable; the rest (yes/no or ratios) show their description. */
 const ACHIEVEMENT_UNITS: Readonly<Record<string, AchievementUnit>> = {
@@ -155,11 +141,10 @@ const ACHIEVEMENT_UNITS: Readonly<Record<string, AchievementUnit>> = {
   years10: 'years',
   streak3: 'years',
   streak5: 'years',
-  legend: 'achievements',
 };
 
 export interface NextAchievement {
-  /** The locked achievement with the most progress; null once every one is unlocked. */
+  /** The locked achievement with the most progress, never the `legend` one; null once every one is unlocked. */
   next: Achievement | null;
   /** What is left, in the achievement's unit; null when it has none (its description says it). */
   left: { unit: AchievementUnit; count: number } | null;
@@ -167,9 +152,12 @@ export interface NextAchievement {
   total: number;
 }
 
-/** The closest locked achievement (the first locked one in `sortAchievements` order) and the unlocked count. */
+/**
+ * The closest locked achievement (the first locked one in `sortAchievements` order) and the unlocked
+ * count. `legend` is never the next one: it comes by itself after all the others.
+ */
 export function nextAchievement(list: readonly Achievement[]): NextAchievement {
-  const next = sortAchievements(list).find((a) => !a.unlocked) ?? null;
+  const next = sortAchievements(list).find((a) => !a.unlocked && a.id !== LEGEND_ID) ?? null;
   const unit = next ? ACHIEVEMENT_UNITS[next.id] : undefined;
   let left: NextAchievement['left'] = null;
   if (next && unit) {

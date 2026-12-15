@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
-import { EMPTY, Observable, of, throwError } from 'rxjs';
+import { EMPTY, NEVER, Observable, of, throwError } from 'rxjs';
 import { DiaryDay } from '../../core/models/diary.model';
 import { Game } from '../../core/models/game.model';
 import { ActivityStats, GameRankings, InProgressExperience, StatsSummary, YearStat } from '../../core/models/stats.model';
@@ -157,11 +157,31 @@ describe('Dashboard', () => {
     expect(statsLinks.map(href)).toEqual([`/stats?year=${YEAR}`]);
   });
 
-  it('shows the runs in progress and this year hours under the greeting', () => {
-    const { el } = setup();
-    expect(el.querySelector('[data-context-line]')!.textContent!.trim()).toBe(
-      `dashboard.context.playing · dashboard.context.hours`,
-    );
+  describe('daily phrase', () => {
+    const phrase = (el: HTMLElement) => el.querySelector('[data-daily-phrase]')?.textContent?.trim();
+    const nextDays = (count: number) =>
+      Array.from({ length: count }, (_, i) => {
+        vi.setSystemTime(new Date(YEAR, 11, 1 + i, 12));
+        const text = phrase(setup().el);
+        TestBed.resetTestingModule();
+        return text;
+      });
+
+    beforeEach(() => vi.useFakeTimers({ toFake: ['Date'] }));
+    afterEach(() => vi.useRealTimers());
+
+    it('changes every day, the runs in progress and year hours being one of them', () => {
+      const seen = nextDays(20);
+      seen.slice(1).forEach((text, i) => expect(text).not.toBe(seen[i]));
+      expect(seen).toContain('dashboard.context.playing · dashboard.context.hours');
+      expect(seen.every((text) => text?.startsWith('dashboard.'))).toBe(true);
+    });
+
+    it('waits for its data, and still shows when a request fails', () => {
+      expect(phrase(setup({ activity: NEVER }).el)).toBeUndefined();
+      TestBed.resetTestingModule();
+      expect(phrase(setup({ activity: throwError(() => new HttpErrorResponse({ status: 500 })) }).el)).toBeTruthy();
+    });
   });
 
   it('records the achievements unlocked on entering and names the new ones', () => {

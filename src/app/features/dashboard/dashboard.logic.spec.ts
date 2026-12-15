@@ -3,7 +3,6 @@ import { Achievement } from '../../shared/achievements/achievements';
 import { parseStatusFilter } from '../games/library.logic';
 import {
   LIBRARY_LINKS,
-  contextLine,
   daysSince,
   nextAchievement,
   shortList,
@@ -30,15 +29,6 @@ describe('daysSince', () => {
     expect(daysSince('2026-12-14', today)).toBe(0);
     expect(daysSince('2026-12-10', today)).toBe(4);
     expect(daysSince('2026-12-20', today)).toBe(0);
-  });
-});
-
-describe('contextLine', () => {
-  it('shows the runs in progress and the year hours, each only when it has something', () => {
-    expect(contextLine(5, 394)).toEqual({ playing: 5, hours: 394 });
-    expect(contextLine(0, 394)).toEqual({ playing: null, hours: 394 });
-    expect(contextLine(2, 0)).toEqual({ playing: 2, hours: null });
-    expect(contextLine(0, 0)).toBeNull();
   });
 });
 
@@ -141,6 +131,13 @@ describe('nextAchievement', () => {
     const n = nextAchievement([achievement('sagaComplete', 0.6, 1)]);
     expect(n.next?.id).toBe('sagaComplete');
     expect(n.left).toBeNull();
+  });
+
+  it('never proposes the badge for unlocking all the others, however close it is', () => {
+    const n = nextAchievement([achievement('legend', 59, 60), achievement('platinum5', 1, 5)]);
+    expect(n.next?.id).toBe('platinum5');
+    expect(n.total).toBe(2);
+    expect(nextAchievement([achievement('legend', 59, 60)]).next).toBeNull();
   });
 
   it('has no next one when all are unlocked', () => {

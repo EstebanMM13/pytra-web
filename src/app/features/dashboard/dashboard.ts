@@ -5,7 +5,7 @@ import { LucideDynamicIcon } from '@lucide/angular';
 import { ICONS } from '../../shared/ui/icons';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Observable, catchError, of } from 'rxjs';
+import { Observable, catchError, finalize, of } from 'rxjs';
 import { ActivityStats, GameRankings, InProgressExperience, StatsSummary, YearStat } from '../../core/models/stats.model';
 import { DiaryDay } from '../../core/models/diary.model';
 import { RunFormLauncher } from '../../core/services/run-form-launcher.service';
@@ -14,11 +14,13 @@ import { DiaryService } from '../../core/services/diary.service';
 import { PsnService } from '../../core/services/psn.service';
 import { SteamService } from '../../core/services/steam.service';
 import { PENDING_BANNER_KEYS, pendingSummary } from '../games/library.logic';
+import { PreferencesService } from '../../core/services/preferences.service';
 import { UserService } from '../../core/services/user.service';
 import { InstallPromptService } from '../../core/services/install-prompt.service';
 import { Navbar } from '../../shared/navbar/navbar';
 import { HoursPipe, formatHours } from '../../shared/pipes/hours.pipe';
 import { ratingLocale } from '../../shared/utils/rating-format';
+import { formatScaledRating } from '../../shared/utils/rating-scale';
 import { TranslatePluralPipe } from '../../shared/pipes/translate-plural.pipe';
 import { translatePlural } from '../../shared/utils/plural';
 import { GameCover } from '../../shared/ui/game-cover';
@@ -41,19 +43,23 @@ import { coverMap } from '../stats/stats.logic';
 import { longestWaiting } from '../stats/stats-games.logic';
 import {
   LIBRARY_LINKS,
-  contextLine,
   daysSince,
   nextAchievement,
   shortList,
   weekSummary,
   yearProgress,
 } from './dashboard.logic';
+import { dailyPhrase } from './daily-phrase.logic';
 
 /** Games shown in "Waiting in your list". */
 const WAITING_SIZE = 3;
 
 /** Sections that show an inline error (with retry) when their request fails. */
 type DashboardSection = 'playing' | 'week' | 'year' | 'achievements';
+
+/** The requests the daily phrase is made from. */
+type PhraseSource = 'playing' | 'summary' | 'year' | 'activity' | 'rankings' | 'games';
+const PHRASE_SOURCES = 6;
 
 /** Today's diary day: loading, logged (the day) or not logged yet (also when it fails). */
 type TodayDiary = 'loading' | DiaryDay | null;
@@ -101,6 +107,7 @@ export class Dashboard {
   private readonly gameService = inject(GameService);
   private readonly sagaService = inject(SagaService);
   private readonly achievementService = inject(AchievementService);
+  private readonly preferences = inject(PreferencesService);
   protected readonly displayName = inject(UserService).displayName;
 
   protected readonly onboardingIcons = { steam: ICONS.import, addGame: ICONS.plus, runs: ICONS.play };
@@ -147,25 +154,37 @@ export class Dashboard {
     return years === null ? null : yearProgress(years, this.currentYear);
   });
 
-  /** "5 runs in progress · 394 h in 2026": the parts the data has, null without either (or while loading). */
-  protected readonly context = computed(() => {
-    const playing = this.playing();
-    const year = this.year();
-    if (playing === null || year === null) return null;
-    const line = contextLine(playing.length, year.hours);
-    if (!line) return null;
+  /** Sources of the daily phrase that already answered (or failed). */
+  private readonly phraseSources = signal<ReadonlySet<PhraseSource>>(new Set());
+
+  /** The line under the greeting, another one each day; null until its sources answer, so it never changes on screen. */
+  protected readonly phrase = computed(() => {
+    if (this.phraseSources().size < PHRASE_SOURCES) return null;
+    const phrase = dailyPhrase({
+      playing: this.playing(),
+      byYear: this.byYear(),
+      summary: this.summary(),
+      games: this.games(),
+      rankings: this.rankings(),
+      activity: this.activity(),
+      today: new Date(),
+    });
     this.translate.currentLang();
-    const parts: string[] = [];
-    if (line.playing !== null) parts.push(translatePlural(this.translate, 'dashboard.context.playing', line.playing));
-    if (line.hours !== null) {
-      parts.push(
-        this.translate.instant('dashboard.context.hours', {
-          hours: formatHours(line.hours, this.locale()),
-          year: this.currentYear,
-        }) as string,
-      );
+    const params: Record<string, string | number> = { ...phrase.params };
+    if (phrase.hours !== undefined) params['hours'] = formatHours(phrase.hours, this.locale());
+    if (phrase.rating !== undefined) {
+      params['rating'] = formatScaledRating(phrase.rating, this.preferences.ratingScale(), this.preferences.ratingPrecision(), this.locale());
     }
-    return parts.join(' · ');
+    if (phrase.key === 'overview') {
+      const parts: string[] = [];
+      if (phrase.playing) parts.push(translatePlural(this.translate, 'dashboard.context.playing', phrase.playing));
+      if (phrase.hours) parts.push(this.translate.instant('dashboard.context.hours', params) as string);
+      return parts.join(' · ');
+    }
+    const key = `dashboard.phrases.${phrase.key}`;
+    return phrase.count === undefined
+      ? (this.translate.instant(key, params) as string)
+      : translatePlural(this.translate, key, phrase.count, params);
   });
 
   /** Today's diary card when logged: its hours and up to two game names ("+N" for the rest). */
@@ -266,19 +285,18 @@ export class Dashboard {
 
   private load(): void {
     this.failedSections.set(new Set());
-    this.orEmpty('playing', this.statsService.getInProgress()).subscribe((runs) => this.playing.set(runs));
-    this.statsService.getSummary().subscribe({
+    this.forPhrase('playing', this.orEmpty('playing', this.statsService.getInProgress())).subscribe((runs) => this.playing.set(runs));
+    this.forPhrase('summary', this.statsService.getSummary()).subscribe({
       next: (s) => this.summary.set(s),
       error: () => this.markFailed('achievements'),
     });
-    this.orEmpty('year', this.statsService.getByYear()).subscribe((s) => this.byYear.set(s));
-    this.statsService.getRecentActivity().subscribe({
+    this.forPhrase('year', this.orEmpty('year', this.statsService.getByYear())).subscribe((s) => this.byYear.set(s));
+    this.forPhrase('activity', this.statsService.getRecentActivity()).subscribe({
       next: (a) => this.activity.set(a),
       error: () => this.markFailed('week'),
     });
     // The backlog card is an extra: on failure it simply does not show.
-    this.statsService
-      .getGameRankings()
+    this.forPhrase('rankings', this.statsService.getGameRankings())
       .pipe(catchError(() => of(null)))
       .subscribe((r) => this.rankings.set(r));
     // A day without entry answers 404; any failure shows the "not logged" card.
@@ -286,8 +304,7 @@ export class Dashboard {
       .findDay(this.todayDate)
       .pipe(catchError(() => of(null)))
       .subscribe((day) => this.todayDiary.set(day && day.games.length > 0 ? day : null));
-    this.gameService
-      .findAll()
+    this.forPhrase('games', this.gameService.findAll())
       .pipe(catchError(() => of(null)))
       .subscribe((games) => this.games.set(games));
     this.sagaService
@@ -311,6 +328,7 @@ export class Dashboard {
 
   /** Retry after a failure: back to skeletons, then reload everything. */
   protected retry(): void {
+    this.phraseSources.set(new Set());
     this.summary.set(null);
     this.playing.set(null);
     this.byYear.set(null);
@@ -325,6 +343,11 @@ export class Dashboard {
 
   private markFailed(section: DashboardSection): void {
     this.failedSections.update((set) => new Set(set).add(section));
+  }
+
+  /** Marks a source of the daily phrase as answered once it ends, well or badly. */
+  private forPhrase<T>(source: PhraseSource, request: Observable<T>): Observable<T> {
+    return request.pipe(finalize(() => this.phraseSources.update((set) => new Set(set).add(source))));
   }
 
   /** A failed list degrades to empty (the page still renders) and flags its section. */
