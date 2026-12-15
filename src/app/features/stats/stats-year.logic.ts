@@ -106,10 +106,34 @@ export function latestYear(years: readonly number[]): number | null {
   return years.length ? Math.max(...years) : null;
 }
 
+/** Counts of runs by how they ended (`triedCount` is absent from older APIs). */
+export interface RunOutcomeCounts {
+  completedCount: number;
+  triedCount?: number;
+  abandonedCount: number;
+  inProgressCount: number;
+}
+
+export type RunOutcomeKey = 'completed' | 'tried' | 'abandoned' | 'inProgress';
+
+/**
+ * Runs by outcome in drawing order, each with its share (0-1) of the sum of the four, not of the
+ * period's run count (they may differ). Outcomes at zero stay, with no share.
+ */
+export function runOutcomes(counts: RunOutcomeCounts): { key: RunOutcomeKey; count: number; share: number }[] {
+  const outcomes: { key: RunOutcomeKey; count: number }[] = [
+    { key: 'completed', count: counts.completedCount },
+    { key: 'tried', count: counts.triedCount ?? 0 },
+    { key: 'abandoned', count: counts.abandonedCount },
+    { key: 'inProgress', count: counts.inProgressCount },
+  ];
+  const sum = outcomes.reduce((total, o) => total + o.count, 0);
+  return outcomes.map((o) => ({ ...o, share: sum > 0 ? o.count / sum : 0 }));
+}
+
+/** A record of the year: translation key under `years.highlight`. */
 export interface YearHighlight {
-  /** Translation key under `years.highlight`. */
-  key: string;
-  params?: Record<string, number>;
+  key: 'mostHours' | 'mostRuns' | 'bestRated' | 'firstYear';
 }
 
 function isUniqueMax(stats: readonly YearStat[], year: number, pick: (s: YearStat) => number | null): boolean {
@@ -123,11 +147,11 @@ function isUniqueMax(stats: readonly YearStat[], year: number, pick: (s: YearSta
 }
 
 /**
- * Sentence shown next to the year title: the most remarkable fact about the year compared with
- * the others (most hours, most runs, best average), else something about the year itself.
- * Null when the year has nothing to say.
+ * Sentence shown under the year's hours: the record it holds against the others (most hours, most
+ * runs, best average) or being the first one. Null for any other year: its counts are already in
+ * the hero.
  */
-export function yearHighlight(summary: YearSummary, byYear: readonly YearStat[]): YearHighlight | null {
+export function yearHighlight(summary: Pick<YearSummary, 'year'>, byYear: readonly YearStat[]): YearHighlight | null {
   const year = summary.year;
   if (isUniqueMax(byYear, year, (s) => s.totalHours)) {
     return { key: 'mostHours' };
@@ -141,15 +165,6 @@ export function yearHighlight(summary: YearSummary, byYear: readonly YearStat[])
   const withData = byYear.filter((s) => s.experienceCount > 0);
   if (withData.length > 1 && Math.min(...withData.map((s) => s.year)) === year) {
     return { key: 'firstYear' };
-  }
-  if (summary.platinumCount > 0) {
-    return { key: 'platinums', params: { count: summary.platinumCount } };
-  }
-  if (summary.completedCount > 0) {
-    return { key: 'completed', params: { count: summary.completedCount } };
-  }
-  if (summary.experienceCount > 0) {
-    return { key: 'runs', params: { count: summary.experienceCount } };
   }
   return null;
 }

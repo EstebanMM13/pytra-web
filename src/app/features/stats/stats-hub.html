@@ -37,10 +37,10 @@
   }
 
   <!-- 1. Hero: the period's hours over the glow and mark (a year: its game of the year's cover), the
-         cards' number ones' covers beside, its figures along the bottom. -->
+         cards' number ones' covers beside, its runs and tiles along the bottom. -->
   @let h = hero();
   @if (h === undefined) {
-    <app-skeleton class="h-[142px] md:h-[176px]" [class]="heroRadius" />
+    <app-skeleton class="h-[500px] xl:h-[370px]" [class]="heroRadius" />
   } @else {
     <app-stats-hero
       role="region"
@@ -60,9 +60,10 @@
               h.hours !== null ? (h.hours | hours) : '—'
             }}</span>
           </p>
-          @if (h.since !== null) {
-            <p class="mt-1.5 text-sm text-text-3">
-              {{ 'stats.hub.hero.since' | translate: { year: h.since } }}
+          @if (h.since; as since) {
+            <p class="mt-1.5 text-sm text-text-3" data-hub-since>
+              {{ 'stats.hub.hero.since' | translate: { year: since.year } }} ·
+              {{ 'stats.hub.hero.yearsPlayed' | translatePlural: since.count }}
             </p>
           }
           @if (h.change || h.highlight) {
@@ -77,7 +78,7 @@
               }
               @if (h.highlight; as hl) {
                 <span data-hub-highlight>{{
-                  'years.highlight.' + hl.key | translatePlural: hl.params?.['count'] : hl.params
+                  'years.highlight.' + hl.key | translate
                 }}</span>
               }
             </p>
@@ -95,7 +96,7 @@
                   [style.width.%]="sp.share * 100"
                 ></span>
               </div>
-              <p class="flex flex-wrap gap-x-4 gap-y-1 text-caption text-text-3">
+              <p class="flex flex-col gap-x-4 gap-y-1 text-caption text-text-3 sm:flex-row sm:flex-wrap">
                 <span class="flex items-center gap-1.5">
                   <span class="size-2 rounded-full bg-brand-light" aria-hidden="true"></span>
                   {{ 'stats.hub.hero.runHours' | translate }}
@@ -112,13 +113,6 @@
               </p>
             </div>
           }
-          @if (h.pills.length) {
-            <p class="mt-3 flex flex-wrap gap-1.5">
-              @for (pill of h.pills; track pill) {
-                <app-stats-pill>{{ pill }}</app-stats-pill>
-              }
-            </p>
-          }
         </div>
         <app-stats-cover-stack
           size="md"
@@ -127,33 +121,76 @@
           [pending]="coversPending()"
         />
       </div>
-      <!-- The period's figures along the bottom of the hero: one row of four, or two (a year) -->
-      @if (h.figures.length) {
-        <dl
-          class="grid grid-cols-2 divide-divider border-t border-divider sm:grid-cols-4 sm:divide-x"
-          data-hub-hero-figures
+      <!-- The period's runs by outcome and its three tiles, side by side when both fit -->
+      @if (h.runs; as runs) {
+        <div
+          class="flex flex-wrap gap-[18px] border-t border-divider px-[18px] py-5 md:gap-6 md:p-7"
         >
-          @for (f of h.figures; track f.key) {
-            <!-- A year's second row of four gets its own hairline on top. -->
-            <div
-              class="flex flex-col gap-0.5 border-divider px-[18px] py-3 sm:[&:nth-child(n+5)]:border-t md:px-7 md:py-4"
-              data-hub-hero-figure
-            >
-              <dt class="order-2 text-caption text-text-3 md:text-xs">{{ f.label | translate }}</dt>
-              <dd
-                class="order-1 font-display text-title font-bold tracking-[-0.02em] md:text-stat"
-                [class]="f.rating !== undefined ? 'font-mono ' + (f.rating | ratingTone) : ''"
-              >
-                {{ f.value }}
-              </dd>
-            </div>
-          }
-        </dl>
+          <app-stats-hub-runs
+            class="flex-[999_1_420px]"
+            [total]="runs.total"
+            [games]="runs.games"
+            [counts]="runs.counts"
+          />
+          <div class="grid min-w-0 flex-[1_1_460px] grid-cols-3 gap-2 md:gap-3">
+            @for (t of h.tiles; track t.key) {
+              <app-stat-card
+                size="tile"
+                [tone]="t.tone"
+                [icon]="t.icon"
+                [label]="t.label | translate"
+                [value]="t.value"
+                [valueClass]="t.valueClass"
+                data-hub-hero-tile
+              />
+            }
+          </div>
+        </div>
       }
     </app-stats-hero>
   }
 
-  <!-- 2. Hours by year (all time; a taller chart (the full-width one read flat) beside the years at a glance. -->
+  <!-- 2. The best of the year (a year), or a call to play in a year without anything -->
+  @if (yearSummary(); as ys) {
+    @if (emptyYear()) {
+      <div
+        class="flex flex-col items-center gap-3 rounded-[14px] border border-card-border card-glass px-6 py-12 text-center"
+        data-empty-year
+      >
+        <svg
+          [lucideIcon]="icons.calendarDays"
+          [size]="28"
+          class="text-brand-light"
+          aria-hidden="true"
+        ></svg>
+        <p class="text-body font-medium text-text-2">
+          {{ 'years.emptyYear' | translate: { year: ys.year } }}
+        </p>
+        <button type="button" (click)="newRun()" class="btn btn-primary btn-md mt-1 flex">
+          <svg [lucideIcon]="icons.plus" [size]="15"></svg>
+          {{ 'dashboard.startRun' | translate }}
+        </button>
+      </div>
+    } @else {
+      <section data-hub-best>
+        <app-section-header
+          class="mb-3"
+          [label]="'stats.hub.best' | translate: { year: ys.year }"
+        />
+        <app-stats-year-best [summary]="ys" />
+      </section>
+    }
+  } @else if (yearSummary() === null && year !== null) {
+    <div
+      class="flex flex-col items-center gap-3 rounded-[14px] border border-card-border card-glass px-6 py-12 text-center"
+      data-year-failed
+    >
+      <p class="text-sm text-muted">{{ 'years.loadError' | translate }}</p>
+    </div>
+  }
+
+  <!-- 3. Hours by month (a year) or by year (all time): a taller chart (the full-width one read flat)
+         beside the years at a glance. -->
   @if (year !== null) {
     <app-stats-month-hours [year]="year" />
   } @else {
@@ -239,45 +276,6 @@
         <app-skeleton class="h-[220px] rounded-lg md:h-[300px]" />
       }
     </section>
-  }
-
-  <!-- 3. The best of the year (a year), or a call to play in a year without anything -->
-  @if (yearSummary(); as ys) {
-    @if (emptyYear()) {
-      <div
-        class="flex flex-col items-center gap-3 rounded-[14px] border border-card-border card-glass px-6 py-12 text-center"
-        data-empty-year
-      >
-        <svg
-          [lucideIcon]="icons.calendarDays"
-          [size]="28"
-          class="text-brand-light"
-          aria-hidden="true"
-        ></svg>
-        <p class="text-body font-medium text-text-2">
-          {{ 'years.emptyYear' | translate: { year: ys.year } }}
-        </p>
-        <button type="button" (click)="newRun()" class="btn btn-primary btn-md mt-1 flex">
-          <svg [lucideIcon]="icons.plus" [size]="15"></svg>
-          {{ 'dashboard.startRun' | translate }}
-        </button>
-      </div>
-    } @else {
-      <section data-hub-best>
-        <app-section-header
-          class="mb-3"
-          [label]="'stats.hub.best' | translate: { year: ys.year }"
-        />
-        <app-stats-year-best [summary]="ys" />
-      </section>
-    }
-  } @else if (yearSummary() === null && year !== null) {
-    <div
-      class="flex flex-col items-center gap-3 rounded-[14px] border border-card-border card-glass px-6 py-12 text-center"
-      data-year-failed
-    >
-      <p class="text-sm text-muted">{{ 'years.loadError' | translate }}</p>
-    </div>
   }
 
   <!-- 4. How you play, in the period -->

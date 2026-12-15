@@ -8,6 +8,7 @@ import {
   yearCoverMap,
   yearHighlight,
   yearRunRole,
+  runOutcomes,
   ROLE_TEXT,
   yearOnline,
 } from './stats-year.logic';
@@ -63,6 +64,35 @@ describe('latestYear', () => {
   });
 });
 
+describe('runOutcomes', () => {
+  const parts = (counts: Parameters<typeof runOutcomes>[0]) =>
+    runOutcomes(counts).map((o) => [o.key, o.count, o.share]);
+
+  it('splits the runs by outcome, in a fixed order, over the sum of the four', () => {
+    expect(parts({ completedCount: 8, triedCount: 6, abandonedCount: 4, inProgressCount: 2 })).toEqual([
+      ['completed', 8, 0.4],
+      ['tried', 6, 0.3],
+      ['abandoned', 4, 0.2],
+      ['inProgress', 2, 0.1],
+    ]);
+  });
+
+  it('keeps the outcomes at zero, with no share, also without any run', () => {
+    expect(parts({ completedCount: 3, triedCount: 0, abandonedCount: 1, inProgressCount: 0 })).toEqual([
+      ['completed', 3, 0.75],
+      ['tried', 0, 0],
+      ['abandoned', 1, 0.25],
+      ['inProgress', 0, 0],
+    ]);
+    const none = parts({ completedCount: 0, triedCount: 0, abandonedCount: 0, inProgressCount: 0 });
+    expect(none.map(([, , share]) => share)).toEqual([0, 0, 0, 0]);
+  });
+
+  it('counts no tried runs on an API without them', () => {
+    expect(parts({ completedCount: 1, abandonedCount: 1, inProgressCount: 0 })[1]).toEqual(['tried', 0, 0]);
+  });
+});
+
 describe('yearHighlight', () => {
   const byYear = [stat(2021, 100, 5, 8), stat(2022, 300, 4, 7.5), stat(2023, 200, 9, 8.9)];
 
@@ -78,14 +108,13 @@ describe('yearHighlight', () => {
 
   it('ignores ties and single-year histories for comparisons', () => {
     const tied = [stat(2021, 100, 5, 8), stat(2022, 100, 5, 8)];
-    expect(yearHighlight(summary({ year: 2022, completedCount: 3 }), tied)).toEqual({
-      key: 'completed',
-      params: { count: 3 },
-    });
-    expect(yearHighlight(summary({ year: 2021, platinumCount: 2 }), [stat(2021, 50, 3, 8)])).toEqual({
-      key: 'platinums',
-      params: { count: 2 },
-    });
+    expect(yearHighlight(summary({ year: 2022 }), tied)).toBeNull();
+    expect(yearHighlight(summary({ year: 2021 }), [stat(2021, 50, 3, 8)])).toBeNull();
+  });
+
+  it('only tells records: the platinums, completed runs and runs of a plain year are not one', () => {
+    const plain = summary({ year: 2021, platinumCount: 2, completedCount: 3, experienceCount: 5 });
+    expect(yearHighlight(plain, [stat(2021, 50, 5, 8)])).toBeNull();
   });
 
   it('mentions the first year of the history', () => {

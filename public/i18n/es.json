@@ -727,22 +727,15 @@
       "mostHours": "Tu año con más horas",
       "mostRuns": "Tu año con más partidas",
       "bestRated": "Tu año con mejor nota media",
-      "firstYear": "Tu primer año registrado",
-      "platinums": "{{count}} platinos este año",
-      "platinums_one": "{{count}} platino este año",
-      "completed": "{{count}} partidas completadas",
-      "completed_one": "{{count}} partida completada",
-      "runs": "{{count}} partidas este año",
-      "runs_one": "{{count}} partida este año"
+      "firstYear": "Tu primer año registrado"
     },
     "stats": {
-      "runs": "Partidas",
       "completed": "Completadas",
       "abandoned": "Abandonadas",
       "tried": "Probadas",
       "avgRating": "Nota media",
       "platinums": "Platinos",
-      "fullCompletions": "100%"
+      "inProgress": "En curso"
     },
     "goty": "GOTY {{year}}",
     "gotyTieAuto": "Empate a {{rating}} con {{names}}: gana el de más horas.",
@@ -1670,8 +1663,6 @@
     "hub": {
       "activityHint": "Racha actual · récord: {{best}}",
       "activityEmpty": "Apunta días en el diario para ver tus rachas",
-      "sagasFigure": "{{count}} sagas",
-      "sagasFigure_one": "{{count}} saga",
       "platformsHint": "{{hours}} · tu plataforma principal",
       "studiosHint": "{{hours}} · tu estudio más jugado",
       "habitsHint": "mediana hasta terminar una partida",
@@ -1681,13 +1672,16 @@
         "since": "jugadas desde {{year}}",
         "label": "Resumen de todo tu historial",
         "runHours": "Partidas",
-        "runs": "Partidas",
-        "platinums": "Platinos",
-        "fullCompletions": "Completados al 100%",
-        "rating": "Nota media",
         "yearLabel": "Resumen de {{year}}",
         "vsYear": "{{change}} frente a {{year}}",
-        "games": "Juegos"
+        "runs": "partidas",
+        "runs_one": "partida",
+        "distinctGames": "{{count}} juegos distintos",
+        "distinctGames_one": "{{count}} juego distinto",
+        "outcomes": "Completadas {{completed}}, probadas {{tried}}, abandonadas {{abandoned}}, en curso {{inProgress}}",
+        "fullCompletions": "Al 100 %",
+        "yearsPlayed": "{{count}} años con partidas",
+        "yearsPlayed_one": "{{count}} año con partidas"
       },
       "years": {
         "best": "Mejor año · {{hours}}",

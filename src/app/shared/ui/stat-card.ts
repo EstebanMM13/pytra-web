@@ -32,15 +32,19 @@ import { StatStrip } from './stat-strip';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'block min-w-0',
-    // Neutral glass tile by default; the rating tile (tone 'gold-tile') sits on a gold tint. Inside
-    // an `app-stat-strip` the strip draws the frame: the card is a bare cell (gold-tile keeps its tint).
+    // Neutral glass tile by default; the `*-tile` tones sit on their own tint. Inside an
+    // `app-stat-strip` the strip draws the frame: the card is a bare cell (a tinted one keeps its tint).
     '[class.rounded-xl]': '!inStrip',
     '[class.border]': '!inStrip',
     '[class.stat-cell]': 'inStrip',
-    '[class.border-card-border]': "!inStrip && tone() !== 'gold-tile'",
-    '[class.card-glass]': "!inStrip && tone() !== 'gold-tile'",
+    '[class.border-card-border]': '!inStrip && !tinted()',
+    '[class.card-glass]': '!inStrip && !tinted()',
     '[class.border-gold-card-border]': "!inStrip && tone() === 'gold-tile'",
     '[class.bg-gold-tint]': "tone() === 'gold-tile'",
+    '[class.border-(--pt-platinum-line)]': "!inStrip && tone() === 'platinum-tile'",
+    '[class.bg-platinum-tint]': "tone() === 'platinum-tile'",
+    '[class.border-(--pt-completion-line)]': "!inStrip && tone() === 'completion-tile'",
+    '[class.bg-completion-tint]': "tone() === 'completion-tile'",
     // Linked cards lift on hover and shrink while pressed, like the other clickable cards.
     '[class.hover-lift]': 'link() !== null && !inStrip',
   },
@@ -78,6 +82,27 @@ import { StatStrip } from './stat-strip';
       <ng-container *ngTemplateOutlet="body" />
     }
     <ng-template #body>
+    @if (size() === 'tile') {
+      <div class="@container flex h-full flex-col gap-2 p-3 [--fig-max:28px] md:gap-2.5 md:p-4 md:[--fig-max:36px]">
+        @if (icon(); as i) {
+          <span
+            class="flex size-7 shrink-0 items-center justify-center rounded-[9px] bg-white/6 md:size-8"
+            [style.color]="iconColor()"
+            aria-hidden="true"
+          >
+            <svg [lucideIcon]="i" [size]="16"></svg>
+          </span>
+        }
+        <!-- Full figure height even when the figure shrinks to fit, so labels line up across a row. -->
+        <p
+          class="min-h-[var(--fig-max)] content-center font-display leading-none font-bold tracking-[-0.02em] whitespace-nowrap"
+          [style.font-size]="figureSize()"
+        >
+          <span data-figure [class]="valueClass()">{{ display() }}</span>
+        </p>
+        <p class="text-xs text-text-3 md:text-label" data-tile-label>{{ label() }}</p>
+      </div>
+    } @else {
     <div class="@container flex h-full flex-col" [class]="layout().body">
       <p
         class="flex min-w-0 items-center gap-1.5 leading-4 text-text-3 md:gap-2 md:text-label md:leading-5"
@@ -123,6 +148,7 @@ import { StatStrip } from './stat-strip';
         }
       }
     </div>
+    }
     </ng-template>
   `,
 })
@@ -147,22 +173,26 @@ export class StatCard {
   readonly centered = input(false, { transform: booleanAttribute });
   /**
    * Colour role: 'brand' (activity figures: purple sparkline / bar), 'gold' (ratings: gold
-   * sparkline / bar), 'gold-tile' (the headline rating: gold visuals on a gold-tint tile) or
+   * sparkline / bar), 'gold-tile' (the headline rating: gold visuals on a gold-tint tile),
+   * 'platinum-tile' / 'completion-tile' (the same on the platinum and 100% tints),
    * 'platinum' (platinum icon, brand visuals), 'completion' (100% icon, brand visuals) or
    * 'abandoned' (the abandoned status red icon, brand visuals).
    */
-  readonly tone = input<'brand' | 'gold' | 'gold-tile' | 'platinum' | 'completion' | 'abandoned' | 'tried'>('brand');
+  readonly tone = input<'brand' | 'gold' | 'gold-tile' | 'platinum-tile' | 'completion-tile' | 'platinum' | 'completion' | 'abandoned' | 'tried'>('brand');
   /**
    * Inner scale: 'default' (compact tiles of the dashboard / years / profile rows) or 'large'
    * (roomier padding, a bigger figure and vertically centred content, as the run detail stat cards).
+   * 'tile' is another arrangement: an icon chip, the figure and the label under it (no hint or visual).
    */
-  readonly size = input<'default' | 'large'>('default');
+  readonly size = input<'default' | 'large' | 'tile'>('default');
   /** Makes the whole card a link (router commands), e.g. to the list behind the figure. */
   readonly link = input<string | readonly (string | number)[] | null>(null);
   /** Query params of `link`. */
   readonly queryParams = input<Params | null>(null);
 
-  protected readonly layout = computed(() => STAT_CARD_LAYOUT[this.size()]);
+  /** The card sits on its tone's tint instead of the neutral glass. */
+  protected readonly tinted = computed(() => this.tone().endsWith('-tile'));
+  protected readonly layout = computed(() => STAT_CARD_LAYOUT[this.size() === 'large' ? 'large' : 'default']);
   protected readonly visual = computed(() => statVisual(this.trend(), this.meter()));
   protected readonly accent = computed(() => (this.tone() === 'gold' || this.tone() === 'gold-tile' ? 'gold' : 'brand'));
   /**
@@ -171,8 +201,8 @@ export class StatCard {
    */
   protected readonly iconColor = computed(() => {
     const tone = this.tone();
-    if (tone === 'platinum') return 'var(--pt-platinum)';
-    if (tone === 'completion') return 'var(--pt-completion)';
+    if (tone === 'platinum' || tone === 'platinum-tile') return 'var(--pt-platinum)';
+    if (tone === 'completion' || tone === 'completion-tile') return 'var(--pt-completion)';
     if (tone === 'abandoned') return 'var(--pt-danger)';
     if (tone === 'tried') return 'var(--pt-tried)';
     return this.accent() === 'gold' ? 'var(--pt-gold)' : 'var(--pt-brand-vivid)';

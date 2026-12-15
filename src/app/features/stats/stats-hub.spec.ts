@@ -1,7 +1,7 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
-import { provideTranslateService } from '@ngx-translate/core';
+import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { BehaviorSubject, Observable, Subject, of, throwError } from 'rxjs';
 import { PlatformService } from '../../core/services/platform.service';
 import { GameService } from '../../core/services/game.service';
@@ -45,6 +45,16 @@ const visual = (el: HTMLElement, link: string) =>
   el.querySelector<HTMLElement>(`[data-hub-card][href="${link}"] [data-hub-visual]`)!;
 const figure = (el: HTMLElement, link: string) =>
   el.querySelector(`[data-hub-card][href="${link}"] [data-hub-figure]`)!.textContent!.trim();
+
+/** The hero's runs by outcome and its tiles, as [label, figure]. */
+const outcomes = (el: HTMLElement) =>
+  [...el.querySelectorAll('[data-hub-outcome]')].map((o) =>
+    ['dt', 'dd'].map((tag) => o.querySelector(tag)!.textContent!.trim()),
+  );
+const tiles = (el: HTMLElement) =>
+  [...el.querySelectorAll('[data-hub-hero-tile]')].map((t) =>
+    ['[data-tile-label]', '[data-figure]'].map((s) => t.querySelector(s)!.textContent!.trim()),
+  );
 
 /** The ratings card is the last one (it shares its link with the habits card). */
 const ratingFigure = (el: HTMLElement) =>
@@ -90,6 +100,11 @@ describe('Stats summary', () => {
                 totalSingleplayerHours: 70,
                 totalOnlineHours: 30,
                 totalExperiences: 21,
+                totalGames: 17,
+                completedCount: 8,
+                abandonedCount: 2,
+                triedCount: 3,
+                inProgressCount: 5,
                 totalPlatinums: 4,
                 totalFullCompletions: 2,
                 averageRating: 7.9,
@@ -226,7 +241,18 @@ describe('Stats summary', () => {
   it('keeps one template for any period: a year adds its best games, its notes and its runs', () => {
     expect(sections(setup())).toEqual(['hero', 'years', 'habits', 'leaders']);
     TestBed.resetTestingModule();
-    expect(sections(setupYear(yearSummary({ experienceCount: 3 })))).toEqual(['hero', 'months', 'best', 'habits', 'leaders', 'notes', 'runs']);
+    expect(sections(setupYear(yearSummary({ experienceCount: 3 })))).toEqual(['hero', 'best', 'months', 'habits', 'leaders', 'notes', 'runs']);
+  });
+
+  it('keeps the hours by month under the empty year card and under the load error', () => {
+    const empty = yearSummary({ experienceCount: 0, totalHours: 0, completedCount: 0 });
+    expect(sections(setupYear(empty)).slice(0, 3)).toEqual(['hero', 'empty', 'months']);
+    TestBed.resetTestingModule();
+    const el = setupYear(undefined, { getYearSummary: () => throwError(() => new Error('down')) });
+    const order = [...el.querySelectorAll('[data-hub-hero], [data-year-failed], app-stats-month-hours')];
+    expect(order.map((n) => n.hasAttribute('data-year-failed'))).toEqual([false, true, false]);
+    expect(el.querySelector('[data-hub-runs]')).toBeNull();
+    expect(tiles(el)).toEqual([]);
   });
 
   it('titles a year «Tu 2025», with arrows to the years with data around it', () => {
@@ -260,16 +286,19 @@ describe('Stats summary', () => {
     expect(setup().querySelector('[data-year-steps]')).toBeNull();
   });
 
-  it("heads a year with its hours, its change against the year before, its GOTY's cover and eight figures", () => {
+  it("heads a year with its hours, its change against the year before, its GOTY's cover, its runs by outcome and three tiles", () => {
     const el = setupYear(
       yearSummary({
+        experienceCount: 9,
+        completedCount: 3,
+        abandonedCount: 0,
         triedCount: 4,
         platinumCount: 2,
         fullCompletionCount: 3,
         experiences: [
           run(1, 'Hades', 'hades.jpg'),
           run(1, 'Hades', 'hades.jpg'),
-          run(2, 'Celeste', null),
+          { ...run(2, 'Celeste', null), status: 'EN_CURSO' },
         ],
         goty: {
           gameId: 1,
@@ -287,27 +316,39 @@ describe('Stats summary', () => {
       'stats.hub.hero.vsYear',
     );
     expect(hero.querySelector('img')!.getAttribute('src')).toContain('goty');
-    const figures = [...hero.querySelectorAll('[data-hub-hero-figure]')].map((f) =>
-      f.querySelector('dt')!.textContent!.trim(),
-    );
-    expect(figures).toEqual([
-      'years.stats.runs',
-      'years.stats.completed',
-      'years.stats.abandoned',
-      'years.stats.tried',
-      'years.stats.avgRating',
-      'years.stats.platinums',
-      'years.stats.fullCompletions',
-      'stats.hub.hero.games',
+    expect(hero.querySelector('[data-hub-runs-total]')!.textContent!.trim()).toBe('9');
+    expect(outcomes(el)).toEqual([
+      ['years.stats.completed', '3'],
+      ['years.stats.tried', '4'],
+      ['years.stats.abandoned', '0'],
+      ['years.stats.inProgress', '1'],
     ]);
-    const value = (label: string) =>
-      [...hero.querySelectorAll('[data-hub-hero-figure]')]
-        .find((f) => f.textContent!.includes(label))!
-        .querySelector('dd')!
-        .textContent!.trim();
-    expect(value('years.stats.tried')).toBe('4');
-    expect(value('stats.hub.hero.games')).toBe('2');
-    expect(el.querySelectorAll('app-stat-card')).toHaveLength(0);
+    // An outcome at zero keeps its legend but draws no segment.
+    const bar = hero.querySelector('[data-hub-runs] [role="img"]')!;
+    expect(bar.getAttribute('aria-label')).toBe('stats.hub.hero.outcomes');
+    expect(bar.querySelectorAll('[data-hub-outcome-bar]')).toHaveLength(3);
+    expect(tiles(el)).toEqual([
+      ['years.stats.platinums', '2'],
+      ['stats.hub.hero.fullCompletions', '3'],
+      ['years.stats.avgRating', '9,00'],
+    ]);
+  });
+
+  it('mutes the tiles at zero and shows a dash without ratings', () => {
+    const el = setupYear(yearSummary({ averageRating: null }));
+    expect(tiles(el).map(([, value]) => value)).toEqual(['0', '0', '—']);
+    const figures = [...el.querySelectorAll('[data-hub-hero-tile] [data-figure]')];
+    expect(figures.every((f) => f.classList.contains('text-muted'))).toBe(true);
+  });
+
+  it('tells a record beside the hours of the year, and nothing for a plain year', () => {
+    const highlight = (el: HTMLElement) => el.querySelector('[data-hub-highlight]')?.textContent?.trim();
+    expect(highlight(setupYear(yearSummary({ platinumCount: 2 })))).toBe('years.highlight.mostHours');
+    TestBed.resetTestingModule();
+    const plain = setupYear(yearSummary({ platinumCount: 2 }), {
+      getByYear: () => of([{ year: 2025, totalHours: 50 }, { year: 2026, totalHours: 90 }]),
+    });
+    expect(highlight(plain)).toBeUndefined();
   });
 
   it('splits the year hours between runs and online, only with online play', () => {
@@ -441,9 +482,8 @@ describe('Stats summary', () => {
     const el = setup();
     const hero = el.querySelector('[data-hub-hero]')!;
     expect(hero.querySelector('[data-hub-total]')!.textContent).toContain('100 h');
-    // Pills: completed and tried runs among them.
-    expect(hero.textContent).toContain('stats.platforms.completed');
-    expect(hero.textContent).toContain('stats.platforms.tried');
+    // No pills: the games and the runs by outcome are in the block below, the sagas in Collection.
+    expect(hero.querySelector('app-stats-pill')).toBeNull();
     expect(
       hero.querySelectorAll('app-stats-cover-stack')[0].querySelectorAll('app-game-cover'),
     ).toHaveLength(2);
@@ -511,15 +551,49 @@ describe('Stats summary', () => {
     const el = setup();
     const hero = el.querySelector('[data-hub-hero]')!;
     expect(hero.querySelector('[data-hub-split]')).not.toBeNull();
-    const figures = [...hero.querySelectorAll('[data-hub-hero-figure]')].map((f) =>
-      f.textContent!.replace(/\s+/g, ' ').trim(),
+    expect(hero.querySelector('[data-hub-runs-total]')!.textContent!.trim()).toBe('21');
+    expect(outcomes(el).map(([, count]) => count)).toEqual(['8', '3', '2', '5']);
+    expect(tiles(el).map(([, value]) => value)).toEqual(['4', '2', '7,90']);
+  });
+
+  it('tells since when and how many years have been played, only counting years with hours', () => {
+    const el = setup({
+      getByYear: () =>
+        of([
+          { year: 2019, totalHours: 0 },
+          { year: 2024, totalHours: 80 },
+          { year: 2026, totalHours: 12.5 },
+        ]),
+    });
+    const translate = TestBed.inject(TranslateService);
+    translate.setTranslation('es', {
+      stats: { hub: { hero: { since: 'desde {{year}}', yearsPlayed: '{{count}} años' } } },
+    });
+    translate.use('es');
+    el.fixture.detectChanges();
+    const line = el.querySelector('[data-hub-since]')!.textContent!.replace(/\s+/g, ' ').trim();
+    expect(line).toBe('desde 2024 · 2 años');
+    TestBed.resetTestingModule();
+    expect(setupYear().querySelector('[data-hub-since]')).toBeNull();
+  });
+
+  it('mutes the outcomes at zero in the legend and leaves them out of the bar', () => {
+    const el = setup({
+      getSummary: () =>
+        of({ totalExperiences: 41, totalGames: 39, completedCount: 34, abandonedCount: 3, inProgressCount: 4 }),
+    });
+    const muted = [...el.querySelectorAll('[data-hub-outcome] dd')].map((d) => d.classList.contains('text-muted'));
+    expect(outcomes(el).map(([, count]) => count)).toEqual(['34', '0', '3', '4']);
+    expect(muted).toEqual([false, true, false, false]);
+    expect(el.querySelectorAll('[data-hub-outcome-bar]')).toHaveLength(3);
+  });
+
+  it('highlights the best year of the hours by year', () => {
+    const el = setup();
+    const rest = [...el.querySelectorAll('[data-hub-years] app-recent-bar-chart')].map((chart) =>
+      [...chart.querySelectorAll('.mbc-bar')].map((bar) => bar.classList.contains('mbc-rest')),
     );
-    expect(figures).toEqual([
-      expect.stringContaining('21'),
-      expect.stringContaining('4'),
-      expect.stringContaining('2'),
-      expect.stringContaining('7,90'),
-    ]);
+    expect(rest).toEqual([[false, true], [false, true]]);
   });
 
   it('sets the best year, the mean per year and the years played beside the hours by year', () => {

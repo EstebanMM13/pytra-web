@@ -21,6 +21,8 @@ import { ICONS } from '../../shared/ui/icons';
 import { RecentBarChart } from '../../shared/ui/recent-bar-chart';
 import { SectionHeader } from '../../shared/ui/section-header';
 import { Skeleton } from '../../shared/ui/skeleton';
+import { StatCard } from '../../shared/ui/stat-card';
+import { ratingTone } from '../../shared/utils/rating-tone';
 import { todayIso } from '../../shared/utils/run-dates';
 import { yearHourBars } from '../../shared/utils/year-bars';
 import { DIARY_LEVEL_CLASS } from '../diary/diary.logic';
@@ -29,9 +31,9 @@ import { statsFormat } from './stats-format';
 import { genreProfiles, genreShareBase, inGenre } from './stats-genres.logic';
 import { STATS_HERO_RADIUS, StatsHero } from './stats-hero';
 import { StatsHubCard } from './stats-hub-card';
+import { StatsHubRuns } from './stats-hub-runs';
 import { statsLibrary } from './stats-library';
 import { STATS_BRAND, STATS_BRAND_MUTED, STATS_GOLD, STATS_TRIED } from './stats-palette';
-import { StatsPill } from './stats-pill';
 import { StatsLayout } from './stats-layout';
 import { statsPeriod } from './stats-period';
 import { StatsMonthHours } from './stats-month-hours';
@@ -118,22 +120,40 @@ function hoursSplit(runs: number, online: number): { runs: number; online: numbe
   return { runs, online, share: total > 0 ? online / total : 0 };
 }
 
-/** Figures along the bottom of the hero with a year picked, in order (two rows of four from sm), and their labels. */
-const YEAR_FIGURES = {
-  runs: 'years.stats.runs',
-  completed: 'years.stats.completed',
-  abandoned: 'years.stats.abandoned',
-  tried: 'years.stats.tried',
-  rating: 'years.stats.avgRating',
-  platinums: 'years.stats.platinums',
-  full: 'years.stats.fullCompletions',
-  games: 'stats.hub.hero.games',
-} as const;
+/** The three tinted tiles of the hero: platinums, 100% completions and the average rating. */
+function heroTiles(platinums: number, full: number, rating: number | null, ratingText: string) {
+  return [
+    {
+      key: 'platinums',
+      label: 'years.stats.platinums',
+      icon: ICONS.trophy,
+      tone: 'platinum-tile',
+      value: String(platinums),
+      valueClass: platinums ? 'text-platinum' : 'text-muted',
+    },
+    {
+      key: 'full',
+      label: 'stats.hub.hero.fullCompletions',
+      icon: ICONS.badgeCheck,
+      tone: 'completion-tile',
+      value: String(full),
+      valueClass: full ? 'text-completion' : 'text-muted',
+    },
+    {
+      key: 'rating',
+      label: 'years.stats.avgRating',
+      icon: ICONS.star,
+      tone: 'gold-tile',
+      value: ratingText,
+      valueClass: 'font-mono ' + (rating ? ratingTone(rating) : 'text-muted'),
+    },
+  ] as const;
+}
 
 /**
  * Stats summary (`/stats`), the stats area's first tab: one template for any period. The hero with
- * the period's hours and figures, the hours per year (all time; each opens its year) or per month (a
- * year), the best of the year (a year), how you play (activity, time to finish, ratings), the number
+ * the period's hours and figures, the best of the year (a year), the hours per year (all time; each
+ * opens its year) or per month (a year), how you play (activity, time to finish, ratings), the number
  * one of each ranking, and with a year its notes and a link to its runs. Every teaser follows the
  * period; they come from small cached endpoints fetched in parallel, the same calls (and cache
  * entries) the other pages use.
@@ -145,10 +165,11 @@ const YEAR_FIGURES = {
     LucideDynamicIcon,
     NgTemplateOutlet,
     Skeleton,
+    StatCard,
     StatsCoverStack,
     StatsHero,
     StatsHubCard,
-    StatsPill,
+    StatsHubRuns,
     StatsLayout,
     StatsMonthHours,
     StatsYearBest,
@@ -210,12 +231,13 @@ export class StatsHub {
   protected readonly coversPending = computed(() => this.library() === null);
 
   /**
-   * The hero: the period's hours, where they went (runs and online), a line about the period and its
-   * figures along the bottom, beside the covers of the cards' number ones. All time: run plus online
-   * hours from the summary, so it matches the dashboard (the years leave out undated runs and online
-   * hours not logged in the diary; null when it failed: the figure shows a dash, like the cards), the
-   * first year played and a few counts as pills. A year: its summary's hours and eight figures, the
-   * change against the year before and its game of the year's cover behind. `undefined` while loading.
+   * The hero: the period's hours, where they went (runs and online) and a line about the period, with
+   * its runs by outcome and three tiles (platinums, 100%, rating) along the bottom, beside the covers
+   * of the cards' number ones. All time: run plus online hours from the summary, so it matches the
+   * dashboard (the years leave out undated runs and online hours not logged in the diary; null when it
+   * failed: the figure shows a dash, like the cards), the first year played and how many. A year: its
+   * summary's hours, the change against the year before, the record it holds, if any, and its game of
+   * the year's cover behind. `undefined` while loading.
    */
   protected readonly hero = computed(() => (this.period.year() === null ? this.allTimeHero() : this.yearHero()));
 
@@ -224,32 +246,24 @@ export class StatsHub {
     const summary = this.summary();
     if (years === undefined || summary === undefined) return undefined;
     const played = (years ?? []).filter((y) => y.totalHours > 0);
-    const format = this.format;
-    const games = this.library() ?? [];
-    const completed = this.completion()?.completedCount ?? 0;
-    const tried = this.completion()?.triedCount ?? 0;
-    const sagas = this.sagas()?.count ?? 0;
     return {
       hours: summary ? summary.totalSingleplayerHours + summary.totalOnlineHours : null,
-      since: played.length ? Math.min(...played.map((y) => y.year)) : null,
+      since: played.length ? { year: Math.min(...played.map((y) => y.year)), count: played.length } : null,
       highlight: null,
       change: null,
       backdrop: null,
-      pills: [
-        games.length ? format.plural('common.games', games.length) : null,
-        completed ? format.plural('stats.platforms.completed', completed) : null,
-        tried ? format.plural('stats.platforms.tried', tried) : null,
-        sagas ? format.plural('stats.hub.sagasFigure', sagas) : null,
-      ].filter((pill): pill is string => pill !== null),
       covers: this.heroCovers(),
       split: summary && summary.totalOnlineHours > 0 ? hoursSplit(summary.totalSingleplayerHours, summary.totalOnlineHours) : null,
-      figures: summary
-        ? [
-            { key: 'runs', label: 'stats.hub.hero.runs', value: String(summary.totalExperiences ?? 0), rating: undefined },
-            { key: 'platinums', label: 'stats.hub.hero.platinums', value: String(summary.totalPlatinums ?? 0), rating: undefined },
-            { key: 'full', label: 'stats.hub.hero.fullCompletions', value: String(summary.totalFullCompletions ?? 0), rating: undefined },
-            { key: 'rating', label: 'stats.hub.hero.rating', value: format.rating(summary.averageRating), rating: summary.averageRating },
-          ]
+      runs: summary
+        ? { total: summary.totalExperiences, games: summary.totalGames, counts: summary }
+        : null,
+      tiles: summary
+        ? heroTiles(
+            summary.totalPlatinums,
+            summary.totalFullCompletions,
+            summary.averageRating,
+            this.format.rating(summary.averageRating),
+          )
         : [],
     };
   });
@@ -258,35 +272,23 @@ export class StatsHub {
     const s = this.yearSummary();
     if (s === undefined) return undefined;
     if (s === null) {
-      return { hours: null, since: null, highlight: null, change: null, backdrop: null, pills: [], covers: [], split: null, figures: [] };
+      return { hours: null, since: null, highlight: null, change: null, backdrop: null, covers: [], split: null, runs: null, tiles: [] };
     }
-    const format = this.format;
     const online = yearOnline(s);
-    const values: Record<keyof typeof YEAR_FIGURES, string> = {
-      runs: String(s.experienceCount),
-      completed: String(s.completedCount),
-      abandoned: String(s.abandonedCount),
-      tried: String(s.triedCount ?? 0),
-      rating: format.rating(s.averageRating),
-      platinums: String(s.platinumCount),
-      full: String(s.fullCompletionCount),
-      games: String(new Set(s.experiences.map((run) => run.gameId)).size),
-    };
     return {
       hours: s.totalHours,
       since: null,
       highlight: yearHighlight(s, this.byYear() ?? []),
       change: this.yearChange(s.year, s.totalHours),
       backdrop: gotyCoverUrl(s),
-      pills: [],
       covers: this.heroCovers(),
       split: online ? hoursSplit(online.runHours, online.hours) : null,
-      figures: (Object.keys(YEAR_FIGURES) as (keyof typeof YEAR_FIGURES)[]).map((key) => ({
-        key,
-        label: YEAR_FIGURES[key],
-        value: values[key],
-        rating: key === 'rating' ? s.averageRating : undefined,
-      })),
+      runs: {
+        total: s.experienceCount,
+        games: new Set(s.experiences.map((run) => run.gameId)).size,
+        counts: { ...s, inProgressCount: s.experiences.filter((run) => run.status === 'EN_CURSO').length },
+      },
+      tiles: heroTiles(s.platinumCount, s.fullCompletionCount, s.averageRating, this.format.rating(s.averageRating)),
     };
   });
 

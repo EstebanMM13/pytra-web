@@ -727,22 +727,15 @@
       "mostHours": "Your year with the most hours",
       "mostRuns": "Your year with the most runs",
       "bestRated": "Your best-rated year",
-      "firstYear": "Your first logged year",
-      "platinums": "{{count}} platinums this year",
-      "platinums_one": "{{count}} platinum this year",
-      "completed": "{{count}} runs completed",
-      "completed_one": "{{count}} run completed",
-      "runs": "{{count}} runs this year",
-      "runs_one": "{{count}} run this year"
+      "firstYear": "Your first logged year"
     },
     "stats": {
-      "runs": "Runs",
       "completed": "Completed",
       "abandoned": "Abandoned",
       "tried": "Tried",
       "avgRating": "Average rating",
       "platinums": "Platinums",
-      "fullCompletions": "100%"
+      "inProgress": "In progress"
     },
     "goty": "GOTY {{year}}",
     "gotyTieAuto": "Tied at {{rating}} with {{names}}: the most hours wins.",
@@ -1670,8 +1663,6 @@
     "hub": {
       "activityHint": "Current streak · record: {{best}}",
       "activityEmpty": "Log days in the diary to see your streaks",
-      "sagasFigure": "{{count}} sagas",
-      "sagasFigure_one": "{{count}} saga",
       "platformsHint": "{{hours}} · your main platform",
       "studiosHint": "{{hours}} · your most played studio",
       "habitsHint": "median time to finish a run",
@@ -1681,13 +1672,16 @@
         "since": "played since {{year}}",
         "label": "Summary of your whole history",
         "runHours": "Runs",
-        "runs": "Runs",
-        "platinums": "Platinums",
-        "fullCompletions": "100% completions",
-        "rating": "Average rating",
         "yearLabel": "{{year}} summary",
         "vsYear": "{{change}} vs {{year}}",
-        "games": "Games"
+        "runs": "runs",
+        "runs_one": "run",
+        "distinctGames": "{{count}} different games",
+        "distinctGames_one": "{{count}} game",
+        "outcomes": "Completed {{completed}}, tried {{tried}}, abandoned {{abandoned}}, in progress {{inProgress}}",
+        "fullCompletions": "At 100%",
+        "yearsPlayed": "{{count}} years with runs",
+        "yearsPlayed_one": "{{count}} year with runs"
       },
       "years": {
         "best": "Best year · {{hours}}",

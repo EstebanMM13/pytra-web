@@ -21,6 +21,11 @@ export interface MiniBar {
   queryParams?: Params;
   /** Short value shown over the bar top while it is highlighted (hover, focus or press), e.g. "120,5 h". */
   hint?: string;
+  /**
+   * Whether the bar stands out from the rest, e.g. the best year of a series shown in part. Absent:
+   * the tallest one does (its label only, in an expressive chart).
+   */
+  highlight?: boolean;
 }
 
 /** Smallest share of the plot a non-zero bar takes, so it stays visible. */
@@ -113,6 +118,7 @@ export type BarOrientation = 'vertical' | 'horizontal';
             <div
               class="bar-grow w-full shrink-0"
               [class]="barClass(bar.top)"
+              [class.mbc-rest]="expressive() && bar.highlight === false"
               [style.height]="'calc((100% - ' + topReserve() + 'px) * ' + bar.ratio + ')'"
               [style.animation-delay.ms]="i * (expressive() ? 70 : 40)"
               [attr.data-ratio]="bar.ratio"
@@ -200,6 +206,15 @@ export type BarOrientation = 'vertical' | 'horizontal';
       transition-timing-function: ease-out;
     }
 
+    /* Beside a highlighted bar, the others are toned down. */
+    .mbc-rest {
+      background-image: linear-gradient(
+        to top,
+        color-mix(in srgb, var(--mbc-base) 55%, var(--pt-surface)),
+        color-mix(in srgb, var(--mbc-tip) 55%, var(--pt-surface))
+      );
+    }
+
     /* Highlight: the active bar brightens and glows, the others step back. */
     :host(.mbc-has-active) [role='listitem']:not(.is-active) {
       opacity: 0.5;
@@ -256,7 +271,7 @@ export class MiniBarChart {
   /** Colour of the labels above the bars: gold (ratings) or muted (plain values). */
   readonly topTone = input<'gold' | 'muted'>('gold');
   readonly orientation = input<BarOrientation>('vertical');
-  /** Gradient bars (all alike) and a springier grow-in. */
+  /** Gradient bars (all alike unless a bar's `highlight` says otherwise) and a springier grow-in. */
   readonly expressive = input(false, { transform: booleanAttribute });
 
   /** Linked bar lit by hover, keyboard focus or press; the others dim while one is. */
@@ -279,7 +294,7 @@ export class MiniBarChart {
     const ratios = barRatios(bars.map((b) => b.value));
     // The highest bar (the best year / month) takes the lighter brand tone when there is a series.
     const highlight = bars.length > 1;
-    return bars.map((bar, i) => ({ ...bar, ratio: ratios[i], top: highlight && ratios[i] === 1 }));
+    return bars.map((bar, i) => ({ ...bar, ratio: ratios[i], top: bar.highlight ?? (highlight && ratios[i] === 1) }));
   });
 
   /** Classes of a vertical bar: the expressive gradient, or flat brand tones (lighter for the top bar). */

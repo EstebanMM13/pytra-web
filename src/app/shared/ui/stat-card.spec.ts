@@ -25,11 +25,11 @@ class Host {
   readonly meter = signal<number | null>(null);
   readonly link = signal<string | null>(null);
   readonly queryParams = signal<Record<string, string> | null>(null);
-  readonly size = signal<'default' | 'large'>('default');
+  readonly size = signal<'default' | 'large' | 'tile'>('default');
 }
 
 describe('StatCard', () => {
-  function setup(patch: Partial<{ value: string; hint: string; trend: number[]; valueClass: string; meter: number; link: string; queryParams: Record<string, string>; size: 'default' | 'large' }> = {}) {
+  function setup(patch: Partial<{ value: string; hint: string; trend: number[]; valueClass: string; meter: number; link: string; queryParams: Record<string, string>; size: 'default' | 'large' | 'tile' }> = {}) {
     TestBed.configureTestingModule({ imports: [Host], providers: [provideRouter([])] });
     const fixture = TestBed.createComponent(Host);
     const host = fixture.componentInstance;
@@ -124,6 +124,32 @@ describe('StatCard', () => {
     expect(figureRow.classList).toContain('min-h-[var(--fig-max)]');
     expect(figureRow.classList).toContain('content-center');
     expect(figureRow.style.fontSize).toContain('var(--fig-max)');
+  });
+
+  it('draws the label under the figure as a tile', () => {
+    const card = setup({ size: 'tile', value: '8,11' });
+    const figure = card.querySelector('span[data-figure]') as HTMLElement;
+    const label = card.querySelector('[data-tile-label]') as HTMLElement;
+    expect(label.textContent?.trim()).toBe('Hours');
+    expect(figure.compareDocumentPosition(label) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(figure.parentElement?.style.fontSize).toContain('var(--fig-max)');
+  });
+
+  it.each([
+    ['platinum-tile', 'bg-platinum-tint', 'border-(--pt-platinum-line)'],
+    ['completion-tile', 'bg-completion-tint', 'border-(--pt-completion-line)'],
+    ['gold-tile', 'bg-gold-tint', 'border-gold-card-border'],
+  ] as const)('sits on its own tint with the tone %s', (tone, tint, border) => {
+    TestBed.configureTestingModule({ imports: [StatCard], providers: [provideRouter([])] });
+    const fixture = TestBed.createComponent(StatCard);
+    fixture.componentRef.setInput('label', 'x');
+    fixture.componentRef.setInput('value', '1');
+    fixture.componentRef.setInput('tone', tone);
+    fixture.detectChanges();
+    const classes = (fixture.nativeElement as HTMLElement).classList;
+    expect(classes).toContain(tint);
+    expect(classes).toContain(border);
+    expect(classes).not.toContain('card-glass');
   });
 
   it('keeps toned figures on their own color', () => {
