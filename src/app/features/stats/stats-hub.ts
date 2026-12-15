@@ -5,7 +5,6 @@ import { NgTemplateOutlet } from '@angular/common';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Observable, catchError, combineLatest, concat, map, of, startWith, switchMap } from 'rxjs';
-import { Game } from '../../core/models/game.model';
 import { RunFormLauncher } from '../../core/services/run-form-launcher.service';
 import {
   DEVELOPER_MIN_RATED_GAMES,
@@ -34,14 +33,14 @@ import { genreProfiles, genreShareBase, inGenre } from './stats-genres.logic';
 import { STATS_HERO_RADIUS, StatsHero } from './stats-hero';
 import { StatsHubCard } from './stats-hub-card';
 import { StatsHubRuns } from './stats-hub-runs';
-import { statsLibrary } from './stats-library';
+import { statsLibrary, statsPeriodGames } from './stats-library';
 import { STATS_BRAND, STATS_BRAND_MUTED, STATS_GOLD, STATS_TRIED } from './stats-palette';
 import { StatsLayout } from './stats-layout';
 import { statsPeriod } from './stats-period';
 import { StatsMonthHours } from './stats-month-hours';
 import { StatsYearBest } from './stats-year-best';
 import { StatsYearNotes } from './stats-year-notes';
-import { gotyCoverUrl, yearGameHours, yearHighlight, yearOnline } from './stats-year.logic';
+import { gotyCoverUrl, yearHighlight, yearOnline } from './stats-year.logic';
 import { sagaProgress } from './stats-sagas.logic';
 import {
   CoverRef,
@@ -234,24 +233,19 @@ export class StatsHub {
   private readonly today = todayIso();
   private readonly library = statsLibrary();
 
-  /** The library (or the picked year's summary) is still loading: the covers keep their room. */
-  protected readonly coversPending = computed(
-    () => this.library() === null || (this.period.year() !== null && this.yearSummary() === undefined),
-  );
+  private readonly periodGames = statsPeriodGames(this.library, this.period.year);
 
-  /**
-   * The games the covers come from: the ones played in the period, with their hours in it (runs and
-   * online), so a cover never shows a game that was not part of it. Games waiting for review are left
-   * out, like in the rankings.
-   */
-  private readonly playedGames = computed<readonly Game[]>(() => {
-    const games = (this.library() ?? []).filter((g) => g.reviewStatus !== 'PENDING_REVIEW');
-    if (this.period.year() === null) return games.filter((g) => (g.totalHours ?? 0) > 0 || (g.experienceCount ?? 0) > 0);
-    const summary = this.yearSummary();
-    if (!summary) return [];
-    const hours = yearGameHours(summary);
-    return games.filter((g) => hours.has(g.id)).map((g) => ({ ...g, totalHours: hours.get(g.id) }));
-  });
+  /** The period's games are still loading: the covers keep their room. */
+  protected readonly coversPending = computed(() => this.periodGames() === null);
+
+  /** The games the covers come from: played in the period and, like in the rankings, not waiting for review. */
+  private readonly playedGames = computed(() =>
+    (this.periodGames() ?? []).filter(
+      (g) =>
+        g.reviewStatus !== 'PENDING_REVIEW' &&
+        (this.period.year() !== null || (g.totalHours ?? 0) > 0 || (g.experienceCount ?? 0) > 0),
+    ),
+  );
 
   /**
    * The hero: the period's hours, where they went (runs and online) and a line about the period, with

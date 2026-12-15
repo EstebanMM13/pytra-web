@@ -17,7 +17,7 @@ import { ratingTone } from '../../shared/utils/rating-tone';
 import { STATS_LIST_PREVIEW, StatsBar, StatsBarList } from './stats-bar-list';
 import { MAX_STACK_COVERS } from './stats-cover-stack';
 import { statsFormat } from './stats-format';
-import { statsLibrary } from './stats-library';
+import { statsLibrary, statsPeriodGames } from './stats-library';
 import { StatsLoadError } from './stats-load-error';
 import { RANKING_OPTIONS, RankingMode } from './stats-ranking';
 import { statsSection } from './stats-section';
@@ -118,13 +118,15 @@ export class StatsStudios {
   protected readonly state = computed(() => this.section().state());
   private readonly library = statsLibrary();
 
-  /** The library is still loading: the hero keeps the covers' room. */
-  protected readonly coversPending = computed(() => this.library() === null);
-  /** Covers per studio of the picked kind, indexed once per library load (rows and hero look them up). */
+  /** The games the covers come from: the ones played in the period. */
+  private readonly periodGames = statsPeriodGames(this.library, this.year);
+  /** They are still loading: the hero keeps the covers' room. */
+  protected readonly coversPending = computed(() => this.periodGames() === null);
+  /** Covers per studio of the picked kind, indexed once per load (rows and hero look them up). */
   private readonly coverIndex = computed(() =>
     this.kind() === 'publisher'
-      ? publisherCovers(this.library() ?? [], MAX_STACK_COVERS)
-      : developerCovers(this.library() ?? [], MAX_STACK_COVERS),
+      ? publisherCovers(this.periodGames() ?? [], MAX_STACK_COVERS)
+      : developerCovers(this.periodGames() ?? [], MAX_STACK_COVERS),
   );
 
   protected setKind(kind: StudioKind): void {

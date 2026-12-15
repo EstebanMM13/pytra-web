@@ -16,7 +16,7 @@ import { MAX_STACK_COVERS } from './stats-cover-stack';
 import { statsFormat } from './stats-format';
 import { GenreProfile, genreHighlights, genreProfiles, genreShareBase, genresOfTheYear } from './stats-genres.logic';
 import { STATS_HERO_RADIUS } from './stats-hero';
-import { statsLibrary, statsPlayFacts } from './stats-library';
+import { statsLibrary, statsPeriodGames, statsPlayFacts } from './stats-library';
 import { StatsLoadError } from './stats-load-error';
 import { RANKING_OPTIONS, RankingMode } from './stats-ranking';
 import { statsSection } from './stats-section';
@@ -89,9 +89,10 @@ export class StatsGenres {
     this.year,
   );
   protected readonly state = this.section.state;
-  protected readonly coversPending = computed(() => this.library() === null);
-  /** Covers per genre, one pass per library list. */
-  private readonly covers = computed(() => genreCovers(this.library() ?? [], MAX_STACK_COVERS));
+  private readonly periodGames = statsPeriodGames(this.library, this.year);
+  protected readonly coversPending = computed(() => this.periodGames() === null);
+  /** Covers per genre (of the period's games), one pass per list. */
+  private readonly covers = computed(() => genreCovers(this.periodGames() ?? [], MAX_STACK_COVERS));
 
   protected readonly profiles = computed(() => {
     const data = this.state().data;

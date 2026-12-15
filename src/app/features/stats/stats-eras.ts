@@ -15,7 +15,7 @@ import { MAX_STACK_COVERS } from './stats-cover-stack';
 import { MIN_DECADE_RATED, bestRatedDecade, inDecade, releaseExtremes, topDecade } from './stats-eras.logic';
 import { statsFormat } from './stats-format';
 import { STATS_HERO_RADIUS } from './stats-hero';
-import { statsLibrary } from './stats-library';
+import { statsLibrary, statsPeriodGames } from './stats-library';
 import { StatsLoadError } from './stats-load-error';
 import { RANKING_OPTIONS, RankingMode } from './stats-ranking';
 import { statsSection } from './stats-section';
@@ -87,12 +87,13 @@ export class StatsEras {
 
   protected readonly section = statsSection((year) => this.stats.getByReleaseEra(year), this.year);
   protected readonly state = this.section.state;
-  protected readonly coversPending = computed(() => this.library() === null);
+  private readonly periodGames = statsPeriodGames(this.library, this.year);
+  protected readonly coversPending = computed(() => this.periodGames() === null);
 
   /** Decades from the first to the last with games. */
   private readonly decades = computed(() => trimEmptyEnds(this.state().data?.byDecade ?? [], (d) => d.gameCount));
-  /** The most played game's cover per release year, one pass per library list. */
-  private readonly yearCovers = computed(() => releaseYearCovers(this.library() ?? []));
+  /** The most played game's cover per release year, one pass per list. */
+  private readonly yearCovers = computed(() => releaseYearCovers(this.periodGames() ?? []));
 
   private decadeLabel(decade: number): string {
     return this.format.text('stats.decadeLabel', decadeParams(decade));
@@ -111,7 +112,7 @@ export class StatsEras {
         top.averageRating !== null ? format.text('stats.platforms.average', { rating: format.rating(top.averageRating) }) : null,
       ]),
       queryParams: gamesLinkParams({ decade: top.decade, year: this.year(), sort: 'hours' }),
-      covers: withArt(topCovers(this.library() ?? [], inDecade(top.decade), MAX_STACK_COVERS)),
+      covers: withArt(topCovers(this.periodGames() ?? [], inDecade(top.decade), MAX_STACK_COVERS)),
     };
   });
 
@@ -119,7 +120,7 @@ export class StatsEras {
   protected readonly callouts = computed<EraCallout[]>(() => {
     const format = this.format;
     const best = bestRatedDecade(this.decades());
-    const { oldest, newest } = releaseExtremes(this.library() ?? []);
+    const { oldest, newest } = releaseExtremes(this.periodGames() ?? []);
     const callouts: (EraCallout | null)[] = [
       best && {
         key: 'bestRated',

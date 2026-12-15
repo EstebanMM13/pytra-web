@@ -17,6 +17,7 @@ import { MAX_STACK_COVERS } from './stats-cover-stack';
 import { statsFormat } from './stats-format';
 import { STATS_HERO_RADIUS } from './stats-hero';
 import { StatsLoadError } from './stats-load-error';
+import { statsPeriodGames } from './stats-library';
 import { RANKING_OPTIONS, RankingMode } from './stats-ranking';
 import { rankSagas, sagaProgress, sagasInYear } from './stats-sagas.logic';
 import { statsSection } from './stats-section';
@@ -67,6 +68,11 @@ export class StatsSagas {
     this.year,
   );
   protected readonly state = this.section.state;
+  /** The games the covers come from: the ones played in the period. */
+  private readonly periodGames = statsPeriodGames(
+    computed(() => this.state().data?.games ?? null),
+    this.year,
+  );
 
   private readonly ranked = computed(() => {
     const data = this.state().data;
@@ -75,7 +81,7 @@ export class StatsSagas {
   });
 
   private coversOf(sagaId: number, limit: number): CoverRef[] {
-    return topCovers(this.state().data?.games ?? [], (g) => g.sagaId === sagaId, limit);
+    return topCovers(this.periodGames() ?? [], (g) => g.sagaId === sagaId, limit);
   }
 
   private playedOf(saga: { played: number; total: number }): string {
