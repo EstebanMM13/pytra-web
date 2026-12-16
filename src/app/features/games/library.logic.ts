@@ -10,6 +10,7 @@ import {
   PlayIndex,
   RunTraits,
   hasPlayFilters,
+  matchedOnlineHours,
   matchesDecade,
   matchesPlay,
   matchesReleaseYear,
@@ -243,23 +244,27 @@ function scopedHours(run: RunFact, year: number | null): number {
 
 /**
  * Card copies of `games` that show only what the active run filters picked (played year, platform,
- * days or hours to finish, the status tab and the achievements): the hours of those runs (of the
- * filter's year, when there is one), their rating, achievements and latest status. Without run
- * filters, or for a game matched by its online play only, the game is returned as it is.
+ * days or hours to finish, the status tab and the achievements): the hours of those runs and of the
+ * online play that passes them (of the filter's year and platforms, when picked), and the runs'
+ * rating, achievements and latest status. A game matched by its online play only changes just its
+ * hours. Without run filters the game is returned as it is.
  */
 export function scopeToMatchedRuns(games: readonly Game[], query: LibraryQuery, play: PlayIndex | null | undefined): Game[] {
   if (!play || !picksRuns(query.play, query.platforms)) return [...games];
   const filters = query.play ?? NO_PLAY_FILTERS;
   const traits: RunTraits = { status: runStatus(query.status), platinum: query.platinum, fullCompletion: query.fullCompletion };
   return games.map((game) => {
-    const runs = (play.get(game.id)?.runs ?? []).filter((run) => runMatches(run, filters, query.platforms, traits));
-    if (!runs.length) return game;
+    const facts = play.get(game.id);
+    if (!facts) return game;
+    const runs = facts.runs.filter((run) => runMatches(run, filters, query.platforms, traits));
+    const onlineHours = matchedOnlineHours(facts, filters, query.platforms, traits);
+    if (!runs.length) return onlineHours === null ? game : { ...game, totalHours: onlineHours };
     const latest = runs.reduce((a, b) => (b.experienceId > a.experienceId ? b : a));
     const ratings = runs.map((run) => run.rating).filter((r): r is number => r !== null && r !== undefined);
     const knowsRatings = runs.every((run) => run.rating !== undefined);
     return {
       ...game,
-      totalHours: runs.reduce((sum, run) => sum + scopedHours(run, filters.year), 0),
+      totalHours: runs.reduce((sum, run) => sum + scopedHours(run, filters.year), onlineHours ?? 0),
       ...(knowsRatings && {
         averageRating: ratings.length ? ratings.reduce((a, b) => a + b, 0) / ratings.length : null,
         bestRating: ratings.length ? Math.max(...ratings) : null,

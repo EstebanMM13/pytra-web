@@ -530,11 +530,20 @@ export interface YearHours {
   hours: number;
 }
 
+/** Online hours played on one platform. */
+export interface OnlinePlatformHours {
+  platformId: number;
+  hours: number;
+}
+
 /** A year with counted online diary hours of a game, and its online playtime's platforms. */
 export interface OnlineYearFact {
   gameId: number;
   year: number;
   platformIds: number[];
+  /** The year's online hours, whole and per platform. Absent from older APIs. */
+  hours?: number;
+  platformHours?: OnlinePlatformHours[];
 }
 
 /** A game's online playtime (undated): its platforms and its own achievements. */
@@ -543,6 +552,9 @@ export interface OnlineGameFact {
   platformIds: number[];
   platinum: boolean;
   fullCompletion: boolean;
+  /** All-time online hours, whole and per platform. Absent from older APIs. */
+  hours?: number;
+  platformHours?: OnlinePlatformHours[];
 }
 
 /** `GET /stats/play-facts`: every run's facts, the online play years and the online playtimes. */

@@ -196,11 +196,36 @@ export function matchesPlay(
   // Platforms alone are the game's (matchesPlatforms): there is nothing to match them with.
   if (!hasPlayFilters(filters) && !(platforms.length && anyTrait)) return true;
   if (!play) return false;
-  if (play.runs.some((run) => runMatches(run, filters, platforms, traits))) return true;
+  return (
+    play.runs.some((run) => runMatches(run, filters, platforms, traits)) || !!matchedOnline(play, filters, platforms, traits)
+  );
+}
+
+/** The game's online play that passes the run filters: the filter year's, or all of it without a year. */
+function matchedOnline(
+  play: GamePlay,
+  filters: PlayFilters,
+  platforms: readonly string[],
+  traits: RunTraits,
+): OnlineYearFact | OnlineGameFact | null {
   // Online play has no days to finish, run hours nor status.
-  if (filters.days || filters.runHours || traits.status || !hasAchievements(play.onlineGame, traits)) return false;
-  const onAny = (ids: readonly number[]) => !platforms.length || ids.some((id) => onPlatform(id, platforms));
-  return filters.year !== null
-    ? play.online.some((o) => o.year === filters.year && onAny(o.platformIds))
-    : !!play.onlineGame && onAny(play.onlineGame.platformIds);
+  if (filters.days || filters.runHours || traits.status || !hasAchievements(play.onlineGame, traits)) return null;
+  const online = filters.year !== null ? play.online.find((o) => o.year === filters.year) : play.onlineGame;
+  return online && (!platforms.length || online.platformIds.some((id) => onPlatform(id, platforms))) ? online : null;
+}
+
+/**
+ * Online hours behind the run filters: of the filter's year (all time without one) and the picked
+ * platforms. Null when no online play passes them, or when an older API does not send its hours.
+ */
+export function matchedOnlineHours(
+  play: GamePlay,
+  filters: PlayFilters,
+  platforms: readonly string[] = [],
+  traits: RunTraits = {},
+): number | null {
+  const online = matchedOnline(play, filters, platforms, traits);
+  if (!online) return null;
+  if (!platforms.length) return online.hours ?? null;
+  return online.platformHours?.reduce((sum, p) => sum + (onPlatform(p.platformId, platforms) ? p.hours : 0), 0) ?? null;
 }

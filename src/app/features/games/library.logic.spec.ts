@@ -841,4 +841,45 @@ describe('scopeToMatchedRuns', () => {
     expect(card.totalHours).toBe(14.5);
     expect(card.averageRating).toBe(9.25);
   });
+
+  describe('online hours', () => {
+    // Like Fortnite: most hours on PS4 (2), a few on PS5 (1), some of them in 2026.
+    const fortnite = { ...tlou, id: 5, name: 'Fortnite', category: 'ONLINE', totalHours: 1420, lastExperienceStatus: null } as Game;
+    // A hybrid: one PS5 run in 2026 and online play on PS5 and PS4.
+    const hybrid = { ...tlou, id: 6, name: 'Black Ops', category: 'HYBRID', totalHours: 230 } as Game;
+    const onlineYears = [5, 6].map((gameId) => ({
+      gameId, year: 2026, platformIds: [1, 2], hours: 15, platformHours: [{ platformId: 1, hours: 11 }, { platformId: 2, hours: 4 }],
+    }));
+    const onlineGames = [5, 6].map((gameId) => ({
+      gameId, platformIds: [1, 2], platinum: false, fullCompletion: false,
+      hours: 1420, platformHours: [{ platformId: 1, hours: 37 }, { platformId: 2, hours: 1353 }],
+    }));
+    const runs = [fact({ gameId: 6, year: 2026, hours: 8, hoursByYear: [{ year: 2026, hours: 8 }] })];
+    const online = buildPlayIndex({ runs, onlineYears, onlineGames });
+    const hours = (game: Game, over: Partial<LibraryQuery>, index = online) =>
+      scopeToMatchedRuns([game], query({ status: 'ALL', ...over }), index)[0].totalHours;
+
+    it('counts only the ones of the picked platform and year', () => {
+      expect(hours(fortnite, { platforms: ['1'], play: year(2026) })).toBe(11);
+      expect(hours(fortnite, { platforms: ['1', '2'], play: year(2026) })).toBe(15);
+      expect(hours(fortnite, { play: year(2026) })).toBe(15);
+      expect(hours(fortnite, { platforms: ['1'] })).toBe(37);
+      expect(hours(fortnite, {})).toBe(1420);
+    });
+
+    it("adds them to the picked runs' hours", () => {
+      expect(hours(hybrid, { platforms: ['1'], play: year(2026) })).toBe(19);
+      expect(hours(hybrid, { platforms: ['2'], play: year(2026) })).toBe(4);
+    });
+
+    it('leaves them out when the filters ask something online play has not', () => {
+      expect(hours(hybrid, { status: 'COMPLETADO', play: year(2026) })).toBe(8);
+      expect(hours(hybrid, { play: { ...year(2026), runHours: { min: 0, max: 10 } } })).toBe(8);
+    });
+
+    it('keeps the whole total when an older API sends no online hours', () => {
+      const old = buildPlayIndex({ runs: [], onlineYears: [{ gameId: 5, year: 2026, platformIds: [1] }] });
+      expect(hours(fortnite, { platforms: ['1'], play: year(2026) }, old)).toBe(1420);
+    });
+  });
 });
