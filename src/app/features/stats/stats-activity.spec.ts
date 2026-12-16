@@ -132,7 +132,11 @@ describe('Stats activity block', () => {
     expect(streaks.querySelector('[data-year-streak]')!.textContent).toContain('stats.activity.yearStreak');
     expect(el.querySelectorAll('[data-year-streak]')).toHaveLength(1);
     expect(el.querySelector('[data-record-day] a')!.getAttribute('href')).toBe(`/diary?date=${year}-01-05`);
-    expect(el.querySelectorAll('app-stat-card')).toHaveLength(4);
+    // Same order as a past year: the record day third, the streaks last.
+    const cards = el.querySelectorAll('app-stat-card');
+    expect(cards).toHaveLength(4);
+    expect(cards[2].hasAttribute('data-record-day')).toBe(true);
+    expect(cards[3].hasAttribute('data-current-streak')).toBe(true);
   });
 
   it("names the year's strongest weekday over the weekday chart", () => {

@@ -35,6 +35,17 @@
         [hint]="activeShareHint()"
         [meter]="activeShare()"
       />
+      @if (record(); as r) {
+        <app-stat-card
+          [icon]="icons.sun"
+          [label]="'stats.activity.recordDay' | translate"
+          [value]="r.hours | hours"
+          [hint]="dayLabel(r.date)"
+          [link]="['/diary']"
+          [queryParams]="{ date: r.date }"
+          data-record-day
+        />
+      }
       <!-- The live streak only means something when the days reach today: it shares its tile with the best one. -->
       @if (isCurrentYear()) {
         <app-stat-card
@@ -55,19 +66,7 @@
             </p>
           </div>
         </app-stat-card>
-      }
-      @if (record(); as r) {
-        <app-stat-card
-          [icon]="icons.sun"
-          [label]="'stats.activity.recordDay' | translate"
-          [value]="r.hours | hours"
-          [hint]="dayLabel(r.date)"
-          [link]="['/diary']"
-          [queryParams]="{ date: r.date }"
-          data-record-day
-        />
-      }
-      @if (!isCurrentYear()) {
+      } @else {
         <app-stat-card
           [icon]="icons.trophy"
           tone="gold"
