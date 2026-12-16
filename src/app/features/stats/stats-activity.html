@@ -35,7 +35,7 @@
         [hint]="activeShareHint()"
         [meter]="activeShare()"
       />
-      <!-- The live streak only means something when the days reach today; a past year shows its biggest day instead. -->
+      <!-- The live streak only means something when the days reach today: it shares its tile with the best one. -->
       @if (isCurrentYear()) {
         <app-stat-card
           [icon]="icons.flame"
@@ -43,8 +43,20 @@
           [value]="'stats.days' | translatePlural: a.currentStreak.length"
           [hint]="streakRange(a.currentStreak) ?? ('stats.activity.noStreak' | translate)"
           data-current-streak
-        />
-      } @else if (record(); as r) {
+        >
+          <div class="mt-2.5 border-t border-card-border pt-2.5" data-year-streak>
+            <p class="flex min-w-0 items-center gap-1.5 text-caption leading-4 text-text-3 md:text-xs">
+              <svg [lucideIcon]="icons.trophy" [size]="14" class="shrink-0 text-gold" aria-hidden="true"></svg>
+              <span class="min-w-0 wrap-break-word">{{ bestStreakLabel() | translate }}</span>
+            </p>
+            <p class="mt-1 flex flex-wrap items-baseline gap-x-2 text-caption text-muted md:text-xs">
+              <b class="text-body font-bold whitespace-nowrap text-text">{{ 'stats.days' | translatePlural: yearStreak().length }}</b>
+              {{ streakRange(yearStreak()) }}
+            </p>
+          </div>
+        </app-stat-card>
+      }
+      @if (record(); as r) {
         <app-stat-card
           [icon]="icons.sun"
           [label]="'stats.activity.recordDay' | translate"
@@ -55,14 +67,16 @@
           data-record-day
         />
       }
-      <app-stat-card
-        [icon]="icons.trophy"
-        tone="gold"
-        [label]="(recent() ? 'stats.activity.recent.streak' : 'stats.activity.yearStreak') | translate"
-        [value]="'stats.days' | translatePlural: yearStreak().length"
-        [hint]="streakRange(yearStreak())"
-        data-year-streak
-      />
+      @if (!isCurrentYear()) {
+        <app-stat-card
+          [icon]="icons.trophy"
+          tone="gold"
+          [label]="bestStreakLabel() | translate"
+          [value]="'stats.days' | translatePlural: yearStreak().length"
+          [hint]="streakRange(yearStreak())"
+          data-year-streak
+        />
+      }
     </app-stat-strip>
 
     <!-- Hero: the year's heatmap, set apart with the dashboard's glow and a flame watermark. -->

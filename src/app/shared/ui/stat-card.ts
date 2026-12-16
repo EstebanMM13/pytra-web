@@ -130,6 +130,8 @@ import { StatStrip } from './stat-strip';
       @if (hint()) {
         <p class="mt-1.5 line-clamp-2 text-caption leading-snug text-muted md:text-xs" [class.text-center]="centered()" [attr.title]="hint()">{{ hint() }}</p>
       }
+      <!-- Optional second figure under the main one (projected content). -->
+      <ng-content />
       @switch (visual()) {
         @case ('trend') {
           <app-sparkline class="mt-auto h-5 w-full pt-2.5 md:h-7 md:pt-3" [values]="trend()!" [tone]="accent()" data-visual="trend" />

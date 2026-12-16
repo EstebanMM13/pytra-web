@@ -72,6 +72,7 @@ describe('Stats activity block', () => {
     expect(dates.length).toBeGreaterThan(330);
     expect(el.querySelector('[data-current-streak]')).not.toBeNull();
     expect(el.querySelector('[data-year-streak]')!.textContent).toContain('stats.activity.recent.streak');
+    expect(el.querySelector('[data-record-day]')).not.toBeNull();
     // No month card beside the weekdays: they take the whole row.
     expect(el.querySelector('[data-activity-spread]')!.className).not.toContain('lg:grid-cols-');
   });
@@ -123,14 +124,15 @@ describe('Stats activity block', () => {
     expect(record.querySelector('a')!.getAttribute('href')).toBe('/diary?date=2025-03-03');
   });
 
-  it('keeps the current streak in the current year', () => {
+  it('shows the current and best streaks in one card, next to the record day, in the current year', () => {
     const year = new Date().getFullYear();
-    const { el } = setup(
-      activity({ year, days: [{ date: `${year}-01-05`, hours: 2, gameCount: 1 }] }),
-      year,
-    );
-    expect(el.querySelector('[data-current-streak]')).not.toBeNull();
-    expect(el.querySelector('[data-record-day]')).toBeNull();
+    const { el } = setup(activity({ year, days: [{ date: `${year}-01-05`, hours: 2, gameCount: 1 }] }), year);
+    const streaks = el.querySelector('[data-current-streak]')!;
+    expect(streaks.textContent).toContain('stats.activity.currentStreak');
+    expect(streaks.querySelector('[data-year-streak]')!.textContent).toContain('stats.activity.yearStreak');
+    expect(el.querySelectorAll('[data-year-streak]')).toHaveLength(1);
+    expect(el.querySelector('[data-record-day] a')!.getAttribute('href')).toBe(`/diary?date=${year}-01-05`);
+    expect(el.querySelectorAll('app-stat-card')).toHaveLength(4);
   });
 
   it("names the year's strongest weekday over the weekday chart", () => {

@@ -121,13 +121,16 @@ export class StatsActivity {
     const key = this.recent() ? 'stats.activity.recent.activeShare' : 'stats.activity.activeShare';
     return share === null ? null : this.format.text(key, { share: percentFormat(this.format.locale())(share) });
   });
-  /** Only days reaching today have a live streak; a past year shows its record day in that tile. */
+  /** Only days reaching today have a live streak; a past year shows its best streak alone. */
   protected readonly isCurrentYear = computed(() => {
     const window = this.window();
     return window ? window.from <= this.today && this.today <= window.to : this.year() === null || this.year() === this.currentYear;
   });
   /** The year's own best streak: the API's streaks are all-time, the same for every year. */
   protected readonly yearStreak = computed(() => yearLongestStreak(this.state().data?.days ?? []));
+  protected readonly bestStreakLabel = computed(() =>
+    this.recent() ? 'stats.activity.recent.streak' : 'stats.activity.yearStreak',
+  );
   protected readonly record = computed(() => recordDay(this.state().data?.days ?? []));
   /** "4,5 h por día jugado" under the hours tile. */
   protected readonly perDayHint = computed(() => {
