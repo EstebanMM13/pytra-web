@@ -98,6 +98,19 @@ export function shiftMonth(
   return { year: Math.floor(index / 12), month: (index % 12) + 1 };
 }
 
+/** Years the month picker always offers, even without data in them (one full row). */
+const PICKER_MIN_YEARS = 4;
+
+/**
+ * Years of the month picker, newest first and without gaps: from the first one with data (or the
+ * shown one, when older) to `last`, the year of the last date the diary accepts.
+ */
+export function pickerYears(dataYears: readonly number[], shown: number, last: number): number[] {
+  const newest = Math.max(last, shown);
+  const oldest = Math.min(shown, last - PICKER_MIN_YEARS + 1, ...dataYears);
+  return Array.from({ length: newest - oldest + 1 }, (_, i) => newest - i);
+}
+
 /** `{ year, month }` of an ISO date; null when it is not one. */
 export function monthOf(iso: string | null | undefined): { year: number; month: number } | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso ?? '');

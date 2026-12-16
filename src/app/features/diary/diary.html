@@ -39,8 +39,13 @@
         >
           <svg [lucideIcon]="icons.chevronLeft" [size]="20"></svg>
         </button>
-        <h2 class="text-base font-semibold whitespace-nowrap first-letter:uppercase md:text-lg" aria-live="polite" data-month-title>
-          {{ title() }}
+        <h2 class="text-base font-semibold md:text-lg" data-month-title>
+          <app-diary-month-picker
+            [year]="year()"
+            [month]="month()"
+            [title]="title()"
+            (picked)="showMonth($event.year, $event.month)"
+          />
         </h2>
         <button
           type="button"

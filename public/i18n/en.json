@@ -1616,6 +1616,9 @@
     "calendar": {
       "previous": "Previous month",
       "next": "Next month",
+      "pickMonth": "Pick month and year",
+      "year": "Year",
+      "month": "Month",
       "today": "Today",
       "monthTotal": "Month total",
       "less": "Less",

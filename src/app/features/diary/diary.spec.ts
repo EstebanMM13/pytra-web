@@ -5,6 +5,7 @@ import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angul
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { BehaviorSubject, of } from 'rxjs';
 import { DiaryService } from '../../core/services/diary.service';
+import { StatsService } from '../../core/services/stats.service';
 import { Navbar } from '../../shared/navbar/navbar';
 import { todayIso } from '../../shared/utils/run-dates';
 import { Diary } from './diary';
@@ -44,6 +45,7 @@ describe('Diary', () => {
         provideRouter([]),
         provideTranslateService(),
         { provide: DiaryService, useValue: diary },
+        { provide: StatsService, useValue: { getYears: () => of([]) } },
         { provide: ActivatedRoute, useValue: { queryParamMap: queryParams } },
       ],
     });
@@ -70,6 +72,22 @@ describe('Diary', () => {
     expect(cell.getAttribute('data-level')).toBe('3');
     expect(el.querySelectorAll('[data-month-day]')).toHaveLength(1);
     expect(el.querySelector('app-diary-day-editor')).toBeNull();
+  });
+
+  it('jumps to the month picked from the title', () => {
+    const { fixture, el, diary, today } = setup();
+    const click = (selector: string) => {
+      document.querySelector<HTMLButtonElement>(selector)!.click();
+      fixture.detectChanges();
+    };
+    const year = monthOf(today)!.year - 2;
+    document.body.appendChild(el);
+    click('[data-month-picker-button]');
+    click(`[data-pick-year="${year}"]`);
+    click('[data-pick-month="5"]');
+    const range = gridRange(year, 5);
+    expect(diary.findRange).toHaveBeenLastCalledWith(range.from, range.to);
+    expect(el.querySelector('[data-month-title]')!.textContent).toContain(String(year));
   });
 
   it('keeps the days of the month in a list that scrolls inside past six rows', () => {

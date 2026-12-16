@@ -13,6 +13,7 @@ import { compactHours, formatHours } from '../../shared/pipes/hours.pipe';
 import { ratingLocale } from '../../shared/utils/rating-format';
 import { todayIso } from '../../shared/utils/run-dates';
 import { DiaryDayEditor } from './diary-day-editor';
+import { DiaryMonthPicker } from './diary-month-picker';
 import {
   CalendarCell,
   DIARY_LEVEL_CLASS,
@@ -38,7 +39,7 @@ import {
  */
 @Component({
   selector: 'app-diary',
-  imports: [Navbar, TranslatePipe, LucideDynamicIcon, SectionHeader, Skeleton, DiaryDayEditor],
+  imports: [Navbar, TranslatePipe, LucideDynamicIcon, SectionHeader, Skeleton, DiaryDayEditor, DiaryMonthPicker],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './diary.html',
 })
@@ -194,7 +195,7 @@ export class Diary {
       .join(' · ');
   }
 
-  private showMonth(year: number, month: number): void {
+  protected showMonth(year: number, month: number): void {
     this.year.set(year);
     this.month.set(month);
     this.load();
