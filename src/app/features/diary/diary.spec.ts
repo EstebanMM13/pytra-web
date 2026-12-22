@@ -93,26 +93,27 @@ describe('Diary', () => {
     expect(el.querySelector('[data-month-title]')!.textContent).toContain(String(year));
   });
 
-  it('keeps the days of the month in a list without its own scroll, first on mobile when the month has days', () => {
+  it('keeps the days of the month in a list that scrolls inside past six rows', () => {
     const { el } = setup();
     const list = el.querySelector('[data-month-days]')!;
-    expect(list.classList).not.toContain('scroll-list');
-    expect(list.className).not.toContain('max-h-');
+    expect(list.classList).toContain('scroll-list');
+    expect(list.classList).toContain('max-h-[424px]');
     expect(list.querySelectorAll('[data-month-day]')).toHaveLength(1);
-    const card = el.querySelector('section[data-month-days-card]')!;
-    expect(card.classList).toContain('card-glass');
-    // Below lg the list goes before the calendar; from lg it is the column beside it, growing with the page.
-    expect(card.classList).toContain('max-lg:order-first');
-    expect(card.classList).not.toContain('lg:h-0');
-    expect(card.querySelector('app-section-header')!.textContent).toContain('1');
   });
 
-  it('keeps the calendar first on mobile when the month has no days', () => {
-    const { fixture, el, diary } = setup();
-    diary.findRange.mockReturnValue(of([]));
-    el.querySelector<HTMLButtonElement>('button[aria-label="diary.calendar.previous"]')!.click();
-    fixture.detectChanges();
-    expect(el.querySelector('section[data-month-days-card]')!.classList).not.toContain('max-lg:order-first');
+  it('frames the days of the month in a card as tall as the calendar beside it, after it on mobile', () => {
+    const { el } = setup();
+    const card = el.querySelector('section[data-month-days-card]')!;
+    expect(card.classList).toContain('card-glass');
+    // From lg the card fills the calendar's row without growing it; its list scrolls in the rest.
+    expect(card.classList).toContain('lg:h-0');
+    expect(card.classList).toContain('lg:min-h-full');
+    expect(card.querySelector('[data-month-days]')!.classList).toContain('lg:flex-1');
+    expect(card.querySelector('app-section-header')!.textContent).toContain('1');
+    // Stacked on mobile, the calendar comes first.
+    expect(card.className).not.toContain('order-first');
+    const calendar = el.querySelector('[data-calendar]')!;
+    expect(calendar.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('labels the legend colours with their hour ranges', () => {
