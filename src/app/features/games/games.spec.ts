@@ -689,6 +689,33 @@ describe('Games library order', () => {
     expect(listed()).toEqual(['/games/1', '/games/3']);
   });
 
+  it('flips the direction when the chosen sort is tapped again, and a new sort starts normal', async () => {
+    const short: Game = { ...dated, totalHours: 5 };
+    const long: Game = { ...online, totalHours: 900 };
+    const { harness, el, listed } = await setup([short, long]);
+    const router = TestBed.inject(Router);
+    el.querySelector<HTMLButtonElement>('button[aria-haspopup="dialog"]')!.click();
+    harness.detectChanges();
+    const sortChip = (option: string) => el.querySelector<HTMLButtonElement>(`[data-sort-option="${option}"]`)!;
+    sortChip('hours').click();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    expect(router.url).toContain('sort=hours');
+    expect(router.url).not.toContain('rev=');
+    expect(listed()).toEqual(['/games/3', '/games/1']);
+
+    sortChip('hours').click();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    expect(router.url).toContain('rev=1');
+    expect(listed()).toEqual(['/games/1', '/games/3']);
+
+    sortChip('name').click();
+    await harness.fixture.whenStable();
+    expect(router.url).toContain('sort=name');
+    expect(router.url).not.toContain('rev=');
+  });
+
   it('filters by the rating range in the URL and shows a removable chip', async () => {
     const great: Game = { ...dated, averageRating: 9 };
     const meh: Game = { ...online, averageRating: 6 };
@@ -949,46 +976,16 @@ describe('Games library polish', () => {
     });
   });
 
-  describe('sort at sight', () => {
-    it('shows the current sort and its direction on a compact button next to the filters', async () => {
-      const { el } = await setup([playing, beaten]);
-      const trigger = el.querySelector('[data-library-toolbar] [data-sort-trigger]')!;
-      expect(trigger.textContent).toContain('library.sort.recent');
-      expect(trigger.textContent).toContain('↓');
-      TestBed.resetTestingModule();
-      const again = await setup([playing, beaten], { url: '/games?sort=name' });
-      const byName = again.el.querySelector('[data-sort-trigger]')!;
-      expect(byName.textContent).toContain('library.sort.name');
-      expect(byName.textContent).toContain('↑');
-    });
-
-    it('changes the sort and its direction from its menu, the only sort control besides the list headers', async () => {
+  describe('sort', () => {
+    it('sorts from the "Filtrar y ordenar" panel, with no separate sort button', async () => {
       const { el, router, settle, listed } = await setup([playing, beaten]);
-      el.querySelector<HTMLButtonElement>('[data-sort-trigger]')!.click();
-      await settle();
-      const options = [...el.querySelectorAll<HTMLElement>('[data-sort-menu] [data-sort-menu-option]')];
-      expect(options.map((o) => o.getAttribute('data-sort-menu-option'))).toEqual(['recent', 'name', 'rating', 'hours']);
-      el.querySelector<HTMLElement>('[data-sort-menu-option="hours"]')!.click();
-      await settle();
-      expect(router.url).toContain('sort=hours');
-      expect(router.url).not.toContain('rev=');
-      expect(el.querySelector('[data-sort-menu]')).toBeNull();
-      expect(el.querySelector('[data-sort-trigger]')!.textContent).toContain('library.sort.hours');
-      expect(listed()).toEqual(['/games/2', '/games/1']);
-
-      el.querySelector<HTMLButtonElement>('[data-sort-trigger]')!.click();
-      await settle();
-      el.querySelector<HTMLElement>('[data-sort-menu-direction="reversed"]')!.click();
-      await settle();
-      expect(router.url).toContain('sort=hours');
-      expect(router.url).toContain('rev=1');
-      expect(el.querySelector('[data-sort-trigger]')!.textContent).toContain('↑');
-      expect(listed()).toEqual(['/games/1', '/games/2']);
-
-      // The filter panel no longer repeats the sort.
+      expect(el.querySelector('[data-sort-trigger]')).toBeNull();
       el.querySelector<HTMLButtonElement>('app-library-filters button[aria-haspopup="dialog"]')!.click();
       await settle();
-      expect(el.querySelector('[data-sort-option]')).toBeNull();
+      el.querySelector<HTMLButtonElement>('[data-sort-option="hours"]')!.click();
+      await settle();
+      expect(router.url).toContain('sort=hours');
+      expect(listed()).toEqual(['/games/2', '/games/1']);
     });
 
     it('sorts the list by its column headers, the second click reversing, with arrows and aria-sort', async () => {

@@ -86,7 +86,6 @@ import {
 } from './library.logic';
 import { LibraryFilters } from './library-filters';
 import { LibraryStatusPicker } from './library-status-picker';
-import { LibrarySortChoice, LibrarySortMenu } from './library-sort-menu';
 import { LibraryTabs } from './library-tabs';
 import { formatGenreName } from '../../shared/pipes/genre-name.pipe';
 import { decadeParams } from '../stats/stats.logic';
@@ -166,7 +165,6 @@ const STATS_FILTER_PARAMS: Params = { year: null, decade: null, released: null, 
     GameEditDialog,
     LibraryFilters,
     LibraryStatusPicker,
-    LibrarySortMenu,
     LibraryTabs,
     LucideDynamicIcon,
   ],
@@ -585,11 +583,6 @@ export class Games {
     const { sort: current, reverse } = this.query();
     const flip = parsed === current ? !reverse : false;
     this.updateQuery({ sort: parsed === 'recent' ? null : parsed, rev: flip ? '1' : null, page: null });
-  }
-
-  /** The sort menu picks a sort and its direction at once. */
-  protected applySort({ sort, reverse }: LibrarySortChoice): void {
-    this.updateQuery({ sort: sort === 'recent' ? null : sort, rev: reverse ? '1' : null, page: null });
   }
 
   protected setRating(range: RatingRange | null): void {

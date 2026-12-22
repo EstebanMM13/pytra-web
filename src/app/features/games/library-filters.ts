@@ -21,12 +21,12 @@ import { platformNameKey } from '../../core/services/platform.logic';
 import { Combobox, ComboboxOption } from '../../shared/ui/combobox';
 import { Dropdown, DropdownOption } from '../../shared/ui/dropdown';
 import { ICONS } from '../../shared/ui/icons';
-import { GAME_CATEGORIES, LibraryCategoryFilter, RatingRange } from './library.logic';
+import { GAME_CATEGORIES, LIBRARY_SORTS, LibraryCategoryFilter, LibrarySort, RatingRange } from './library.logic';
 import { PreferencesService, RatingPrecision } from '../../core/services/preferences.service';
 import { RatingScale, formatScaledPoint, isValidScaledRating, toRatingScale } from '../../shared/utils/rating-scale';
 
 /**
- * "Filtrar" button of the library toolbar with its panel (the sort has its own toolbar button): type (category), achievements
+ * "Filtrar y ordenar" button of the library toolbar with its panel: sort, type (category), achievements
  * (platinum, 100%), platforms, genres, developers and publishers.
  * A bottom sheet on phones, a popover under the button from md. Changes apply right away; the
  * parent keeps them in the URL.
@@ -61,6 +61,13 @@ import { RatingScale, formatScaledPoint, isValidScaledRating, toRatingScale } fr
           {{ count() }}
         </span>
       }
+      @if (customSort()) {
+        <span
+          class="absolute top-1.5 right-2 size-2 rounded-full bg-gold ring-2 ring-surface md:top-1 md:right-1.5"
+          data-sort-dot
+          [attr.title]="'library.filters.sortChanged' | translate"
+        ></span>
+      }
     </button>
 
     @if (open()) {
@@ -85,6 +92,44 @@ import { RatingScale, formatScaledPoint, isValidScaledRating, toRatingScale } fr
             <svg [lucideIcon]="icons.x" [size]="16"></svg>
           </button>
         </div>
+
+        <section class="flex flex-col gap-2 border-t border-divider py-3.5">
+          <h3 id="library-filter-sort" class="text-caption font-medium tracking-[0.08em] text-muted uppercase">
+            {{ 'library.sortLabel' | translate }}
+          </h3>
+          <div class="flex flex-wrap gap-1.5" role="radiogroup" aria-labelledby="library-filter-sort">
+            @for (option of sortChoices; track option) {
+              <button
+                type="button"
+                role="radio"
+                [attr.aria-checked]="sort() === option"
+                [attr.aria-label]="
+                  sort() === option
+                    ? ('library.sort.' + option | translate) + ': ' + (directionKey() | translate)
+                    : ('library.sort.' + option | translate)
+                "
+                (click)="sortChange.emit(option)"
+                class="flex items-center gap-1 rounded-full border px-3 py-1.5 text-label"
+                [class]="sort() === option ? 'border-brand-line bg-brand-tint text-text' : 'border-border text-text-2 hover:border-border-strong'"
+                [attr.data-sort-option]="option"
+              >
+                {{ 'library.sort.' + option | translate }}
+                @if (sort() === option) {
+                  <svg
+                    [lucideIcon]="icons.chevronDown"
+                    [size]="14"
+                    class="shrink-0 transition-transform"
+                    [class.rotate-180]="reverse()"
+                    aria-hidden="true"
+                  ></svg>
+                }
+              </button>
+            }
+          </div>
+          <p class="text-xs text-faint" data-sort-direction>
+            {{ directionKey() | translate }} · {{ 'library.filters.sortAgain' | translate }}
+          </p>
+        </section>
 
         <section class="flex flex-col gap-2 border-t border-divider py-3.5" data-filter-rating>
           <h3 id="library-filter-rating" class="text-caption font-medium tracking-[0.08em] text-muted uppercase">
@@ -310,6 +355,9 @@ export class LibraryFilters {
   }
 
   readonly category = input.required<LibraryCategoryFilter>();
+  readonly sort = input<LibrarySort>('recent');
+  /** The sort runs the other way (tapping the chosen sort again flips it). */
+  readonly reverse = input(false);
   /** Picked game rating range; null: any rating. */
   readonly rating = input<RatingRange | null>(null);
   readonly platformIds = input.required<readonly string[]>();
@@ -339,14 +387,22 @@ export class LibraryFilters {
   readonly genresChange = output<readonly number[]>();
   readonly developersChange = output<string[]>();
   readonly publishersChange = output<string[]>();
+  readonly sortChange = output<LibrarySort>();
   readonly ratingChange = output<RatingRange | null>();
   readonly platinumChange = output<boolean>();
   readonly fullCompletionChange = output<boolean>();
   readonly playedYearChange = output<number | null>();
-  /** Clears the filters (type, achievements, played year, platforms, genres, developers, publishers, stats links). */
+  /** Clears the filters (type, achievements, played year, platforms, genres, developers, publishers, stats links); the sort stays. */
   readonly cleared = output<void>();
 
   protected readonly categoryChoices: readonly LibraryCategoryFilter[] = ['ALL', ...GAME_CATEGORIES];
+  protected readonly sortChoices = LIBRARY_SORTS;
+  /** A sort other than the default: a dot on the button (the count is for filters only). */
+  protected readonly customSort = computed(() => this.sort() !== 'recent' || this.reverse());
+  /** Words for the chosen sort and direction ("Menos horas primero"). */
+  protected readonly directionKey = computed(
+    () => `library.sortDirection.${this.sort()}.${this.reverse() ? 'reversed' : 'normal'}`,
+  );
   private readonly preferences = inject(PreferencesService);
   /**
    * "Cualquiera", then the steps of the rating scale and precision picked in the settings (values

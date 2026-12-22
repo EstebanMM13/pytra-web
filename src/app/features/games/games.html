@@ -14,7 +14,7 @@
       }
     </div>
 
-    <!-- Mobile actions: list/grid view + add (sort: the toolbar's sort button) -->
+    <!-- Mobile actions: list/grid view + add (sort lives in the filter panel) -->
     <div class="flex items-center gap-1 text-text-3 md:hidden">
       @if (view() === 'list') {
         <button type="button" (click)="setView('grid')" class="rounded-lg p-2 hover:text-text" [attr.aria-label]="'library.view.grid' | translate">
@@ -83,7 +83,7 @@
       </div>
     </section>
   } @else {
-    <!-- Toolbar: one pill language for search, "Filtrar", view, status and filter chips.
+    <!-- Toolbar: one pill language for search, "Filtrar y ordenar", view, status and filter chips.
          Sticks under the top bar and follows it when it hides (.pt-under-top-bar); the filter chips
          below scroll away so it stays short on phones. Its backdrop (full window width, like the top
          bar on phones, the page's own background on desktop so it never reads as a band) only shows
@@ -110,6 +110,9 @@
         </label>
         <app-library-filters
           class="shrink-0"
+          [sort]="query().sort"
+          [reverse]="query().reverse"
+          (sortChange)="setSort($event)"
           [category]="query().category"
           [platformIds]="query().platforms"
           [genreIds]="query().genres"
@@ -164,8 +167,7 @@
         </div>
       </div>
 
-      <!-- Status (one compact picker on phones, wrapping pills on web; empty statuses hidden) and the
-           current sort, always in sight (the same sort as the filter panel's). -->
+      <!-- Status: one compact picker on phones, wrapping pills on web; empty statuses hidden -->
       <div class="flex items-start gap-2">
       <app-library-status-picker
         class="min-w-0 md:hidden"
@@ -197,12 +199,6 @@
           </button>
         }
       </div>
-      <app-library-sort-menu
-        class="ml-auto shrink-0"
-        [sort]="query().sort"
-        [reverse]="query().reverse"
-        (sortChange)="applySort($event)"
-      />
       </div>
     </div>
 

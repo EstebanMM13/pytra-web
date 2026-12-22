@@ -1,7 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideTranslateService } from '@ngx-translate/core';
-import { LibraryCategoryFilter, RatingRange } from './library.logic';
+import { LibraryCategoryFilter, LibrarySort, RatingRange } from './library.logic';
 import { LibraryFilters, idsOf, namesOf, ratingFilterSteps } from './library-filters';
 
 @Component({
@@ -10,6 +10,9 @@ import { LibraryFilters, idsOf, namesOf, ratingFilterSteps } from './library-fil
     [category]="category()"
     [platformIds]="platforms()"
     [genreIds]="genres()"
+    [sort]="sort()"
+    (sortChange)="sort.set($event)"
+    [reverse]="reverse()"
     [rating]="rating()"
     (ratingChange)="rating.set($event)"
     [platforms]="platformRefs"
@@ -34,6 +37,8 @@ class Host {
   readonly category = signal<LibraryCategoryFilter>('ALL');
   readonly platforms = signal<readonly string[]>([]);
   readonly genres = signal<readonly number[]>([]);
+  readonly sort = signal<LibrarySort>('recent');
+  readonly reverse = signal(false);
   readonly rating = signal<RatingRange | null>(null);
   readonly platformRefs = [
     { id: 1, name: 'PC', color: '#888' },
@@ -134,13 +139,45 @@ describe('LibraryFilters', () => {
     el.remove();
   });
 
-  it('only filters: the sort lives in the toolbar sort button, not in this panel', () => {
-    const { fixture, el, trigger } = setup();
+  it('sorts from the same panel; a custom sort shows a dot, not a filter count', () => {
+    const { fixture, el, trigger, button } = setup();
     trigger.click();
     fixture.detectChanges();
-    expect(el.querySelector('[data-sort-option]')).toBeNull();
-    expect(el.querySelector('[data-sort-direction]')).toBeNull();
     expect(el.querySelector('[data-sort-dot]')).toBeNull();
+    button('library.sort.rating').click();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.sort()).toBe('rating');
+    expect(el.querySelector('[data-sort-dot]')).not.toBeNull();
+    expect(trigger.querySelector('.font-mono')).toBeNull();
+    expect(button('library.sort.rating').getAttribute('aria-checked')).toBe('true');
+  });
+
+  it('marks the chosen sort with its direction and says how to reverse it', () => {
+    const { fixture, el, trigger, button } = setup();
+    trigger.click();
+    fixture.detectChanges();
+    button('library.sort.hours').click();
+    fixture.detectChanges();
+    const arrow = () => button('library.sort.hours').querySelector('svg');
+    const direction = () => el.querySelector('[data-sort-direction]')!.textContent!;
+    expect(arrow()).not.toBeNull();
+    expect(arrow()!.classList.contains('rotate-180')).toBe(false);
+    expect(button('library.sort.name').querySelector('svg')).toBeNull();
+    expect(direction()).toContain('library.sortDirection.hours.normal');
+    expect(direction()).toContain('library.filters.sortAgain');
+
+    fixture.componentInstance.reverse.set(true);
+    fixture.detectChanges();
+    expect(arrow()!.classList.contains('rotate-180')).toBe(true);
+    expect(direction()).toContain('library.sortDirection.hours.reversed');
+    expect(button('library.sort.hours').getAttribute('aria-label')).toContain('library.sortDirection.hours.reversed');
+  });
+
+  it('shows the custom sort dot for the default sort reversed', () => {
+    const { fixture, el } = setup();
+    fixture.componentInstance.reverse.set(true);
+    fixture.detectChanges();
+    expect(el.querySelector('[data-sort-dot]')).not.toBeNull();
   });
 
   it('filters by a rating range that counts as one filter and keeps min <= max', () => {
