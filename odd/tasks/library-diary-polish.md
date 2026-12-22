@@ -26,9 +26,9 @@ i18n files (`public/i18n/es.json`, `public/i18n/en.json`) are owned by the paren
 
 | ID | Specs | Route | Status | Commit |
 |----|-------|-------|--------|--------|
-| T1 | S1-S5 (Library) | delegated (parallel writer, disjoint surface `src/app/features/games/**`) | pending | |
-| T2 | S6-S10 (Diary) | delegated (parallel writer, disjoint surface `src/app/features/diary/**`) | pending | |
-| T3 | S11 i18n + build + full suite + commits | inline (parent) | pending | |
+| T1 | S1-S5 (Library) | delegated (parallel writer, disjoint surface `src/app/features/games/**`) | done (A5 action omitted, see L3) | 5d50252 |
+| T2 | S6-S10 (Diary) | delegated (parallel writer, disjoint surface `src/app/features/diary/**`) | done (B5 title/footer deviation, see L3) | d43504f |
+| T3 | S11 i18n + build + full suite + commits | inline (parent) | done; visual 375/1280 check pending | 5d50252, d43504f |
 
 Route evidence: two independent units of behaviour, each several files and well over 100 changed lines, disjoint edit surfaces; launched together (Writer trigger a). Shared i18n file owned by the parent.
 
@@ -110,3 +110,5 @@ Archivos: `features/diary/diary.{html,ts}`, `diary.logic.ts` (`buildMonthGrid`, 
 Rama nueva desde master, commits A y B separados. No hagas push ni PR salvo que te lo pida. Al terminar, resume qué ha cambiado y qué URLs probar.
 
 L2 (2026-12-22): branch feat/library-diary-polish created from master d9a496c; T1 and T2 launched in parallel.
+
+L3 (2026-12-22): build OK (bundle budget warnings: initial 452.81 kB > 430 kB, experience-detail.css 5 kB > 4 kB; not compared against master). Full suite 155 files / 1629 tests passed. Deviations: A1 legacy status=ONLINE maps to category=ONLINE only (Type filter is single-value, hybrids not included); A5 «Añadir a pendientes» omitted (only full PUT /games/{id} exists, which clears saga/base game/genres); A3 Saga/Partidas/Estado headers do not sort, panel keeps its sort section; desktop table still shows Single player badge; B5 title is not a button and total is not inside the modal footer, because ModalSheet (shared) takes a string title and a fixed footer: a «Cambiar día» button under the title and a sticky total bar instead; B5 platform bug: API stores no platformId on uncounted online lines (DiaryServiceImpl ~485), games with 2+ platforms and nothing saved still ask. Visual check at 375/1280 px not done (no browser).
