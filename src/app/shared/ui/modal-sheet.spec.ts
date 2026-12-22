@@ -26,6 +26,22 @@ class Host {
   readonly closed: string[] = [];
 }
 
+@Component({
+  imports: [ModalSheet],
+  template: `
+    <app-modal-sheet title="Plain" saveLabel="Save">
+      @if (custom()) {
+        <ng-template #sheetTitle><button type="button" data-custom-title>Custom</button></ng-template>
+        <ng-template #sheetFooter><span data-footer-start>Total: 6 h</span></ng-template>
+      }
+      <p>body</p>
+    </app-modal-sheet>
+  `,
+})
+class SlotHost {
+  readonly custom = signal(false);
+}
+
 describe('ModalSheet', () => {
   function setup() {
     TestBed.configureTestingModule({ imports: [Host], providers: [provideTranslateService()] });
@@ -94,5 +110,36 @@ describe('ModalSheet', () => {
     fixture.detectChanges();
     expect(host.closed).toEqual(['second', 'first']);
     expect(sheets()).toHaveLength(0);
+  });
+
+  describe('title and footer slots', () => {
+    function slotSetup(custom: boolean) {
+      TestBed.configureTestingModule({ imports: [SlotHost], providers: [provideTranslateService()] });
+      const fixture = TestBed.createComponent(SlotHost);
+      fixture.componentInstance.custom.set(custom);
+      fixture.detectChanges();
+      const sheet = document.body.querySelector('app-modal-sheet')!;
+      return { fixture, sheet };
+    }
+
+    it('shows the plain title in both headers and no footer content without slots', () => {
+      const { fixture, sheet } = slotSetup(false);
+      const titles = [...sheet.querySelectorAll('h2')].map((h) => h.textContent!.trim());
+      expect(titles).toEqual(['Plain', 'Plain']);
+      expect(sheet.querySelector('[data-footer-start]')).toBeNull();
+      expect(sheet.querySelector('[data-mobile-footer]')).toBeNull();
+      fixture.destroy();
+    });
+
+    it('renders a projected title in both headers and a projected footer next to Cancel / Save', () => {
+      const { fixture, sheet } = slotSetup(true);
+      expect(sheet.querySelectorAll('h2 [data-custom-title]')).toHaveLength(2);
+      expect(sheet.querySelector('[role="dialog"]')!.getAttribute('aria-label')).toBe('Plain');
+      const webFooter = sheet.querySelector('footer[data-web-footer]')!;
+      expect(webFooter.querySelector('[data-footer-start]')!.textContent).toBe('Total: 6 h');
+      expect(webFooter.textContent).toContain('common.cancel');
+      expect(sheet.querySelector('[data-mobile-footer] [data-footer-start]')).not.toBeNull();
+      fixture.destroy();
+    });
   });
 });

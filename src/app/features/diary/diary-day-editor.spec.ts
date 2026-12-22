@@ -416,11 +416,17 @@ describe('DiaryDayEditor', () => {
   });
 
   describe('compact layout', () => {
-    it('has no separate date field: a "change day" button opens the date picker behind it', () => {
+    it('has no separate date field: the title is a button that opens the date picker behind it', () => {
       const { fixture, diary, root } = setup({ day: savedDay() });
       const labels = [...root().querySelectorAll('label')].map((l) => l.textContent!.trim());
       expect(labels).not.toContain('diary.editor.date');
-      expect(root().querySelector('[data-change-day]')).not.toBeNull();
+      const titleButtons = root().querySelectorAll<HTMLButtonElement>('h2 button[data-change-day]');
+      expect(titleButtons.length).toBeGreaterThan(0);
+      const picker = vi.fn();
+      const dateInput = root().querySelector<HTMLInputElement>('input[type="date"][data-diary-date]')!;
+      Object.defineProperty(dateInput, 'showPicker', { value: picker, configurable: true });
+      titleButtons[0].click();
+      expect(picker).toHaveBeenCalled();
       const input = root().querySelector<HTMLInputElement>('input[type="date"][data-diary-date]')!;
       expect(input.getAttribute('aria-label')).toBe('diary.editor.date');
 
@@ -430,16 +436,15 @@ describe('DiaryDayEditor', () => {
       expect(diary.findDay).toHaveBeenLastCalledWith('2026-10-18');
     });
 
-    it('keeps the day total always visible in a bar stuck to the bottom, outside the list', () => {
+    it('keeps the day total always visible in the sheet footer, next to Cancel / Save', () => {
       const { fixture, root } = setup();
       const translate = TestBed.inject(TranslateService);
       translate.setTranslation('es', { diary: { editor: { totalOf: 'Total: {{hours}}' } } });
       translate.use('es');
       fixture.detectChanges();
-      const total = () => root().querySelector<HTMLElement>('[data-day-total]')!;
+      const total = () => root().querySelector<HTMLElement>('footer[data-web-footer] [data-day-total]')!;
       expect(total().textContent!.trim()).toBe('Total: 0 h');
-      expect(total().className).toContain('sticky');
-      expect(total().className).toContain('bottom-0');
+      expect(root().querySelector('[data-mobile-footer] [data-day-total]')).not.toBeNull();
 
       root().querySelector<HTMLButtonElement>('[data-playing-chips] button')!.click();
       fixture.detectChanges();

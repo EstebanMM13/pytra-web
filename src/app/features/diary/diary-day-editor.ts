@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DOCUMENT,
+  ElementRef,
   Injector,
   OnInit,
   afterNextRender,
@@ -12,6 +13,7 @@ import {
   output,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -85,18 +87,27 @@ type PlatformOptions = PlatformRef[] | 'loading';
       (save)="save()"
       (closed)="closed.emit()"
     >
+      <!-- The title says the day and opens the date picker behind it to move to another one. -->
+      <ng-template #sheetTitle>
+        <button
+          type="button"
+          data-change-day
+          (click)="openDatePicker()"
+          class="inline-flex max-w-full items-center gap-1.5 rounded-md text-left hover:text-brand-light"
+          [attr.aria-label]="title() + ' · ' + ('diary.editor.changeDay' | translate)"
+        >
+          <span class="min-w-0 truncate">{{ title() }}</span>
+          <svg [lucideIcon]="icons.calendar" [size]="16" class="shrink-0 text-brand-light" aria-hidden="true"></svg>
+        </button>
+      </ng-template>
+      <!-- The day's total, always in view next to Cancel / Save. -->
+      <ng-template #sheetFooter>
+        <p class="text-sm font-semibold text-text-2" data-day-total aria-live="polite">
+          {{ 'diary.editor.totalOf' | translate: { hours: total() } }}
+        </p>
+      </ng-template>
       <div class="flex flex-col gap-5">
-        <!-- The title already says the day: this opens the date picker behind it to move to another one. -->
-        <div class="relative -mt-1 flex">
-          <button
-            type="button"
-            data-change-day
-            (click)="openDatePicker(dateInput)"
-            class="flex items-center gap-1.5 rounded-md py-1 pr-2 text-label font-semibold text-brand-light hover:underline"
-          >
-            <svg [lucideIcon]="icons.calendar" [size]="15" aria-hidden="true"></svg>
-            {{ 'diary.editor.changeDay' | translate }}
-          </button>
+        <div class="relative h-0">
           <input
             #dateInput
             type="date"
@@ -476,14 +487,6 @@ type PlatformOptions = PlatformRef[] | 'loading';
             </button>
           }
 
-          <!-- The day's total, stuck to the bottom of the sheet next to its Cancel / Save. -->
-          <p
-            class="sticky bottom-0 z-10 -mx-5 -mt-2 border-t border-border bg-bg px-5 py-3 text-right text-sm font-semibold text-text-2 md:-mx-[26px] md:bg-surface md:px-[26px]"
-            data-day-total
-            aria-live="polite"
-          >
-            {{ 'diary.editor.totalOf' | translate: { hours: total() } }}
-          </p>
         }
       </div>
     </app-modal-sheet>
@@ -495,6 +498,7 @@ export class DiaryDayEditor implements OnInit {
   protected readonly minDate = RUN_DATE_MIN;
   protected readonly maxDate = runDateMax();
 
+  private readonly dateInput = viewChild.required<ElementRef<HTMLInputElement>>('dateInput');
   private readonly diaryService = inject(DiaryService);
   private readonly gameService = inject(GameService);
   private readonly statsService = inject(StatsService);
@@ -777,7 +781,8 @@ export class DiaryDayEditor implements OnInit {
   }
 
   /** Opens the native date picker of the hidden date input (focus and click where `showPicker` is missing). */
-  protected openDatePicker(input: HTMLInputElement): void {
+  protected openDatePicker(): void {
+    const input = this.dateInput().nativeElement;
     try {
       if (typeof input.showPicker === 'function') {
         input.showPicker();

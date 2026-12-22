@@ -4,14 +4,17 @@ import {
   DOCUMENT,
   DestroyRef,
   ElementRef,
+  TemplateRef,
   afterNextRender,
   booleanAttribute,
   computed,
+  contentChild,
   inject,
   input,
   output,
   viewChild,
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { ICONS } from './icons';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -26,6 +29,9 @@ const FOCUSABLE =
  * Mobile: full-screen sheet sliding up, header "Cancelar · title · Guardar".
  * Handles Escape, a Tab focus trap, body scroll lock and focus restore. The body is projected;
  * the save buttons emit `save` (the content owns validation and submission). `viewOnly` drops them.
+ * Optional `<ng-template #sheetTitle>` replaces the title text in both headers (the dialog keeps `title`
+ * as its accessible name), and `<ng-template #sheetFooter>` adds content at the start of the footer, next to
+ * Cancel / Save on web and as a bottom bar on mobile.
  * Read-only demo: the dialog opens normally with a notice, and save shows the demo toast instead of
  * emitting (an inner form submitted with Enter is stopped too), so no dialog ever submits; writes
  * outside dialogs are stopped by the auth interceptor.
@@ -34,7 +40,7 @@ const FOCUSABLE =
  */
 @Component({
   selector: 'app-modal-sheet',
-  imports: [TranslatePipe, LucideDynamicIcon],
+  imports: [NgTemplateOutlet, TranslatePipe, LucideDynamicIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:keydown.escape)': 'onEscape($event)' },
   template: `
@@ -54,7 +60,13 @@ const FOCUSABLE =
           <button type="button" (click)="cancel()" [disabled]="saving()" class="text-body text-text-3 disabled:opacity-50">
             {{ (viewOnly() ? 'common.close' : 'common.cancel') | translate }}
           </button>
-          <h2 class="min-w-0 text-base font-semibold wrap-break-word">{{ title() }}</h2>
+          <h2 class="min-w-0 text-base font-semibold wrap-break-word">
+            @if (titleTemplate(); as tpl) {
+              <ng-container [ngTemplateOutlet]="tpl" />
+            } @else {
+              {{ title() }}
+            }
+          </h2>
           @if (viewOnly()) {
             <!-- Keeps the title centred -->
             <span class="invisible text-body" aria-hidden="true">{{ 'common.close' | translate }}</span>
@@ -73,7 +85,13 @@ const FOCUSABLE =
 
         <!-- Web header -->
         <header class="hidden shrink-0 items-center justify-between gap-4 border-b border-border px-[26px] py-5 md:flex">
-          <h2 class="min-w-0 wrap-break-word text-title font-semibold" [attr.title]="title()">{{ title() }}</h2>
+          <h2 class="min-w-0 wrap-break-word text-title font-semibold" [attr.title]="titleTemplate() ? null : title()">
+            @if (titleTemplate(); as tpl) {
+              <ng-container [ngTemplateOutlet]="tpl" />
+            } @else {
+              {{ title() }}
+            }
+          </h2>
           <button
             type="button"
             (click)="cancel()" [disabled]="saving()"
@@ -98,9 +116,22 @@ const FOCUSABLE =
           <ng-content />
         </div>
 
+        <!-- Mobile footer: only for projected footer content (the actions live in the mobile header) -->
+        @if (footerTemplate(); as tpl) {
+          <div
+            class="flex shrink-0 items-center border-t border-border px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+12px)] md:hidden"
+            data-mobile-footer
+          >
+            <ng-container [ngTemplateOutlet]="tpl" />
+          </div>
+        }
+
         <!-- Web footer (view-only sheets close from the header) -->
         @if (!viewOnly()) {
-          <footer class="hidden shrink-0 justify-end gap-2.5 border-t border-border px-[26px] py-[18px] md:flex">
+          <footer class="hidden shrink-0 items-center justify-end gap-2.5 border-t border-border px-[26px] py-[18px] md:flex" data-web-footer>
+            @if (footerTemplate(); as tpl) {
+              <div class="mr-auto min-w-0"><ng-container [ngTemplateOutlet]="tpl" /></div>
+            }
             <button
               type="button"
               (click)="cancel()" [disabled]="saving()"
@@ -136,6 +167,11 @@ export class ModalSheet {
   readonly danger = input(false, { transform: booleanAttribute });
   /** Disables the primary action (e.g. until a confirmation is typed). */
   readonly saveDisabled = input(false, { transform: booleanAttribute });
+
+  /** Replaces the title text in both headers. */
+  protected readonly titleTemplate = contentChild('sheetTitle', { read: TemplateRef });
+  /** Content at the start of the footer (e.g. a running total). */
+  protected readonly footerTemplate = contentChild('sheetFooter', { read: TemplateRef });
 
   readonly save = output<void>();
   readonly closed = output<void>();
