@@ -1204,9 +1204,9 @@
     "hoursPlayed": "{{hours}} played",
     "noHours": "No hours yet",
     "filters": {
-      "button": "Filter & sort",
-      "buttonActive": "Filter & sort ({{count}} active filters)",
-      "title": "Filter & sort",
+      "button": "Filter",
+      "buttonActive": "Filter ({{count}} active filters)",
+      "title": "Filter",
       "type": "Type",
       "platforms": "Platform",
       "genres": "Genres",
@@ -1215,7 +1215,6 @@
       "clear": "Clear filters",
       "done": "Done",
       "active": "Active filters",
-      "sortChanged": "Custom sort",
       "developers": "Developer",
       "developersPlaceholder": "Search developers…",
       "publishers": "Publisher",
@@ -1241,8 +1240,7 @@
       "ratingHint": "By the game's average rating. Unrated games are left out.",
       "ratingChip": "Rating {{min}}–{{max}}",
       "ratingChipMin": "Rating ≥ {{min}}",
-      "ratingChipMax": "Rating ≤ {{max}}",
-      "sortAgain": "Tap the chosen sort again to reverse it."
+      "ratingChipMax": "Rating ≤ {{max}}"
     },
     "statusShort": "Status",
     "playFactsError": "Couldn't load your runs to apply this filter.",

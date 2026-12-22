@@ -623,10 +623,10 @@ describe('Games library postgame', () => {
     return { hrefs, pills: el.querySelectorAll('[data-postgame]').length };
   }
 
-  it('lists a game in its postgame under En curso, its poster marked with the Postgame pill', async () => {
+  it('lists a game in its postgame under En curso, without a Postgame pill that would cut its status', async () => {
     const { hrefs, pills } = await listed('/games?status=EN_CURSO');
     expect(hrefs).toEqual(['/games/7']);
-    expect(pills).toBe(1);
+    expect(pills).toBe(0);
   });
 
   it('keeps it under Completado too, next to games that are only beaten', async () => {
@@ -687,33 +687,6 @@ describe('Games library order', () => {
     const long: Game = { ...online, totalHours: 900 };
     const { listed } = await setup([short, long], { url: '/games?sort=hours&rev=1' });
     expect(listed()).toEqual(['/games/1', '/games/3']);
-  });
-
-  it('flips the direction when the chosen sort is tapped again, and a new sort starts normal', async () => {
-    const short: Game = { ...dated, totalHours: 5 };
-    const long: Game = { ...online, totalHours: 900 };
-    const { harness, el, listed } = await setup([short, long]);
-    const router = TestBed.inject(Router);
-    el.querySelector<HTMLButtonElement>('button[aria-haspopup="dialog"]')!.click();
-    harness.detectChanges();
-    const sortChip = (option: string) => el.querySelector<HTMLButtonElement>(`[data-sort-option="${option}"]`)!;
-    sortChip('hours').click();
-    await harness.fixture.whenStable();
-    harness.detectChanges();
-    expect(router.url).toContain('sort=hours');
-    expect(router.url).not.toContain('rev=');
-    expect(listed()).toEqual(['/games/3', '/games/1']);
-
-    sortChip('hours').click();
-    await harness.fixture.whenStable();
-    harness.detectChanges();
-    expect(router.url).toContain('rev=1');
-    expect(listed()).toEqual(['/games/1', '/games/3']);
-
-    sortChip('name').click();
-    await harness.fixture.whenStable();
-    expect(router.url).toContain('sort=name');
-    expect(router.url).not.toContain('rev=');
   });
 
   it('filters by the rating range in the URL and shows a removable chip', async () => {
@@ -786,21 +759,20 @@ describe('Games library order', () => {
     expect(el.querySelector('a[href="/games/1"] [data-poster-chips]')).toBeNull();
   });
 
-  it("shows each poster's run status as a coloured line, in the status pill colours", async () => {
-    const abandoned: Game = { ...dated, id: 4, name: 'Anthem', lastExperienceStatus: 'ABANDONADO', totalHours: 31 };
+  it('moves the poster chips left so the first chip lines up with the status icon', async () => {
+    const { el } = await setup([online]);
+    expect(el.querySelector('a[href="/games/3"] [data-poster-chips]')!.classList).toContain('-ml-[5.5px]');
+  });
+
+  it("shows each poster's run status as an icon only, named for screen readers", async () => {
+    const abandoned: Game = { ...dated, id: 4, name: 'Anthem', lastExperienceStatus: 'ABANDONADO' };
     const { el } = await setup([dated, undated, abandoned]);
-    for (const [id, status, tone] of [
-      [1, 'COMPLETADO', 'success'],
-      [2, 'EN_CURSO', 'brand-lighter'],
-      [4, 'ABANDONADO', 'danger'],
-    ] as const) {
-      const line = el.querySelector(`a[href="/games/${id}"] [data-poster-status]`)!;
-      const label = line.querySelector('[data-status-label]')!;
-      expect(label.textContent?.trim()).toBe(`status.${status}`);
-      expect(label.classList).toContain(`text-${tone}`);
-      expect(line.querySelector('[data-status-dot]')!.classList).toContain(`bg-${tone}`);
+    for (const [id, status] of [[1, 'COMPLETADO'], [2, 'EN_CURSO'], [4, 'ABANDONADO']] as const) {
+      const icon = el.querySelector(`a[href="/games/${id}"] [data-poster-status] [data-status-icon]`)!;
+      expect(icon.querySelector('svg')).not.toBeNull();
+      expect(icon.getAttribute('aria-label')).toBe(`status.${status}`);
+      expect(icon.closest('[data-poster-meta]')!.textContent).not.toContain(`status.${status}`);
     }
-    expect(el.querySelector('a[href="/games/4"] [data-poster-status]')!.textContent).toContain(formatHours(31, 'es'));
   });
 
   it('sticks the search, filters and status under the top bar, but not the active filter chips', async () => {
@@ -990,7 +962,7 @@ describe('Games library polish', () => {
       expect(byName.textContent).toContain('↑');
     });
 
-    it('changes the sort and its direction from its menu, in sync with the panel', async () => {
+    it('changes the sort and its direction from its menu, the only sort control besides the list headers', async () => {
       const { el, router, settle, listed } = await setup([playing, beaten]);
       el.querySelector<HTMLButtonElement>('[data-sort-trigger]')!.click();
       await settle();
@@ -1013,9 +985,10 @@ describe('Games library polish', () => {
       expect(el.querySelector('[data-sort-trigger]')!.textContent).toContain('↑');
       expect(listed()).toEqual(['/games/1', '/games/2']);
 
+      // The filter panel no longer repeats the sort.
       el.querySelector<HTMLButtonElement>('app-library-filters button[aria-haspopup="dialog"]')!.click();
       await settle();
-      expect(el.querySelector('[data-sort-option="hours"]')!.getAttribute('aria-checked')).toBe('true');
+      expect(el.querySelector('[data-sort-option]')).toBeNull();
     });
 
     it('sorts the list by its column headers, the second click reversing, with arrows and aria-sort', async () => {
@@ -1055,10 +1028,11 @@ describe('Games library polish', () => {
       }
     });
 
-    it('colours the status of a phone row and keeps its line on one line', async () => {
+    it('colours the status of a phone row and lets a long line wrap instead of cutting it', async () => {
       const { el } = await setup([beaten], { view: 'list' });
       const line = el.querySelector('a[href="/games/2"] [data-row-status]')!;
-      expect(line.classList).toContain('whitespace-nowrap');
+      expect(line.classList).not.toContain('whitespace-nowrap');
+      expect(line.querySelector('.line-clamp-2')).not.toBeNull();
       expect(line.querySelector('[data-status-label]')!.classList).toContain('text-success');
       expect(line.textContent).toContain('library.runsCount');
       expect(line.textContent).toContain(formatHours(84, 'es'));

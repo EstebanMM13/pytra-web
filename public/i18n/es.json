@@ -1204,9 +1204,9 @@
     "hoursPlayed": "{{hours}} jugadas",
     "noHours": "Sin horas",
     "filters": {
-      "button": "Filtrar y ordenar",
-      "buttonActive": "Filtrar y ordenar ({{count}} filtros activos)",
-      "title": "Filtrar y ordenar",
+      "button": "Filtrar",
+      "buttonActive": "Filtrar ({{count}} filtros activos)",
+      "title": "Filtrar",
       "type": "Tipo",
       "platforms": "Plataforma",
       "genres": "Géneros",
@@ -1215,7 +1215,6 @@
       "clear": "Limpiar filtros",
       "done": "Listo",
       "active": "Filtros activos",
-      "sortChanged": "Orden personalizado",
       "developers": "Desarrolladora",
       "developersPlaceholder": "Buscar desarrolladoras…",
       "publishers": "Distribuidora",
@@ -1241,8 +1240,7 @@
       "ratingHint": "Según la nota media del juego. Los juegos sin nota no salen.",
       "ratingChip": "Nota {{min}}–{{max}}",
       "ratingChipMin": "Nota ≥ {{min}}",
-      "ratingChipMax": "Nota ≤ {{max}}",
-      "sortAgain": "Toca otra vez el orden elegido para invertirlo."
+      "ratingChipMax": "Nota ≤ {{max}}"
     },
     "statusShort": "Estado",
     "playFactsError": "No se pudieron cargar tus partidas para aplicar este filtro.",
