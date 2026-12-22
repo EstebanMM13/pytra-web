@@ -4,6 +4,7 @@ import { Game, GameCategory } from '../../core/models/game.model';
 import { PlatformRef } from '../../core/models/platform.model';
 import { distinctPlatformRefs } from '../../core/services/platform.logic';
 import { todayIso } from '../../shared/utils/run-dates';
+import { STATUS_TONES } from '../../shared/ui/status-pill';
 import {
   NO_PLAY_FILTERS,
   PlayFilters,
@@ -21,21 +22,42 @@ import {
 
 /**
  * Status tab of the library toolbar. `PENDIENTE` is the game's backlog flag (`Game.backlog`), plus games
- * with no runs yet except online ones: those are tracked through online playtime, not runs, so they get
- * their own `ONLINE` tab.
+ * with no runs yet except online ones: those are tracked through online playtime, not runs, so they only
+ * show under `ALL` (and with the panel's type filter). Online is a game type, not a status: no tab of its own.
  */
-export type LibraryStatusFilter = 'ALL' | 'EN_CURSO' | 'COMPLETADO' | 'ABANDONADO' | 'PROBADO' | 'PENDIENTE' | 'ONLINE';
+export type LibraryStatusFilter = 'ALL' | 'EN_CURSO' | 'COMPLETADO' | 'ABANDONADO' | 'PROBADO' | 'PENDIENTE';
 export type LibrarySort = 'recent' | 'name' | 'rating' | 'hours';
 
+/** Tab order: what you are playing first. */
 export const LIBRARY_STATUS_FILTERS: readonly LibraryStatusFilter[] = [
   'ALL',
-  'COMPLETADO',
   'EN_CURSO',
+  'COMPLETADO',
   'PROBADO',
   'ABANDONADO',
   'PENDIENTE',
-  'ONLINE',
 ];
+
+/**
+ * Type filter an old `status=ONLINE` link stands for (the removed Online tab): the Online category.
+ * Null for any other status.
+ */
+export function legacyStatusCategory(status: string | null): GameCategory | null {
+  return status === 'ONLINE' ? 'ONLINE' : null;
+}
+
+/**
+ * Status tabs worth showing: those with games, plus `ALL` and the active one (reached by URL, it shows
+ * its 0 and the empty state). Every tab while the counts are unknown (null).
+ */
+export function visibleStatusTabs(
+  statuses: readonly LibraryStatusFilter[],
+  counts: Record<LibraryStatusFilter, number> | null,
+  active: LibraryStatusFilter,
+): readonly LibraryStatusFilter[] {
+  if (!counts) return statuses;
+  return statuses.filter((s) => s === 'ALL' || s === active || (counts[s] ?? 0) > 0);
+}
 export const LIBRARY_SORTS: readonly LibrarySort[] = ['recent', 'name', 'rating', 'hours'];
 export const LIBRARY_PAGE_SIZE = 10;
 
@@ -175,10 +197,6 @@ export function matchesStatus(game: Game, status: LibraryStatusFilter): boolean 
   if (status === 'ALL') {
     return true;
   }
-  if (status === 'ONLINE') {
-    // Every game with an online side, so hybrids also show here alongside their run status tab.
-    return game.category === 'ONLINE' || game.category === 'HYBRID';
-  }
   const last = game.lastExperienceStatus ?? null;
   if (status === 'EN_CURSO' && isInPostgame(game)) {
     // Beaten and still being played: it is both in progress and completed.
@@ -191,10 +209,10 @@ export function matchesStatus(game: Game, status: LibraryStatusFilter): boolean 
   return last === status;
 }
 
-/** What a library row says for a game without runs: "Pendiente" in the backlog, "Online", or "no runs". */
-export function noRunsLabel(game: Game): 'library.backlog' | 'library.online' | 'library.noRuns' {
+/** What a library row says for a game without runs: "Pendiente" in the backlog, "Online", or "Sin empezar". */
+export function noRunsLabel(game: Game): 'library.backlog' | 'library.online' | 'library.notStarted' {
   if (game.backlog) return 'library.backlog';
-  return isOnlineOnly(game) ? 'library.online' : 'library.noRuns';
+  return isOnlineOnly(game) ? 'library.online' : 'library.notStarted';
 }
 
 /** The game's last run is beaten (COMPLETADO) but its postgame is still being played. */
@@ -228,9 +246,9 @@ export function matchesAchievements(game: Game, query: Pick<LibraryQuery, 'plati
   return (!query.platinum || !!game.hasPlatinum) && (!query.fullCompletion || !!game.hasFullCompletion);
 }
 
-/** Status tabs that are a run's status; the others (backlog, online) are the game's. */
+/** Status tabs that are a run's status; the others (all, backlog) are the game's. */
 function runStatus(status: LibraryStatusFilter): ExperienceStatus | null {
-  return status === 'ALL' || status === 'PENDIENTE' || status === 'ONLINE' ? null : status;
+  return status === 'ALL' || status === 'PENDIENTE' ? null : status;
 }
 
 /** Hours of `run` in the card: the ones played in `year` when the filter has one, else the whole run's. */
@@ -470,6 +488,14 @@ function recentTieBreak(a: Game, b: Game, reverse: boolean): number {
   return reverse ? -order : order;
 }
 
+/**
+ * Which way a sort runs, for its arrow (↓ / ↑) and `aria-sort`: the latest, best rated and longest
+ * first are descending, A to Z ascending; reversed, the other way.
+ */
+export function sortDirection(sort: LibrarySort, reverse: boolean): 'ascending' | 'descending' {
+  return (sort !== 'name') !== reverse ? 'descending' : 'ascending';
+}
+
 export function sortGames(games: readonly Game[], sort: LibrarySort, reverse = false): Game[] {
   const compare = COMPARATORS[sort](reverse);
   return [...games].sort((a, b) => {
@@ -667,6 +693,31 @@ export function libraryStatusLine(game: Game): LibraryStatusLine {
   if (game.lastExperienceStatus) return 'status';
   if (game.category === 'ONLINE') return 'played';
   return isOnlineOnly(game) ? 'online' : 'noRuns';
+}
+
+/**
+ * Coloured status line of a library card or phone row: its i18n label, text and dot classes (the run
+ * status pill tones; neutral for the backlog), and whether the run is in its postgame (shown as the
+ * Postgame pill). Null for ONLINE games without runs: they only show their hours.
+ */
+export interface LibraryStatusBadge {
+  label: string;
+  text: string;
+  dot: string;
+  postgame: boolean;
+}
+
+export function libraryStatusBadge(game: Game): LibraryStatusBadge | null {
+  const status = game.lastExperienceStatus;
+  if (status) {
+    const tone = STATUS_TONES[status];
+    return { label: `status.${status}`, text: tone.icon, dot: tone.dot, postgame: isInPostgame(game) };
+  }
+  if (libraryStatusLine(game) === 'played') return null;
+  const label = noRunsLabel(game);
+  if (label === 'library.backlog') return { label, text: 'text-neutral', dot: 'bg-neutral', postgame: false };
+  if (label === 'library.online') return { label, text: 'text-brand-light', dot: 'bg-brand-light', postgame: false };
+  return { label, text: 'text-muted', dot: 'border border-faint', postgame: false };
 }
 
 /** The status a library row shows: the game's last run, or null when it has none. */

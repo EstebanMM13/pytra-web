@@ -6,6 +6,7 @@ import {
   ElementRef,
   Injector,
   afterNextRender,
+  computed,
   inject,
   input,
   output,
@@ -16,11 +17,12 @@ import { LucideDynamicIcon } from '@lucide/angular';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ICONS } from '../../shared/ui/icons';
 import { closeOverlay, isTopOverlay, openOverlay, trapTab } from '../../shared/ui/overlay-stack';
-import { LibraryStatusFilter } from './library.logic';
+import { LibraryStatusFilter, visibleStatusTabs } from './library.logic';
 
 /**
  * Phone version of the library's status pills: one compact button ("Estado: En curso (3)") that
- * opens a bottom sheet listing every status with its count. Picking one applies it and closes.
+ * opens a bottom sheet listing the statuses with games (plus Todos and the current one) and their counts.
+ * Picking one applies it and closes.
  */
 @Component({
   selector: 'app-library-status-picker',
@@ -56,7 +58,7 @@ import { LibraryStatusFilter } from './library.logic';
       >
         <h2 class="px-2 pb-2 text-body font-semibold">{{ 'library.statusLabel' | translate }}</h2>
         <div role="radiogroup" [attr.aria-label]="'library.statusLabel' | translate" class="flex flex-col">
-          @for (s of statuses(); track s) {
+          @for (s of shown(); track s) {
             <button
               type="button"
               role="radio"
@@ -95,6 +97,8 @@ export class LibraryStatusPicker {
   readonly statusChange = output<LibraryStatusFilter>();
 
   protected readonly open = signal(false);
+  /** Empty statuses are left out, as on the web pills. */
+  protected readonly shown = computed(() => visibleStatusTabs(this.statuses(), this.counts(), this.status()));
 
   constructor() {
     inject(DestroyRef).onDestroy(() => closeOverlay(this, this.document.body));

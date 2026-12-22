@@ -21,9 +21,8 @@ class Host {
     EN_CURSO: 3,
     COMPLETADO: 5,
     ABANDONADO: 1,
-    PROBADO: 0,
+    PROBADO: 1,
     PENDIENTE: 2,
-    ONLINE: 1,
   };
 }
 
@@ -60,13 +59,25 @@ describe('LibraryStatusPicker', () => {
     const radios = [...el.querySelectorAll<HTMLButtonElement>('[role="radiogroup"] [role="radio"]')];
     expect(radios).toHaveLength(LIBRARY_STATUS_FILTERS.length);
     expect(radios[0].getAttribute('aria-checked')).toBe('true');
-    expect(radios[1].textContent?.replace(/\s+/g, ' ').trim()).toBe('library.status.COMPLETADO5');
+    expect(radios[2].textContent?.replace(/\s+/g, ' ').trim()).toBe('library.status.COMPLETADO5');
 
-    radios[1].click();
+    radios[2].click();
     fixture.detectChanges();
     expect(fixture.componentInstance.status()).toBe('COMPLETADO');
     expect(el.querySelector('[role="dialog"]')).toBeNull();
     expect(document.body.style.overflow).toBe('');
+  });
+
+  it('hides the statuses without games, except Todos and the current one', () => {
+    const { fixture, el, trigger } = setup();
+    const host = fixture.componentInstance as { counts: Record<LibraryStatusFilter, number> };
+    host.counts = { ALL: 3, EN_CURSO: 3, COMPLETADO: 0, ABANDONADO: 0, PROBADO: 0, PENDIENTE: 0 };
+    fixture.componentInstance.status.set('PROBADO');
+    fixture.detectChanges();
+    trigger.click();
+    fixture.detectChanges();
+    const shown = [...el.querySelectorAll('[role="radio"]')].map((r) => r.textContent?.replace(/[\s\d]+/g, ''));
+    expect(shown).toEqual(['library.status.ALL', 'library.status.EN_CURSO', 'library.status.PROBADO']);
   });
 
   it('closes on Escape without changing the status', () => {

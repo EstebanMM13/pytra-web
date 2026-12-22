@@ -1160,8 +1160,7 @@
       "COMPLETADO": "Completados",
       "ABANDONADO": "Abandonados",
       "PROBADO": "Probados",
-      "PENDIENTE": "Pendientes",
-      "ONLINE": "Online"
+      "PENDIENTE": "Pendientes"
     },
     "filterPlaceholder": "Buscar juego o estudio",
     "pendingSteam": "{{count}} juegos de Steam por revisar",
@@ -1190,7 +1189,6 @@
     "platinum": "Platino",
     "fullCompletion": "Completado al 100%",
     "online": "Online",
-    "noRuns": "Sin partidas",
     "backlog": "Pendiente",
     "dlc": "DLC",
     "dlcCount": "+{{count}} DLC",
@@ -1251,7 +1249,9 @@
     "tabs": {
       "games": "Juegos",
       "sagas": "Sagas"
-    }
+    },
+    "sortShort": "Ordenar",
+    "notStarted": "Sin empezar"
   },
   "sagas": {
     "title": "Sagas",

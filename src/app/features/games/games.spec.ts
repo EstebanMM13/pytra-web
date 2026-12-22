@@ -623,10 +623,10 @@ describe('Games library postgame', () => {
     return { hrefs, pills: el.querySelectorAll('[data-postgame]').length };
   }
 
-  it('lists a game in its postgame under En curso, without a Postgame pill that would cut its status', async () => {
+  it('lists a game in its postgame under En curso, its poster marked with the Postgame pill', async () => {
     const { hrefs, pills } = await listed('/games?status=EN_CURSO');
     expect(hrefs).toEqual(['/games/7']);
-    expect(pills).toBe(0);
+    expect(pills).toBe(1);
   });
 
   it('keeps it under Completado too, next to games that are only beaten', async () => {
@@ -781,20 +781,26 @@ describe('Games library order', () => {
     expect(badge.querySelector('[data-upcoming-icon]')!.classList).toContain('max-sm:hidden');
   });
 
-  it('moves the poster chips left so the first chip lines up with the status icon, on phones too', async () => {
+  it('drops the chip row of a single player poster: its type tells nothing', async () => {
     const { el } = await setup([{ ...dated, category: 'SINGLEPLAYER' }]);
-    expect(el.querySelector('a[href="/games/1"] [data-poster-chips]')!.classList).toContain('-ml-[5.5px]');
+    expect(el.querySelector('a[href="/games/1"] [data-poster-chips]')).toBeNull();
   });
 
-  it("shows each poster's run status as an icon only, named for screen readers", async () => {
-    const abandoned: Game = { ...dated, id: 4, name: 'Anthem', lastExperienceStatus: 'ABANDONADO' };
+  it("shows each poster's run status as a coloured line, in the status pill colours", async () => {
+    const abandoned: Game = { ...dated, id: 4, name: 'Anthem', lastExperienceStatus: 'ABANDONADO', totalHours: 31 };
     const { el } = await setup([dated, undated, abandoned]);
-    for (const [id, status] of [[1, 'COMPLETADO'], [2, 'EN_CURSO'], [4, 'ABANDONADO']] as const) {
-      const icon = el.querySelector(`a[href="/games/${id}"] [data-poster-status] [data-status-icon]`)!;
-      expect(icon.querySelector('svg')).not.toBeNull();
-      expect(icon.getAttribute('aria-label')).toBe(`status.${status}`);
-      expect(icon.closest('[data-poster-meta]')!.textContent).not.toContain(`status.${status}`);
+    for (const [id, status, tone] of [
+      [1, 'COMPLETADO', 'success'],
+      [2, 'EN_CURSO', 'brand-lighter'],
+      [4, 'ABANDONADO', 'danger'],
+    ] as const) {
+      const line = el.querySelector(`a[href="/games/${id}"] [data-poster-status]`)!;
+      const label = line.querySelector('[data-status-label]')!;
+      expect(label.textContent?.trim()).toBe(`status.${status}`);
+      expect(label.classList).toContain(`text-${tone}`);
+      expect(line.querySelector('[data-status-dot]')!.classList).toContain(`bg-${tone}`);
     }
+    expect(el.querySelector('a[href="/games/4"] [data-poster-status]')!.textContent).toContain(formatHours(31, 'es'));
   });
 
   it('sticks the search, filters and status under the top bar, but not the active filter chips', async () => {
@@ -898,5 +904,173 @@ describe('Games library DLCs', () => {
     translate.use('xx');
     harness.detectChanges();
     expect(el.querySelector('h1')?.parentElement?.textContent).toContain('3 games · 2 runs');
+  });
+});
+
+describe('Games library polish', () => {
+  const playing: Game = { ...game(1, [], 'A'), name: 'Hades', lastExperienceStatus: 'EN_CURSO', experienceCount: 1, totalHours: 31, lastPlayedYear: 2026 };
+  const beaten: Game = { ...game(2, [], 'B'), name: 'Saros', lastExperienceStatus: 'COMPLETADO', experienceCount: 1, totalHours: 84, lastPlayedYear: 2025, averageRating: 9 };
+  const arena: Game = { ...game(3, [], 'C'), name: 'Fortnite', category: 'ONLINE', totalHours: 10 };
+  const coop: Game = { ...game(4, [], 'D'), name: 'Deep Rock', category: 'HYBRID' };
+  const unplayed: Game = { ...game(5, [], 'E'), name: 'Alan Wake' };
+
+  afterEach(() => localStorage.clear());
+
+  async function setup(games: Game[], { wide = false, view = 'grid', url = '/games' } = {}) {
+    localStorage.setItem('pytra_library_view', view);
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([{ path: 'games', component: Games }, { path: 'games/:id', component: Games }]),
+        provideTranslateService(),
+        { provide: GameService, useValue: { findAll: () => of(games) } },
+        { provide: CollapseStateService, useValue: { atLeast: () => signal(wide) } },
+        ...NO_PENDING,
+      ],
+    });
+    TestBed.overrideComponent(Games, { remove: { imports: [Navbar] }, add: { imports: [NavbarStub] } });
+    const harness = await RouterTestingHarness.create(url);
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    const el = harness.routeNativeElement!;
+    const router = TestBed.inject(Router);
+    const listed = () => [...new Set([...el.querySelectorAll('a[href^="/games/"]')].map((a) => a.getAttribute('href')))];
+    const tabs = () =>
+      [...el.querySelectorAll('[data-library-toolbar] [role="radiogroup"][aria-label="library.statusLabel"] [role="radio"]')].map(
+        (b) => b.textContent!.replace(/[\s\d…]+/g, ''),
+      );
+    const settle = async () => {
+      await harness.fixture.whenStable();
+      harness.detectChanges();
+    };
+    return { harness, el, router, listed, tabs, settle };
+  }
+
+  describe('Online is a type, not a status tab', () => {
+    it('has no Online tab and lists online-only games under Todos, not Pendientes', async () => {
+      const { tabs, listed, router, settle } = await setup([playing, arena, coop, unplayed]);
+      expect(tabs()).not.toContain('library.status.ONLINE');
+      expect(listed()).toEqual(expect.arrayContaining(['/games/3', '/games/4']));
+      await router.navigateByUrl('/games?status=PENDIENTE');
+      await settle();
+      expect(listed()).toEqual(['/games/5']);
+    });
+
+    it('turns an old status=ONLINE link into Todos with the Online type filter', async () => {
+      const { router, listed, el } = await setup([playing, arena, unplayed], { url: '/games?status=ONLINE' });
+      expect(router.url).not.toContain('status=');
+      expect(router.url).toContain('category=ONLINE');
+      expect(listed()).toEqual(['/games/3']);
+      expect(el.querySelector('[data-library-toolbar] [aria-label="library.statusLabel"] [role="radio"][aria-checked="true"]')!.textContent).toContain('library.status.ALL');
+    });
+  });
+
+  describe('empty status tabs', () => {
+    it('hides the tabs without games, except Todos', async () => {
+      const { tabs } = await setup([playing, beaten], { wide: true });
+      expect(tabs()).toEqual(['library.status.ALL', 'library.status.EN_CURSO', 'library.status.COMPLETADO']);
+    });
+
+    it('keeps an empty tab reached by URL, with its 0 and the empty state', async () => {
+      const { tabs, el } = await setup([playing, beaten], { wide: true, url: '/games?status=PROBADO' });
+      expect(tabs()).toEqual(['library.status.ALL', 'library.status.EN_CURSO', 'library.status.COMPLETADO', 'library.status.PROBADO']);
+      expect(el.textContent).toContain('library.noMatches');
+    });
+  });
+
+  describe('sort at sight', () => {
+    it('shows the current sort and its direction on a compact button next to the filters', async () => {
+      const { el } = await setup([playing, beaten]);
+      const trigger = el.querySelector('[data-library-toolbar] [data-sort-trigger]')!;
+      expect(trigger.textContent).toContain('library.sort.recent');
+      expect(trigger.textContent).toContain('↓');
+      TestBed.resetTestingModule();
+      const again = await setup([playing, beaten], { url: '/games?sort=name' });
+      const byName = again.el.querySelector('[data-sort-trigger]')!;
+      expect(byName.textContent).toContain('library.sort.name');
+      expect(byName.textContent).toContain('↑');
+    });
+
+    it('changes the sort and its direction from its menu, in sync with the panel', async () => {
+      const { el, router, settle, listed } = await setup([playing, beaten]);
+      el.querySelector<HTMLButtonElement>('[data-sort-trigger]')!.click();
+      await settle();
+      const options = [...el.querySelectorAll<HTMLElement>('[data-sort-menu] [data-sort-menu-option]')];
+      expect(options.map((o) => o.getAttribute('data-sort-menu-option'))).toEqual(['recent', 'name', 'rating', 'hours']);
+      el.querySelector<HTMLElement>('[data-sort-menu-option="hours"]')!.click();
+      await settle();
+      expect(router.url).toContain('sort=hours');
+      expect(router.url).not.toContain('rev=');
+      expect(el.querySelector('[data-sort-menu]')).toBeNull();
+      expect(el.querySelector('[data-sort-trigger]')!.textContent).toContain('library.sort.hours');
+      expect(listed()).toEqual(['/games/2', '/games/1']);
+
+      el.querySelector<HTMLButtonElement>('[data-sort-trigger]')!.click();
+      await settle();
+      el.querySelector<HTMLElement>('[data-sort-menu-direction="reversed"]')!.click();
+      await settle();
+      expect(router.url).toContain('sort=hours');
+      expect(router.url).toContain('rev=1');
+      expect(el.querySelector('[data-sort-trigger]')!.textContent).toContain('↑');
+      expect(listed()).toEqual(['/games/1', '/games/2']);
+
+      el.querySelector<HTMLButtonElement>('app-library-filters button[aria-haspopup="dialog"]')!.click();
+      await settle();
+      expect(el.querySelector('[data-sort-option="hours"]')!.getAttribute('aria-checked')).toBe('true');
+    });
+
+    it('sorts the list by its column headers, the second click reversing, with arrows and aria-sort', async () => {
+      const { el, router, settle } = await setup([playing, beaten], { wide: true, view: 'list' });
+      const header = (column: string) => el.querySelector<HTMLElement>(`[data-sort-column="${column}"]`)!;
+      expect(header('recent').getAttribute('aria-sort')).toBe('descending');
+      expect(header('name').getAttribute('aria-sort')).toBe('none');
+      header('name').querySelector('button')!.click();
+      await settle();
+      expect(router.url).toContain('sort=name');
+      expect(header('name').getAttribute('aria-sort')).toBe('ascending');
+      expect(header('name').textContent).toContain('↑');
+      expect(header('recent').getAttribute('aria-sort')).toBe('none');
+
+      header('name').querySelector('button')!.click();
+      await settle();
+      expect(router.url).toContain('rev=1');
+      expect(header('name').getAttribute('aria-sort')).toBe('descending');
+      expect(header('name').textContent).toContain('↓');
+
+      header('rating').querySelector('button')!.click();
+      await settle();
+      expect(router.url).toContain('sort=rating');
+      expect(router.url).not.toContain('rev=');
+      for (const column of ['hours', 'recent']) expect(header(column).querySelector('button')).not.toBeNull();
+    });
+  });
+
+  describe('type and status on cards and rows', () => {
+    it('shows the type pill only for online and hybrid games, on posters and phone rows', async () => {
+      for (const view of ['grid', 'list'] as const) {
+        const { el } = await setup([playing, arena, coop], { view });
+        expect(el.querySelector('a[href="/games/1"] app-category-badge')).toBeNull();
+        expect(el.querySelector('a[href="/games/3"] app-category-badge')).not.toBeNull();
+        expect(el.querySelector('a[href="/games/4"] app-category-badge')).not.toBeNull();
+        TestBed.resetTestingModule();
+      }
+    });
+
+    it('colours the status of a phone row and keeps its line on one line', async () => {
+      const { el } = await setup([beaten], { view: 'list' });
+      const line = el.querySelector('a[href="/games/2"] [data-row-status]')!;
+      expect(line.classList).toContain('whitespace-nowrap');
+      expect(line.querySelector('[data-status-label]')!.classList).toContain('text-success');
+      expect(line.textContent).toContain('library.runsCount');
+      expect(line.textContent).toContain(formatHours(84, 'es'));
+    });
+
+    it('names a game without runs "Sin empezar", never "Sin partidas"', async () => {
+      for (const view of ['grid', 'list'] as const) {
+        const { el } = await setup([unplayed], { view });
+        expect(el.querySelector('a[href="/games/5"]')!.textContent).toContain('library.notStarted');
+        expect(el.textContent).not.toContain('library.noRuns');
+        TestBed.resetTestingModule();
+      }
+    });
   });
 });

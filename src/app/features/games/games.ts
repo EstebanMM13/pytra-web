@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal, effect, untracked } from '@angular/core';
 import { toObservable, toSignal, takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, Params, Router, RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { ICONS } from '../../shared/ui/icons';
@@ -78,9 +79,14 @@ import {
   gameRating,
   scopeToMatchedRuns,
   sortGames,
+  legacyStatusCategory,
+  libraryStatusBadge,
+  sortDirection,
+  visibleStatusTabs,
 } from './library.logic';
 import { LibraryFilters } from './library-filters';
 import { LibraryStatusPicker } from './library-status-picker';
+import { LibrarySortChoice, LibrarySortMenu } from './library-sort-menu';
 import { LibraryTabs } from './library-tabs';
 import { formatGenreName } from '../../shared/pipes/genre-name.pipe';
 import { decadeParams } from '../stats/stats.logic';
@@ -140,6 +146,7 @@ const STATS_FILTER_PARAMS: Params = { year: null, decade: null, released: null, 
 @Component({
   selector: 'app-games',
   imports: [
+    NgTemplateOutlet,
     CoverTilt,
     Stuck,
     GameCover,
@@ -159,6 +166,7 @@ const STATS_FILTER_PARAMS: Params = { year: null, decade: null, released: null, 
     GameEditDialog,
     LibraryFilters,
     LibraryStatusPicker,
+    LibrarySortMenu,
     LibraryTabs,
     LucideDynamicIcon,
   ],
@@ -186,6 +194,7 @@ export class Games {
   protected readonly posterTransitionName = posterTransitionName;
   protected readonly noRunsLabel = noRunsLabel;
   protected readonly statusLine = libraryStatusLine;
+  protected readonly statusBadge = libraryStatusBadge;
   /** Fixed when the page loads: good enough for a "coming soon" badge. */
   private readonly today = todayIso();
   protected readonly isUpcoming = (game: Game): boolean => isUpcoming(game, this.today);
@@ -211,7 +220,8 @@ export class Games {
             rating: parseRatingRange(params.get('rating')),
             platforms: parseIdList(params.get('platform')).map(String),
             genres: parseIdList(params.get('genre')),
-            category: parseCategoryFilter(params.get('category')),
+            // An old `status=ONLINE` link (the removed Online tab) stands for the Online type filter.
+            category: parseCategoryFilter(params.get('category') ?? legacyStatusCategory(params.get('status'))),
             developers: parseNameList(params.getAll('dev')),
             publishers: parseNameList(params.getAll('pub')),
             platinum: parseFlag(params.get('platinum')),
@@ -414,6 +424,17 @@ export class Games {
           (g, status) => matchesLibraryStatus(g, status, this.query(), this.playIndex()),
         ),
   );
+  /** Status tabs with games, plus Todos and the active one (web pills; the phone picker filters the same way). */
+  protected readonly visibleStatuses = computed(() =>
+    visibleStatusTabs(this.statusFilters, this.statusCounts(), this.query().status),
+  );
+  /** List columns that sort, each with the library sort it applies (the year column is the last played one). */
+  protected readonly sortColumns = { game: 'name', hours: 'hours', rating: 'rating', year: 'recent' } as const;
+  /** `aria-sort` of a list column: the active sort's direction, `none` for the others. */
+  protected columnSort(sort: LibrarySort): 'ascending' | 'descending' | 'none' {
+    const query = this.query();
+    return query.sort === sort ? sortDirection(sort, query.reverse ?? false) : 'none';
+  }
   protected readonly filtered = computed(() =>
     orderLibraryResults(
       // A card shows what the run filters picked (the year's hours, those runs' rating), so sort by that.
@@ -436,6 +457,15 @@ export class Games {
   constructor() {
     // `?create=1` (from the navbar "Añadir" menu) opens the create dialog once.
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
+      // Old `status=ONLINE` links: rewrite them as Todos with the Online type filter (read that way meanwhile).
+      const legacy = legacyStatusCategory(params.get('status'));
+      if (legacy) {
+        void this.router.navigate([], {
+          queryParams: { status: null, category: params.get('category') ?? legacy },
+          queryParamsHandling: 'merge',
+          replaceUrl: true,
+        });
+      }
       if (params.get('create') === '1') {
         this.creating.set(true);
         void this.router.navigate([], { queryParams: { create: null }, queryParamsHandling: 'merge', replaceUrl: true });
@@ -555,6 +585,11 @@ export class Games {
     const { sort: current, reverse } = this.query();
     const flip = parsed === current ? !reverse : false;
     this.updateQuery({ sort: parsed === 'recent' ? null : parsed, rev: flip ? '1' : null, page: null });
+  }
+
+  /** The sort menu picks a sort and its direction at once. */
+  protected applySort({ sort, reverse }: LibrarySortChoice): void {
+    this.updateQuery({ sort: sort === 'recent' ? null : sort, rev: reverse ? '1' : null, page: null });
   }
 
   protected setRating(range: RatingRange | null): void {

@@ -53,6 +53,10 @@ import {
   serializeRatingRange,
   parseReverse,
   scopeToMatchedRuns,
+  legacyStatusCategory,
+  visibleStatusTabs,
+  sortDirection,
+  libraryStatusBadge,
 } from './library.logic';
 
 const PC = { id: 1, name: 'PC', color: '#8A857C' };
@@ -114,7 +118,7 @@ describe('library logic', () => {
       expect(isInPostgame(postgame)).toBe(true);
       expect(isInPostgame(hollow)).toBe(false);
       expect(countByStatus([...all, { ...postgame, id: 99 }])).toEqual({
-        ALL: 6, EN_CURSO: 2, COMPLETADO: 2, ABANDONADO: 1, PROBADO: 0, PENDIENTE: 2, ONLINE: 0,
+        ALL: 6, EN_CURSO: 2, COMPLETADO: 2, ABANDONADO: 1, PROBADO: 0, PENDIENTE: 2,
       });
     });
 
@@ -128,23 +132,23 @@ describe('library logic', () => {
       expect(matchesStatus(game({ id: 7, name: 'Apex', category: 'ONLINE' }), 'PENDIENTE')).toBe(false);
     });
 
-    it('names a game without runs Pendiente when it is in the backlog', () => {
+    it('names a game without runs Pendiente when it is in the backlog, else "Sin empezar"', () => {
       expect(noRunsLabel(planned)).toBe('library.backlog');
-      expect(noRunsLabel(unplayed)).toBe('library.noRuns');
+      expect(noRunsLabel(unplayed)).toBe('library.notStarted');
       expect(noRunsLabel(game({ id: 6, name: 'Fortnite', category: 'ONLINE' }))).toBe('library.online');
       expect(noRunsLabel(game({ id: 6, name: 'Fortnite', category: 'ONLINE', backlog: true }))).toBe('library.backlog');
     });
 
     it('counts every tab', () => {
-      expect(countByStatus(all)).toEqual({ ALL: 5, EN_CURSO: 1, COMPLETADO: 1, ABANDONADO: 1, PROBADO: 0, PENDIENTE: 2, ONLINE: 0 });
+      expect(countByStatus(all)).toEqual({ ALL: 5, EN_CURSO: 1, COMPLETADO: 1, ABANDONADO: 1, PROBADO: 0, PENDIENTE: 2 });
     });
 
     it('lists a game whose last run was only tried under Probados, apart from the abandoned ones', () => {
       const tried = { ...hollow, lastExperienceStatus: 'PROBADO' as const };
       expect(matchesStatus(tried, 'PROBADO')).toBe(true);
       expect(matchesStatus(tried, 'ABANDONADO')).toBe(false);
-      // Same order as the run form's status picker.
-      expect(LIBRARY_STATUS_FILTERS).toEqual(['ALL', 'COMPLETADO', 'EN_CURSO', 'PROBADO', 'ABANDONADO', 'PENDIENTE', 'ONLINE']);
+      // What you are playing first; Online is a game type (the panel's Tipo filter), not a status tab.
+      expect(LIBRARY_STATUS_FILTERS).toEqual(['ALL', 'EN_CURSO', 'COMPLETADO', 'PROBADO', 'ABANDONADO', 'PENDIENTE']);
       expect(countByStatus([tried])).toMatchObject({ PROBADO: 1, ABANDONADO: 0 });
     });
   });
@@ -326,15 +330,22 @@ describe('online-only games', () => {
     expect([fortnite, codNoRuns, codWithRun, backlog].map(isOnlineOnly)).toEqual([true, true, false, false]);
   });
 
-  it('go to the ONLINE tab instead of PENDIENTE', () => {
-    expect(matchesStatus(fortnite, 'ONLINE')).toBe(true);
+  it('show under Todos and never under Pendientes', () => {
+    expect(matchesStatus(fortnite, 'ALL')).toBe(true);
+    expect(matchesStatus(codNoRuns, 'ALL')).toBe(true);
     expect(matchesStatus(fortnite, 'PENDIENTE')).toBe(false);
+    expect(matchesStatus(codNoRuns, 'PENDIENTE')).toBe(false);
     expect(matchesStatus(backlog, 'PENDIENTE')).toBe(true);
-    expect(matchesStatus(backlog, 'ONLINE')).toBe(false);
+    expect(countByStatus([fortnite, codNoRuns])).toEqual({
+      ALL: 2, EN_CURSO: 0, COMPLETADO: 0, ABANDONADO: 0, PROBADO: 0, PENDIENTE: 0,
+    });
   });
 
-  it('lists hybrids with runs in the ONLINE tab as well as in their run status tab', () => {
-    expect(matchesStatus(codWithRun, 'ONLINE')).toBe(true);
+  it('are found with the type filter set to Online', () => {
+    expect(filterGames([fortnite, backlog], { text: '', status: 'ALL', sort: 'name', category: 'ONLINE' })).toEqual([fortnite]);
+  });
+
+  it('lists hybrids with runs in their run status tab', () => {
     expect(matchesStatus(codWithRun, codWithRun.lastExperienceStatus!)).toBe(true);
   });
 
@@ -881,5 +892,67 @@ describe('scopeToMatchedRuns', () => {
       const old = buildPlayIndex({ runs: [], onlineYears: [{ gameId: 5, year: 2026, platformIds: [1] }] });
       expect(hours(fortnite, { platforms: ['1'], play: year(2026) }, old)).toBe(1420);
     });
+  });
+});
+
+describe('legacy ONLINE status tab', () => {
+  it('is no longer a status: the URL falls back to Todos', () => {
+    expect(parseStatusFilter('ONLINE')).toBe('ALL');
+  });
+
+  it('becomes the Online type filter', () => {
+    expect(legacyStatusCategory('ONLINE')).toBe('ONLINE');
+    expect(legacyStatusCategory('EN_CURSO')).toBeNull();
+    expect(legacyStatusCategory(null)).toBeNull();
+  });
+});
+
+describe('visible status tabs', () => {
+  const counts = { ALL: 4, EN_CURSO: 2, COMPLETADO: 0, PROBADO: 0, ABANDONADO: 1, PENDIENTE: 1 };
+
+  it('hides the tabs without games, but never Todos or the active one', () => {
+    expect(visibleStatusTabs(LIBRARY_STATUS_FILTERS, counts, 'ALL')).toEqual(['ALL', 'EN_CURSO', 'ABANDONADO', 'PENDIENTE']);
+    expect(visibleStatusTabs(LIBRARY_STATUS_FILTERS, counts, 'PROBADO')).toEqual([
+      'ALL', 'EN_CURSO', 'PROBADO', 'ABANDONADO', 'PENDIENTE',
+    ]);
+    expect(visibleStatusTabs(LIBRARY_STATUS_FILTERS, { ...counts, ALL: 0, EN_CURSO: 0, ABANDONADO: 0, PENDIENTE: 0 }, 'ALL')).toEqual(['ALL']);
+  });
+
+  it('shows every tab while the counts are unknown', () => {
+    expect(visibleStatusTabs(LIBRARY_STATUS_FILTERS, null, 'ALL')).toEqual(LIBRARY_STATUS_FILTERS);
+  });
+});
+
+describe('sort direction', () => {
+  it('is descending for the latest, best and longest first, ascending for A to Z, and flips when reversed', () => {
+    expect(sortDirection('recent', false)).toBe('descending');
+    expect(sortDirection('rating', false)).toBe('descending');
+    expect(sortDirection('hours', false)).toBe('descending');
+    expect(sortDirection('name', false)).toBe('ascending');
+    expect(sortDirection('recent', true)).toBe('ascending');
+    expect(sortDirection('name', true)).toBe('descending');
+  });
+});
+
+describe('library status badge', () => {
+  it('colours a run status with the status pill tones', () => {
+    expect(libraryStatusBadge(game({ id: 1, name: 'A', lastExperienceStatus: 'EN_CURSO' }))).toEqual({
+      label: 'status.EN_CURSO', text: 'text-brand-lighter', dot: 'bg-brand-lighter', postgame: false,
+    });
+    expect(libraryStatusBadge(game({ id: 1, name: 'A', lastExperienceStatus: 'COMPLETADO' }))?.text).toBe('text-success');
+    expect(libraryStatusBadge(game({ id: 1, name: 'A', lastExperienceStatus: 'ABANDONADO' }))?.text).toBe('text-danger');
+    expect(libraryStatusBadge(game({ id: 1, name: 'A', lastExperienceStatus: 'PROBADO' }))?.text).toBe('text-tried');
+  });
+
+  it('marks a beaten game still being played as postgame', () => {
+    const badge = libraryStatusBadge(game({ id: 1, name: 'A', lastExperienceStatus: 'COMPLETADO', lastExperiencePostgame: true }));
+    expect(badge?.postgame).toBe(true);
+  });
+
+  it('shows Pendiente in neutral, "Sin empezar" muted, Online for hybrids without runs, nothing for ONLINE games', () => {
+    expect(libraryStatusBadge(planned)).toMatchObject({ label: 'library.backlog', text: 'text-neutral', postgame: false });
+    expect(libraryStatusBadge(unplayed)).toMatchObject({ label: 'library.notStarted', text: 'text-muted', postgame: false });
+    expect(libraryStatusBadge(game({ id: 2, name: 'COD', category: 'HYBRID' }))).toMatchObject({ label: 'library.online' });
+    expect(libraryStatusBadge(game({ id: 3, name: 'Fortnite', category: 'ONLINE' }))).toBeNull();
   });
 });

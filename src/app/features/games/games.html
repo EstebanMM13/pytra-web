@@ -14,7 +14,7 @@
       }
     </div>
 
-    <!-- Mobile actions: list/grid view + add (sort lives in the filter panel) -->
+    <!-- Mobile actions: list/grid view + add (sort: the toolbar's sort button and the filter panel) -->
     <div class="flex items-center gap-1 text-text-3 md:hidden">
       @if (view() === 'list') {
         <button type="button" (click)="setView('grid')" class="rounded-lg p-2 hover:text-text" [attr.aria-label]="'library.view.grid' | translate">
@@ -167,20 +167,22 @@
         </div>
       </div>
 
-      <!-- Status: one compact picker on phones, wrapping pills on web -->
+      <!-- Status (one compact picker on phones, wrapping pills on web; empty statuses hidden) and the
+           current sort, always in sight (the same sort as the filter panel's). -->
+      <div class="flex items-start gap-2">
       <app-library-status-picker
-        class="self-start md:hidden"
+        class="min-w-0 md:hidden"
         [statuses]="statusFilters"
         [status]="query().status"
         [counts]="statusCounts()"
         (statusChange)="setStatus($event)"
       />
       <div
-        class="hidden flex-wrap gap-1.5 md:flex"
+        class="hidden min-w-0 flex-1 flex-wrap gap-1.5 md:flex"
         role="radiogroup"
         [attr.aria-label]="'library.statusLabel' | translate"
       >
-        @for (status of statusFilters; track status) {
+        @for (status of visibleStatuses(); track status) {
           <button
             type="button"
             role="radio"
@@ -197,6 +199,13 @@
             <span class="font-mono text-caption opacity-70" [class.text-brand-light]="query().status === status">{{ statusCounts()?.[status] ?? '…' }}</span>
           </button>
         }
+      </div>
+      <app-library-sort-menu
+        class="ml-auto shrink-0"
+        [sort]="query().sort"
+        [reverse]="query().reverse"
+        (sortChange)="applySort($event)"
+      />
       </div>
     </div>
 
@@ -326,13 +335,12 @@
                 <div class="mt-auto flex flex-col gap-1 pt-1" data-poster-bottom>
                 @let dlcs = dlcCount(game);
                 @let dlc = isDlc(game);
-                @if (game.category || isUpcoming(game) || dlcs || dlc) {
-                  <!-- Phones drop the mode chip (three narrow columns), so the row only stays for the upcoming and DLC badges.
-                       The row moves 5.5px left so the first pill's icon sits right above the status icon: its centre is at
-                       1 (border) + 6 (padding) + 5.5 (half of 11px) = 12.5px, the 14px status icon's at 7px. On phones the
-                       pills have no icon, so their label starts above the status icon instead. -->
-                  <div class="-ml-[5.5px] flex min-w-0 flex-wrap items-center gap-1" [class.max-sm:hidden]="!isUpcoming(game) && !dlcs && !dlc" data-poster-chips>
-                    @if (game.category; as category) {
+                @let typed = game.category && game.category !== 'SINGLEPLAYER';
+                @if (typed || isUpcoming(game) || dlcs || dlc) {
+                  <!-- The type pill only for online and hybrid games (single player is most of the library and tells
+                       nothing). Phones drop it too (three narrow columns), so the row only stays for the upcoming and DLC badges. -->
+                  <div class="flex min-w-0 flex-wrap items-center gap-1" [class.max-sm:hidden]="!isUpcoming(game) && !dlcs && !dlc" data-poster-chips>
+                    @if (typed && game.category; as category) {
                       <app-category-badge class="max-sm:hidden" [category]="category" />
                     }
                     @if (isUpcoming(game)) {
@@ -346,29 +354,29 @@
                     }
                   </div>
                 }
-                <p class="flex min-w-0 items-center gap-1.5 text-caption text-muted md:text-xs">
-                  @if (game.lastExperienceStatus; as status) {
-                    <!-- The run status is only its icon (named for screen readers): the text took a whole line -->
-                    <app-status-pill icon [status]="status" class="shrink-0" data-poster-status />
-                  } @else if (isOnlineOnly(game)) {
-                    <span class="size-2 shrink-0 rounded-full bg-brand-light" aria-hidden="true"></span>
+                <!-- "● En curso · 31 h": the status in the list's pill colours (a beaten game still played shows its
+                     Postgame pill instead), then the hours. Online games: only the hours ("19 h 4 min"). -->
+                <p class="flex min-w-0 items-center gap-1.5 text-caption whitespace-nowrap text-muted md:text-xs" data-poster-status>
+                  @if (statusBadge(game); as badge) {
+                    <span class="size-2 shrink-0 rounded-full" [class]="badge.dot" aria-hidden="true" data-status-dot></span>
+                    @if (badge.postgame) {
+                      <span
+                        class="inline-flex shrink-0 items-center rounded-full bg-brand-tint px-1.5 text-caption leading-4 font-medium text-brand-lighter"
+                        [attr.title]="'run.postgameAria' | translate"
+                        data-postgame
+                        >{{ 'run.postgame' | translate }}</span
+                      >
+                    } @else {
+                      <span class="min-w-0 truncate font-medium" [class]="badge.text" data-status-label>{{ badge.label | translate }}</span>
+                    }
+                    @if (game.totalHours) {
+                      <span class="-ml-0.5 shrink-0">· {{ game.totalHours | hours }}</span>
+                    }
                   } @else {
-                    <span class="size-2 shrink-0 rounded-full border border-faint" aria-hidden="true"></span>
-                  }
-                  @if (statusLine(game) === 'played') {
-                    <!-- Online games: only the hours ("19 h 4 min"), "played" made it truncate on phones -->
+                    <span class="size-2 shrink-0 rounded-full bg-brand-light" aria-hidden="true"></span>
                     <span class="truncate">
                       {{ game.totalHours ? (game.totalHours | hours) : ('library.noHours' | translate) }}
                     </span>
-                  } @else if (game.lastExperienceStatus) {
-                    @if (game.totalHours) {
-                      <span class="whitespace-nowrap">{{ game.totalHours | hours }}</span>
-                    }
-                  } @else {
-                    <span class="truncate">{{ noRunsLabel(game) | translate }}</span>
-                    @if (game.totalHours) {
-                      <span class="-ml-0.5 shrink-0 whitespace-nowrap">· {{ game.totalHours | hours }}</span>
-                    }
                   }
                 </p>
                 </div>
@@ -380,17 +388,34 @@
     } @else if (wide()) {
       <!-- Web table (paged), md and up -->
       <section class="overflow-hidden rounded-[14px] border border-card-border card-glass">
+        <!-- Game, hours, rating and year sort the list: the first click in the column's usual order, the next one reverses it -->
+        <ng-template #sortHeader let-column="column" let-sort="sort" let-end="end">
+          @let direction = columnSort(sort);
+          <span role="columnheader" [attr.aria-sort]="direction" [class.text-right]="end" [attr.data-sort-column]="sort">
+            <button
+              type="button"
+              (click)="setSort(sort)"
+              class="inline-flex items-center gap-1 uppercase hover:text-text-2"
+              [class.text-text-2]="direction !== 'none'"
+            >
+              {{ 'library.col.' + column | translate }}
+              @if (direction !== 'none') {
+                <span class="font-mono text-brand-light" aria-hidden="true">{{ direction === 'descending' ? '↓' : '↑' }}</span>
+              }
+            </button>
+          </span>
+        </ng-template>
         <div
           class="grid grid-cols-[minmax(0,3fr)_minmax(0,1.6fr)_90px_90px_90px_130px_80px] gap-4 border-b border-border px-[22px] py-3 text-xs tracking-[0.04em] text-muted uppercase"
-          aria-hidden="true"
+          role="row"
         >
-          <span>{{ 'library.col.game' | translate }}</span>
-          <span>{{ 'library.col.saga' | translate }}</span>
-          <span class="text-right">{{ 'library.col.runs' | translate }}</span>
-          <span class="text-right">{{ 'library.col.hours' | translate }}</span>
-          <span class="text-right">{{ 'library.col.rating' | translate }}</span>
-          <span>{{ 'library.col.status' | translate }}</span>
-          <span class="text-right">{{ 'library.col.year' | translate }}</span>
+          <ng-container *ngTemplateOutlet="sortHeader; context: { column: 'game', sort: sortColumns.game }" />
+          <span role="columnheader">{{ 'library.col.saga' | translate }}</span>
+          <span role="columnheader" class="text-right">{{ 'library.col.runs' | translate }}</span>
+          <ng-container *ngTemplateOutlet="sortHeader; context: { column: 'hours', sort: sortColumns.hours, end: true }" />
+          <ng-container *ngTemplateOutlet="sortHeader; context: { column: 'rating', sort: sortColumns.rating, end: true }" />
+          <span role="columnheader">{{ 'library.col.status' | translate }}</span>
+          <ng-container *ngTemplateOutlet="sortHeader; context: { column: 'year', sort: sortColumns.year, end: true }" />
         </div>
         @for (game of page().items; track game.id) {
           <a
@@ -466,9 +491,10 @@
                     <span class="text-xs">🏆</span>
                   }
                 </p>
-                <p class="mt-[3px] flex min-w-0 items-center gap-1.5 text-xs text-muted">
-                  @if (game.category; as category) {
-                    <app-category-badge compact [category]="category" />
+                <!-- One line ("Completado · 1 partida · 84 h", status in its colour): the text is cut, never wrapped -->
+                <p class="mt-[3px] flex min-w-0 items-center gap-1.5 text-xs whitespace-nowrap text-muted" data-row-status>
+                  @if (game.category && game.category !== 'SINGLEPLAYER') {
+                    <app-category-badge compact [category]="game.category" />
                   }
                   @if (isUpcoming(game)) {
                     <app-upcoming-badge />
@@ -478,15 +504,21 @@
                   } @else if (isDlc(game)) {
                     <app-dlc-badge />
                   }
-                  <span class="line-clamp-2">
-                    @if (statusLine(game) === 'played') {
-                      {{ game.totalHours ? (game.totalHours | hours) : ('library.noHours' | translate) }}
-                    } @else {
-                      {{ (game.lastExperienceStatus ? 'status.' + game.lastExperienceStatus : noRunsLabel(game)) | translate }}
+                  <span class="min-w-0 truncate">
+                    @if (statusBadge(game); as badge) {
+                      @if (badge.postgame) {
+                        <span class="rounded-full bg-brand-tint px-1.5 font-medium text-brand-lighter" [attr.title]="'run.postgameAria' | translate" data-postgame>{{
+                          'run.postgame' | translate
+                        }}</span>
+                      } @else {
+                        <span class="font-medium" [class]="badge.text" data-status-label>{{ badge.label | translate }}</span>
+                      }
                       · {{ 'library.runsCount' | translatePlural: game.experienceCount ?? 0 }}
                       @if (game.totalHours) {
-                        · <span class="whitespace-nowrap">{{ game.totalHours | hours }}</span>
+                        · {{ game.totalHours | hours }}
                       }
+                    } @else {
+                      {{ game.totalHours ? (game.totalHours | hours) : ('library.noHours' | translate) }}
                     }
                   </span>
                 </p>
