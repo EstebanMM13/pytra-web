@@ -3,14 +3,14 @@ import { By } from '@angular/platform-browser';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
-import { BehaviorSubject, of } from 'rxjs';
+import { BehaviorSubject, Observable, of } from 'rxjs';
 import { DiaryService } from '../../core/services/diary.service';
 import { StatsService } from '../../core/services/stats.service';
 import { Navbar } from '../../shared/navbar/navbar';
 import { todayIso } from '../../shared/utils/run-dates';
 import { Diary } from './diary';
 import { DiaryDayEditor } from './diary-day-editor';
-import { gridRange, monthOf } from './diary.logic';
+import { buildMonthGrid, gridRange, longDayLabel, monthOf, shiftMonth } from './diary.logic';
 
 @Component({ selector: 'app-navbar', template: '' })
 class NavbarStub {}
@@ -28,7 +28,7 @@ describe('Diary', () => {
     const today = todayIso();
     const queryParams = new BehaviorSubject(convertToParamMap(date ? { date } : {}));
     const diary = {
-      findRange: vi.fn(() =>
+      findRange: vi.fn((_from: string, _to: string): Observable<unknown[]> =>
         of([
           {
             date: today,
@@ -66,7 +66,10 @@ describe('Diary', () => {
     const range = gridRange(month.year, month.month);
 
     expect(diary.findRange).toHaveBeenCalledWith(range.from, range.to);
-    expect(el.querySelectorAll('[data-calendar] button')).toHaveLength(42);
+    // Only the weeks the month needs (4 to 6).
+    const weeks = buildMonthGrid(month.year, month.month, [], today).length;
+    expect(el.querySelectorAll('[data-calendar] > div')).toHaveLength(weeks);
+    expect(el.querySelectorAll('[data-calendar] button')).toHaveLength(weeks * 7);
     const cell = el.querySelector<HTMLButtonElement>(`[data-date="${today}"]`)!;
     expect(cell.getAttribute('aria-current')).toBe('date');
     expect(cell.getAttribute('data-level')).toBe('3');
@@ -90,23 +93,26 @@ describe('Diary', () => {
     expect(el.querySelector('[data-month-title]')!.textContent).toContain(String(year));
   });
 
-  it('keeps the days of the month in a list that scrolls inside past six rows', () => {
+  it('keeps the days of the month in a list without its own scroll, first on mobile when the month has days', () => {
     const { el } = setup();
     const list = el.querySelector('[data-month-days]')!;
-    expect(list.classList).toContain('scroll-list');
-    expect(list.classList).toContain('max-h-[424px]');
+    expect(list.classList).not.toContain('scroll-list');
+    expect(list.className).not.toContain('max-h-');
     expect(list.querySelectorAll('[data-month-day]')).toHaveLength(1);
-  });
-
-  it('frames the days of the month in a card as tall as the calendar beside it, with their count', () => {
-    const { el } = setup();
     const card = el.querySelector('section[data-month-days-card]')!;
     expect(card.classList).toContain('card-glass');
-    // From lg the card fills the calendar's row without growing it; its list scrolls in the rest.
-    expect(card.classList).toContain('lg:h-0');
-    expect(card.classList).toContain('lg:min-h-full');
-    expect(card.querySelector('[data-month-days]')!.classList).toContain('lg:flex-1');
+    // Below lg the list goes before the calendar; from lg it is the column beside it, growing with the page.
+    expect(card.classList).toContain('max-lg:order-first');
+    expect(card.classList).not.toContain('lg:h-0');
     expect(card.querySelector('app-section-header')!.textContent).toContain('1');
+  });
+
+  it('keeps the calendar first on mobile when the month has no days', () => {
+    const { fixture, el, diary } = setup();
+    diary.findRange.mockReturnValue(of([]));
+    el.querySelector<HTMLButtonElement>('button[aria-label="diary.calendar.previous"]')!.click();
+    fixture.detectChanges();
+    expect(el.querySelector('section[data-month-days-card]')!.classList).not.toContain('max-lg:order-first');
   });
 
   it('labels the legend colours with their hour ranges', () => {
@@ -162,7 +168,7 @@ describe('Diary', () => {
     expect(el.querySelector('app-diary-day-editor')).toBeNull();
   });
 
-  it('dims the days of other months without their hours or colour', () => {
+  it('fades the days of other months to a faint number without cell background, hours or colour', () => {
     const { fixture, el, diary, queryParams } = setup();
     const range = gridRange(2024, 3);
     diary.findRange.mockReturnValue(
@@ -175,13 +181,129 @@ describe('Diary', () => {
     fixture.detectChanges();
 
     const outside = el.querySelector<HTMLButtonElement>(`[data-date="${range.from}"]`)!;
+    expect(outside.getAttribute('data-kind')).toBe('outside');
     expect(outside.textContent!.trim()).toBe(String(Number(range.from.slice(8))));
     expect(outside.className).not.toContain('--pt-brand');
-    expect(outside.className).toContain('opacity-20');
+    expect(outside.className).not.toContain('bg-hover');
+    expect(outside.className).toContain('bg-transparent');
+    expect(outside.className).toContain('opacity-30');
+    expect(outside.className).not.toContain('border-dashed');
     const inside = el.querySelector<HTMLButtonElement>('[data-date="2024-03-05"]')!;
+    expect(inside.getAttribute('data-kind')).toBe('day');
     expect(inside.textContent).toMatch(/4/);
     expect(inside.className).toContain('--pt-brand');
-    expect(inside.className).not.toContain('opacity-20');
+    expect(inside.className).not.toContain('opacity-30');
+  });
+
+  it('shows the days of the month still to come with a dashed outline, readable and without hover', () => {
+    const { fixture, el, today } = setup();
+    el.querySelector<HTMLButtonElement>('button[aria-label="diary.calendar.next"]')!.click();
+    fixture.detectChanges();
+    // The 15th of next month is always past tomorrow.
+    const next = shiftMonth(monthOf(today)!.year, monthOf(today)!.month, 1);
+    const future = el.querySelector<HTMLButtonElement>(
+      `[data-date="${next.year}-${String(next.month).padStart(2, '0')}-15"]`,
+    )!;
+    expect(future.disabled).toBe(true);
+    expect(future.getAttribute('data-kind')).toBe('future');
+    expect(future.className).toContain('border-dashed');
+    expect(future.className).toContain('border-border');
+    expect(future.className).toContain('text-text-3');
+    expect(future.className).not.toContain('hover:outline-brand');
+    expect(future.className).not.toMatch(/(^|\s)(disabled:)?opacity-/);
+  });
+
+  it('shows the games of a day in its cell and names them in its label', () => {
+    const { fixture, el, diary, queryParams } = setup();
+    diary.findRange.mockReturnValue(
+      of([
+        {
+          date: '2024-03-05',
+          note: null,
+          totalHours: 6,
+          games: [
+            { gameId: 1, gameName: 'Marvel Rivals', coverImageUrl: null, hours: 3 },
+            { gameId: 2, gameName: 'Hades II', coverImageUrl: null, hours: 2 },
+            { gameId: 3, gameName: 'Resident Evil 2', coverImageUrl: null, hours: 1 },
+          ],
+        },
+      ]),
+    );
+    const translate = TestBed.inject(TranslateService);
+    translate.setTranslation('es', {
+      diary: { calendar: { dayWithGames: '{{day}}: {{hours}} · {{games}}' } },
+    });
+    translate.use('es');
+    queryParams.next(convertToParamMap({ month: '2024-03' }));
+    fixture.detectChanges();
+
+    const cell = el.querySelector<HTMLButtonElement>('[data-date="2024-03-05"]')!;
+    expect(cell.getAttribute('aria-label')).toBe(
+      `${longDayLabel('2024-03-05', 'es-ES')}: 6 h · Marvel Rivals, Hades II, Resident Evil 2`,
+    );
+    // Up to two mini covers from md, up to three colour dots below it.
+    expect(cell.querySelectorAll('[data-cell-covers] app-game-cover')).toHaveLength(2);
+    expect(cell.querySelectorAll('[data-cell-dots] > span')).toHaveLength(3);
+  });
+
+  it('sums up the month: hours, days played, most played game and the hours split per game', () => {
+    const { fixture, el, today } = setup();
+    const translate = TestBed.inject(TranslateService);
+    translate.setTranslation('es', { diary: { summary: { playedOf: '{{played}} de {{days}}' } } });
+    translate.use('es');
+    fixture.detectChanges();
+
+    const month = monthOf(today)!;
+    const days = new Date(Date.UTC(month.year, month.month, 0)).getUTCDate();
+    const summary = el.querySelector('[data-month-summary]')!;
+    expect(summary.querySelector('[data-summary-hours]')!.textContent).toContain('4 h');
+    expect(summary.querySelector('[data-summary-days]')!.textContent).toContain(`1 de ${days}`);
+    expect(summary.querySelector('[data-summary-top]')!.textContent).toContain('Hades');
+    expect(summary.querySelectorAll('[data-split-segment]')).toHaveLength(1);
+    expect(el.querySelector('[data-month-total]')).toBeNull();
+    expect(el.querySelector('[data-empty-month]')).toBeNull();
+  });
+
+  it('offers a way out of an empty month: log today and go to the last logged day', () => {
+    const { fixture, el, diary, today } = setup();
+    const month = monthOf(today)!;
+    const previous = shiftMonth(month.year, month.month, -1);
+    const lastDay = `${previous.year}-${String(previous.month).padStart(2, '0')}-10`;
+    diary.findRange.mockImplementation((from: string) =>
+      of(
+        from === gridRange(month.year, month.month).from
+          ? []
+          : [{ date: lastDay, note: null, totalHours: 2, games: [{ gameId: 1, gameName: 'Hades', hours: 2 }] }],
+      ),
+    );
+    el.querySelector<HTMLButtonElement>('button[aria-label="diary.calendar.next"]')!.click();
+    fixture.detectChanges();
+    el.querySelector<HTMLButtonElement>('button[aria-label="diary.calendar.previous"]')!.click();
+    fixture.detectChanges();
+
+    const empty = el.querySelector('[data-empty-month]')!;
+    expect(empty.textContent).toContain('diary.summary.empty');
+    expect(el.querySelector('[data-month-summary]')).toBeNull();
+    // The calendar is still shown below.
+    expect(el.querySelector('[data-calendar] button')).not.toBeNull();
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    empty.querySelector<HTMLButtonElement>('[data-empty-log-today]')!.click();
+    expect(navigate).toHaveBeenLastCalledWith([], expect.objectContaining({ queryParams: { date: today } }));
+    const last = empty.querySelector<HTMLButtonElement>('[data-last-logged]')!;
+    expect(last.textContent).toContain('diary.summary.lastLogged');
+    last.click();
+    expect(navigate).toHaveBeenLastCalledWith([], expect.objectContaining({ queryParams: { date: lastDay } }));
+  });
+
+  it('leaves out "log today" in another empty month and the last day when there is none', () => {
+    const { fixture, el, diary } = setup();
+    diary.findRange.mockReturnValue(of([]));
+    el.querySelector<HTMLButtonElement>('button[aria-label="diary.calendar.previous"]')!.click();
+    fixture.detectChanges();
+    const empty = el.querySelector('[data-empty-month]')!;
+    expect(empty).not.toBeNull();
+    expect(empty.querySelector('[data-empty-log-today]')).toBeNull();
+    expect(empty.querySelector('[data-last-logged]')).toBeNull();
   });
 
   it('moves between months', () => {

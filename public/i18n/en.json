@@ -1620,7 +1620,6 @@
       "year": "Year",
       "month": "Month",
       "today": "Today",
-      "monthTotal": "Month total",
       "less": "Less",
       "more": "More",
       "legend": {
@@ -1631,7 +1630,8 @@
       },
       "loadError": "The diary could not be loaded.",
       "retry": "Retry",
-      "dayWithHours": "{{day}}: {{hours}}"
+      "dayWithHours": "{{day}}: {{hours}}",
+      "dayWithGames": "{{day}}: {{hours}} · {{games}}"
     },
     "editor": {
       "save": "Save day",
@@ -1672,11 +1672,14 @@
       "hoursError": "Enter between 1 min and 24 h (minutes 0 to 59).",
       "gameNote": "Note (optional)",
       "gameNoteLabel": "Note for {{name}}",
-      "total": "Total",
       "dayNote": "Day note",
       "dayNotePlaceholder": "Anything to remember about today?",
       "delete": "Delete day",
-      "confirmDelete": "Tap again to delete"
+      "confirmDelete": "Tap again to delete",
+      "changeDay": "Change day",
+      "detailsPlatformNote": "Platform · Note",
+      "detailsNote": "Note",
+      "totalOf": "Total: {{hours}}"
     },
     "toast": {
       "saved": "Day saved",
@@ -1688,6 +1691,15 @@
     "reminder": {
       "title": "What did you play today?",
       "body": "Log it in your Pytra diary."
+    },
+    "summary": {
+      "hours": "Hours this month",
+      "playedDays": "Days played",
+      "playedOf": "{{played}} of {{days}}",
+      "topGame": "Most played game",
+      "others": "Others",
+      "empty": "You haven't logged anything this month yet",
+      "lastLogged": "Go to your last logged day: {{date}} ›"
     }
   },
   "stats": {

@@ -6,6 +6,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { DiaryDay } from '../../core/models/diary.model';
 import { DiaryService } from '../../core/services/diary.service';
 import { Navbar } from '../../shared/navbar/navbar';
+import { GameCover } from '../../shared/ui/game-cover';
 import { ICONS } from '../../shared/ui/icons';
 import { SectionHeader } from '../../shared/ui/section-header';
 import { Skeleton } from '../../shared/ui/skeleton';
@@ -20,14 +21,18 @@ import {
   DiaryLevel,
   buildMonthGrid,
   dayLabel,
+  daysInMonth,
   diaryGameParam,
   diaryMonthParam,
   gridRange,
   isValidDiaryDate,
+  isoDate,
+  lastLoggedDate,
   levelRanges,
+  longDayLabel,
   monthLabel,
   monthOf,
-  monthTotal,
+  monthSummary,
   shiftMonth,
   weekdayLabels,
 } from './diary.logic';
@@ -39,7 +44,16 @@ import {
  */
 @Component({
   selector: 'app-diary',
-  imports: [Navbar, TranslatePipe, LucideDynamicIcon, SectionHeader, Skeleton, DiaryDayEditor, DiaryMonthPicker],
+  imports: [
+    Navbar,
+    TranslatePipe,
+    LucideDynamicIcon,
+    SectionHeader,
+    Skeleton,
+    GameCover,
+    DiaryDayEditor,
+    DiaryMonthPicker,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './diary.html',
 })
@@ -69,9 +83,10 @@ export class Diary {
   protected readonly weeks = computed(() =>
     buildMonthGrid(this.year(), this.month(), this.days() ?? [], this.today()),
   );
-  protected readonly total = computed(() =>
-    formatHours(monthTotal(this.days() ?? [], this.year(), this.month()), this.locale()),
-  );
+  /** Hours, days played, most played game and hours split per game of the shown month. */
+  protected readonly summary = computed(() => monthSummary(this.days() ?? [], this.year(), this.month()));
+  /** Latest logged day before an empty month: from the loaded neighbour days, else the previous month. */
+  protected readonly lastLogged = signal<string | null>(null);
   /** Legend entries: each level's colour with its hour range ("< 2 h", "2–3,5 h", "5 h o más"). */
   protected readonly legend = computed(() => {
     const number = new Intl.NumberFormat(this.locale(), { maximumFractionDigits: 1 });
@@ -94,6 +109,7 @@ export class Diary {
   });
 
   private requestId = 0;
+  private lastLoggedRequest = 0;
 
   constructor() {
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
@@ -155,25 +171,56 @@ export class Diary {
     this.load();
   }
 
+  /** Other month (faint number), still to come (dashed, not selectable) or a day of the month. */
+  protected cellKind(cell: CalendarCell): 'outside' | 'future' | 'day' {
+    if (!cell.inMonth) return 'outside';
+    return cell.disabled ? 'future' : 'day';
+  }
+
   protected cellClass(cell: CalendarCell): string {
     const today = cell.isToday ? ' ring-2 ring-inset ring-brand-light font-bold' : '';
-    // Days of other months fade out: no hour colour, only a faint day number.
-    if (!cell.inMonth) return `${DIARY_LEVEL_CLASS[0]} opacity-20${today}`;
-    return `${DIARY_LEVEL_CLASS[cell.level]}${today}`;
+    switch (this.cellKind(cell)) {
+      // Days of other months fade out: no cell background or hour colour, only a faint day number.
+      case 'outside':
+        return `bg-transparent opacity-30${cell.disabled ? '' : ' hover:outline-2 hover:outline-brand'}${today}`;
+      // Not here yet: an empty dashed cell with a readable number, nothing to hover.
+      case 'future':
+        return `border border-dashed border-border bg-transparent text-text-3${today}`;
+      default:
+        return `${DIARY_LEVEL_CLASS[cell.level]} hover:outline-2 hover:outline-brand${today}`;
+    }
+  }
+
+  /** Colour of a game's dot in the calendar: its colour in the month summary, or the others one. */
+  protected gameColor(gameId: number): string {
+    return this.summary().colorOf(gameId);
   }
 
   protected legendClass(level: DiaryLevel): string {
     return DIARY_LEVEL_CLASS[level];
   }
 
+  /** "domingo, 18 de octubre: 6 h · Marvel Rivals, Hades II, Resident Evil 2". */
   protected cellLabel(cell: CalendarCell): string {
-    const day = dayLabel(cell.date, this.locale(), this.year());
-    return cell.hasEntry
-      ? this.translate.instant('diary.calendar.dayWithHours', {
-          day,
-          hours: formatHours(cell.hours, this.locale()),
-        })
-      : day;
+    const day = longDayLabel(cell.date, this.locale(), this.year());
+    if (!cell.hasEntry) return day;
+    const hours = formatHours(cell.hours, this.locale());
+    const games = cell.games.map((g) => g.gameName).filter(Boolean);
+    return games.length
+      ? this.translate.instant('diary.calendar.dayWithGames', { day, hours, games: games.join(', ') })
+      : this.translate.instant('diary.calendar.dayWithHours', { day, hours });
+  }
+
+  /** "15 de 31": days played out of the month's days. */
+  protected playedDays(): string {
+    const { playedDays, daysInMonth } = this.summary();
+    return this.translate.instant('diary.summary.playedOf', { played: playedDays, days: daysInMonth });
+  }
+
+  /** Width of a game's share in the month's hours bar. */
+  protected share(hours: number): string {
+    const total = this.summary().hours;
+    return total > 0 ? `${(hours / total) * 100}%` : '0%';
   }
 
   protected hours(value: number): string {
@@ -209,13 +256,39 @@ export class Diary {
     this.loadError.set(false);
     this.diaryService.findRange(from, to).subscribe({
       next: (days) => {
-        if (id === this.requestId) this.days.set(days);
+        if (id !== this.requestId) return;
+        this.days.set(days);
+        this.findLastLogged(days);
       },
       error: () => {
         if (id !== this.requestId) return;
         this.days.set([]);
         this.loadError.set(true);
       },
+    });
+  }
+
+  /**
+   * For an empty month, the latest logged day to offer: any loaded day of the neighbour months (the
+   * leading days are the previous month's last ones), else one light request for the previous month.
+   */
+  private findLastLogged(days: readonly DiaryDay[]): void {
+    const id = ++this.lastLoggedRequest;
+    if (this.monthDays().length) {
+      this.lastLogged.set(null);
+      return;
+    }
+    const loaded = lastLoggedDate(days);
+    this.lastLogged.set(loaded);
+    if (loaded) return;
+    const previous = shiftMonth(this.year(), this.month(), -1);
+    const from = isoDate(previous.year, previous.month, 1);
+    const to = isoDate(previous.year, previous.month, daysInMonth(previous.year, previous.month));
+    this.diaryService.findRange(from, to).subscribe({
+      next: (found) => {
+        if (id === this.lastLoggedRequest) this.lastLogged.set(lastLoggedDate(found));
+      },
+      error: () => undefined,
     });
   }
 }

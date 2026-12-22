@@ -23,63 +23,148 @@
     </button>
   </header>
 
-  <!-- Calendar on the left and the month's logged days beside it from lg up (stacked below on smaller screens) -->
-  <div class="grid grid-cols-1 items-start gap-5 md:gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,390px)]">
+  <!-- Month bar: the navigation and the month's summary, or a way out of an empty month -->
   <section
-    class="rounded-[14px] border border-card-border card-glass p-3 sm:p-[18px] md:p-[22px] lg:self-stretch"
-    [attr.aria-label]="title()"
+    class="rounded-[14px] border border-card-border card-glass p-3 sm:p-[18px] md:p-[22px]"
+    data-month-bar
   >
-    <div class="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 md:mb-4">
-      <div class="flex items-center gap-1">
+    <div class="flex flex-wrap items-center gap-1">
+      <button
+        type="button"
+        (click)="shift(-1)"
+        class="grid size-10 shrink-0 place-items-center rounded-lg text-text-2 hover:bg-hover hover:text-text"
+        [attr.aria-label]="'diary.calendar.previous' | translate"
+      >
+        <svg [lucideIcon]="icons.chevronLeft" [size]="20"></svg>
+      </button>
+      <h2 class="text-base font-semibold md:text-lg" data-month-title>
+        <app-diary-month-picker
+          [year]="year()"
+          [month]="month()"
+          [title]="title()"
+          (picked)="showMonth($event.year, $event.month)"
+        />
+      </h2>
+      <button
+        type="button"
+        (click)="shift(1)"
+        class="grid size-10 shrink-0 place-items-center rounded-lg text-text-2 hover:bg-hover hover:text-text"
+        [attr.aria-label]="'diary.calendar.next' | translate"
+      >
+        <svg [lucideIcon]="icons.chevronRight" [size]="20"></svg>
+      </button>
+      @if (!isCurrentMonth()) {
         <button
           type="button"
-          (click)="shift(-1)"
-          class="grid size-10 shrink-0 place-items-center rounded-lg text-text-2 hover:bg-hover hover:text-text"
-          [attr.aria-label]="'diary.calendar.previous' | translate"
+          (click)="goToToday()"
+          class="ml-1 shrink-0 rounded-md px-2 py-1 text-xs font-semibold text-brand-light hover:bg-hover"
         >
-          <svg [lucideIcon]="icons.chevronLeft" [size]="20"></svg>
+          {{ 'diary.calendar.today' | translate }}
         </button>
-        <h2 class="text-base font-semibold md:text-lg" data-month-title>
-          <app-diary-month-picker
-            [year]="year()"
-            [month]="month()"
-            [title]="title()"
-            (picked)="showMonth($event.year, $event.month)"
-          />
-        </h2>
-        <button
-          type="button"
-          (click)="shift(1)"
-          class="grid size-10 shrink-0 place-items-center rounded-lg text-text-2 hover:bg-hover hover:text-text"
-          [attr.aria-label]="'diary.calendar.next' | translate"
-        >
-          <svg [lucideIcon]="icons.chevronRight" [size]="20"></svg>
-        </button>
-        @if (!isCurrentMonth()) {
-          <button
-            type="button"
-            (click)="goToToday()"
-            class="ml-1 shrink-0 rounded-md px-2 py-1 text-xs font-semibold text-brand-light hover:bg-hover"
-          >
-            {{ 'diary.calendar.today' | translate }}
-          </button>
-        }
-      </div>
-      <p class="ml-auto shrink-0 text-right" data-month-total>
-        <span class="block font-display text-xl leading-tight font-bold tracking-[-0.02em] md:text-title">{{ total() }}</span>
-        <span class="block text-caption text-text-3 md:text-xs">{{ 'diary.calendar.monthTotal' | translate }}</span>
-      </p>
+      }
     </div>
 
     @if (loadError()) {
-      <p class="mb-3 flex flex-wrap items-center gap-2 text-sm text-danger" role="alert">
+      <p class="mt-3 flex flex-wrap items-center gap-2 text-sm text-danger" role="alert">
         {{ 'diary.calendar.loadError' | translate }}
         <button type="button" (click)="retry()" class="font-semibold underline">
           {{ 'diary.calendar.retry' | translate }}
         </button>
       </p>
+    } @else if (days() === null) {
+      <app-skeleton class="mt-3 block h-16 rounded-lg md:mt-4" />
+    } @else if (monthDays().length) {
+      <div class="mt-3 flex flex-col gap-3 border-t border-border pt-3 md:mt-4 md:pt-4" data-month-summary>
+        <dl class="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-[auto_auto_minmax(0,1fr)] sm:gap-x-8">
+          <div data-summary-hours>
+            <dt class="text-caption text-text-3 md:text-xs">{{ 'diary.summary.hours' | translate }}</dt>
+            <dd class="font-display text-xl leading-tight font-bold tracking-[-0.02em] md:text-title">
+              {{ hours(summary().hours) }}
+            </dd>
+          </div>
+          <div data-summary-days>
+            <dt class="text-caption text-text-3 md:text-xs">{{ 'diary.summary.playedDays' | translate }}</dt>
+            <dd class="font-display text-xl leading-tight font-bold tracking-[-0.02em] md:text-title">
+              {{ playedDays() }}
+            </dd>
+          </div>
+          <div class="col-span-2 min-w-0 sm:col-span-1" data-summary-top>
+            <dt class="text-caption text-text-3 md:text-xs">{{ 'diary.summary.topGame' | translate }}</dt>
+            <dd class="mt-1 flex min-w-0 items-center gap-2">
+              @if (summary().topGame; as top) {
+                <app-game-cover decorative size="xs" [url]="top.coverImageUrl" [name]="top.gameName" />
+                <span class="min-w-0 truncate text-sm font-semibold">{{ top.gameName }}</span>
+                <span class="shrink-0 font-mono text-xs text-text-3">{{ hours(top.hours) }}</span>
+              } @else {
+                <span class="text-sm text-muted">—</span>
+              }
+            </dd>
+          </div>
+        </dl>
+        @if (summary().split.length) {
+          <!-- Hours per game: the five most played with their colour, the rest as "others" -->
+          <div class="flex h-2.5 w-full gap-px overflow-hidden rounded-full bg-hover" aria-hidden="true">
+            @for (part of summary().split; track part.gameId) {
+              <span
+                class="h-full min-w-0.5"
+                data-split-segment
+                [style.width]="share(part.hours)"
+                [style.background-color]="part.color"
+              ></span>
+            }
+          </div>
+          <ul class="flex flex-wrap gap-x-3 gap-y-1 text-caption text-text-3" data-split-legend>
+            @for (part of summary().split; track part.gameId) {
+              <li class="flex min-w-0 max-w-full items-center gap-1.5">
+                <span
+                  class="size-2 shrink-0 rounded-full"
+                  [style.background-color]="part.color"
+                  aria-hidden="true"
+                ></span>
+                <span class="min-w-0 truncate">{{
+                  part.gameId === null ? ('diary.summary.others' | translate) : part.gameName
+                }}</span>
+                <span class="shrink-0 font-mono">{{ hours(part.hours) }}</span>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    } @else {
+      <div
+        class="mt-3 flex flex-col items-start gap-3 rounded-xl border border-dashed border-border px-4 py-4 sm:flex-row sm:flex-wrap sm:items-center md:mt-4"
+        data-empty-month
+      >
+        <p class="text-sm text-text-2 sm:flex-1">{{ 'diary.summary.empty' | translate }}</p>
+        <div class="flex max-w-full flex-wrap items-center gap-2">
+          @if (isCurrentMonth()) {
+            <button type="button" (click)="openToday()" class="btn btn-primary btn-sm" data-empty-log-today>
+              <svg [lucideIcon]="icons.notebookPen" [size]="14" aria-hidden="true"></svg>
+              {{ 'diary.logToday' | translate }}
+            </button>
+          }
+          @if (lastLogged(); as last) {
+            <button
+              type="button"
+              (click)="open(last)"
+              class="max-w-full rounded-md px-2 py-1.5 text-left text-label font-semibold text-brand-light hover:bg-hover"
+              data-last-logged
+            >
+              {{ 'diary.summary.lastLogged' | translate: { date: dayTitle(last) } }}
+            </button>
+          }
+        </div>
+      </div>
     }
+  </section>
 
+  <!-- Calendar on the left and the month's logged days beside it from lg up, the list growing with the
+       page. Below lg they stack, the list first when the month has days (it is what is looked up most). -->
+  <div class="grid grid-cols-1 items-start gap-5 md:gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,390px)]">
+  <section
+    class="rounded-[14px] border border-card-border card-glass p-3 sm:p-[18px] md:p-[22px]"
+    [attr.aria-label]="title()"
+  >
     <div
       class="grid grid-cols-7 gap-1 text-center text-caption font-medium text-muted uppercase md:gap-1.5 md:text-xs"
       aria-hidden="true"
@@ -105,12 +190,31 @@
                 [disabled]="cell.disabled"
                 [attr.data-date]="cell.date"
                 [attr.data-level]="cell.level"
+                [attr.data-kind]="cellKind(cell)"
                 [attr.aria-current]="cell.isToday ? 'date' : null"
                 [attr.aria-label]="cellLabel(cell)"
-                class="relative flex aspect-square min-w-0 flex-col items-start justify-between rounded-lg p-1 text-left text-xs transition-colors hover:outline-2 hover:outline-brand disabled:cursor-default disabled:opacity-25 disabled:hover:outline-none md:aspect-[4/3] md:p-2 md:text-sm"
+                class="relative flex aspect-square min-w-0 flex-col items-start justify-between rounded-lg p-1 text-left text-xs transition-colors disabled:cursor-default md:aspect-[4/3] md:p-2 md:text-sm"
                 [class]="cellClass(cell)"
               >
-                <span class="leading-none">{{ cell.day }}</span>
+                <span class="flex w-full min-w-0 items-start justify-between gap-1">
+                  <span class="leading-none">{{ cell.day }}</span>
+                  @if (cell.inMonth && cell.games.length) {
+                    <!-- What was played: two mini covers where they fit (md, and xl beside the list), else dots -->
+                    <span class="hidden shrink-0 gap-0.5 md:flex lg:hidden xl:flex" data-cell-covers aria-hidden="true">
+                      @for (game of cell.games.slice(0, 2); track game.gameId) {
+                        <app-game-cover decorative noReveal size="xs" [url]="game.coverImageUrl" [name]="game.gameName" />
+                      }
+                    </span>
+                    <span class="flex shrink-0 gap-0.5 pt-px md:hidden lg:flex xl:hidden" data-cell-dots aria-hidden="true">
+                      @for (game of cell.games.slice(0, 3); track game.gameId) {
+                        <span
+                          class="size-1.5 rounded-full ring-1 ring-black/15"
+                          [style.background-color]="gameColor(game.gameId)"
+                        ></span>
+                      }
+                    </span>
+                  }
+                </span>
                 @if (!cell.inMonth) {
                   <!-- Other months show only their day number. -->
                 } @else if (cell.hours > 0) {
@@ -142,11 +246,9 @@
     </ul>
   </section>
 
-  <!-- From lg the card is as tall as the calendar: h-0 keeps its list out of the row's height and
-       min-h-full stretches it to the row, so the list scrolls in what is left. Stacked below it, the list
-       scrolls past six rows (6 x 62px rows + 5 x 10px gaps + the scroll-list 2px). -->
   <section
-    class="flex flex-col gap-2.5 rounded-[14px] border border-card-border card-glass p-3 sm:p-[18px] md:p-[22px] lg:h-0 lg:min-h-full"
+    class="flex flex-col gap-2.5 rounded-[14px] border border-card-border card-glass p-3 sm:p-[18px] md:p-[22px]"
+    [class]="monthDays().length ? 'max-lg:order-first' : ''"
     [attr.aria-label]="'diary.monthDays' | translate"
     data-month-days-card
   >
@@ -156,10 +258,7 @@
       }
     </app-section-header>
     @if (days() !== null) {
-      <div
-        class="scroll-list flex max-h-[424px] flex-col gap-2.5 lg:max-h-none lg:min-h-0 lg:flex-1"
-        data-month-days
-      >
+      <div class="flex flex-col gap-2.5" data-month-days>
       @for (day of monthDays(); track day.date) {
         <button
           type="button"

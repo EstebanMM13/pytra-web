@@ -86,18 +86,30 @@ type PlatformOptions = PlatformRef[] | 'loading';
       (closed)="closed.emit()"
     >
       <div class="flex flex-col gap-5">
-        <label class="flex flex-col gap-1.5 text-sm">
-          <span class="text-muted">{{ 'diary.editor.date' | translate }}</span>
+        <!-- The title already says the day: this opens the date picker behind it to move to another one. -->
+        <div class="relative -mt-1 flex">
+          <button
+            type="button"
+            data-change-day
+            (click)="openDatePicker(dateInput)"
+            class="flex items-center gap-1.5 rounded-md py-1 pr-2 text-label font-semibold text-brand-light hover:underline"
+          >
+            <svg [lucideIcon]="icons.calendar" [size]="15" aria-hidden="true"></svg>
+            {{ 'diary.editor.changeDay' | translate }}
+          </button>
           <input
+            #dateInput
             type="date"
             data-diary-date
-            class="rounded-lg border border-border bg-bg px-3 py-2.5 text-body text-text"
+            tabindex="-1"
+            class="pointer-events-none absolute bottom-0 left-0 h-px w-px opacity-0"
+            [attr.aria-label]="'diary.editor.date' | translate"
             [min]="minDate"
             [max]="maxDate"
             [value]="currentDate()"
             (change)="changeDate($any($event.target).value)"
           />
-        </label>
+        </div>
 
         @if (loading()) {
           <p class="text-sm text-muted" role="status">{{ 'diary.editor.loading' | translate }}</p>
@@ -186,14 +198,15 @@ type PlatformOptions = PlatformRef[] | 'loading';
                 class="flex flex-col gap-2.5 rounded-xl border border-card-border bg-surface p-3"
                 data-diary-row
               >
-                <div class="flex items-center gap-3">
+                <!-- One line from md (cover, name, hours, remove); the hours drop to a second line on mobile. -->
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
                   <app-game-cover
                     decorative
                     size="sm"
                     [url]="game.coverImageUrl"
                     [name]="game.gameName"
                   />
-                  <div class="min-w-0 flex-1">
+                  <div class="min-w-0 flex-1 basis-32">
                     <!-- Leaving the sheet drops unsaved edits, like closing it; the URL keeps the day. -->
                     <a
                       [routerLink]="['/games', game.gameId]"
@@ -226,6 +239,32 @@ type PlatformOptions = PlatformRef[] | 'loading';
                           </button>
                         }
                       </p>
+                    }
+                  </div>
+                  <div class="order-last flex w-full items-stretch gap-1.5 md:order-none md:w-[17.5rem] md:shrink-0">
+                    <app-hours-input
+                      class="flex-[2] font-mono text-sm text-faint"
+                      [fieldClass]="
+                        'min-h-11 w-full min-w-0 rounded-lg border bg-bg px-2 font-mono text-lg font-bold text-text ' +
+                        (invalid().has(i) ? 'border-danger' : 'border-border-strong')
+                      "
+                      [label]="'diary.editor.hoursLabel' | translate: { name: game.gameName }"
+                      [invalid]="invalid().has(i)"
+                      [value]="game.hoursText"
+                      (valueChange)="setHours(i, $event)"
+                    />
+                    @for (step of hourSteps; track step) {
+                      <button
+                        type="button"
+                        class="min-h-11 min-w-0 flex-1 rounded-lg border border-brand-line bg-brand-tint font-mono text-label font-semibold text-brand-light hover:bg-brand-tint/80"
+                        [attr.aria-label]="
+                          'run.inlineAddHours' | translate: { hours: stepLabel(step) }
+                        "
+                        (mousedown)="$event.preventDefault()"
+                        (click)="bump(i, step)"
+                      >
+                        +{{ stepLabel(step) }}
+                      </button>
                     }
                   </div>
                   <button
@@ -276,33 +315,6 @@ type PlatformOptions = PlatformRef[] | 'loading';
                       (valueChange)="setTarget(i, $event === 'online')"
                     />
                   </div>
-                }
-                @if (platformChoices(game); as platforms) {
-                  <label
-                    class="flex flex-col gap-1 rounded-lg border p-2.5 text-sm"
-                    [class]="platformMissing().has(game.gameId) ? 'border-danger' : 'border-border'"
-                    data-platform-chooser
-                  >
-                    @if (platformMissing().has(game.gameId)) {
-                      <span class="text-xs text-danger" role="alert">
-                        {{ 'diary.editor.platformRequired' | translate }}
-                      </span>
-                    }
-                    <span class="text-xs text-muted">{{ 'diary.editor.whichPlatform' | translate }}</span>
-                    <select
-                      class="rounded-lg border border-border bg-bg px-3 py-2 text-body text-text"
-                      (change)="pickPlatform(i, $any($event.target).value)"
-                    >
-                      <option value="" [selected]="game.platformId === null" disabled>
-                        {{ 'diary.editor.pickPlatform' | translate }}
-                      </option>
-                      @for (platform of platforms; track platform.id) {
-                        <option [value]="platform.id" [selected]="platform.id === game.platformId">
-                          {{ platform.name }}
-                        </option>
-                      }
-                    </select>
-                  </label>
                 }
                 @if (outsideSyncSource(game); as source) {
                   <label class="flex items-center gap-2 text-sm text-text-2" data-outside-sync>
@@ -364,62 +376,74 @@ type PlatformOptions = PlatformRef[] | 'loading';
                   </div>
                 }
 
-                <div class="flex flex-col gap-1.5">
-                  <div class="flex items-stretch gap-1.5">
-                    <app-hours-input
-                      class="flex-[2] font-mono text-sm text-faint"
-                      [fieldClass]="
-                        'min-h-11 w-full min-w-0 rounded-lg border bg-bg px-2 font-mono text-lg font-bold text-text ' +
-                        (invalid().has(i) ? 'border-danger' : 'border-border-strong')
-                      "
-                      [label]="'diary.editor.hoursLabel' | translate: { name: game.gameName }"
-                      [invalid]="invalid().has(i)"
-                      [value]="game.hoursText"
-                      (valueChange)="setHours(i, $event)"
-                    />
-                    @for (step of hourSteps; track step) {
-                      <button
-                        type="button"
-                        class="min-h-11 min-w-0 flex-1 rounded-lg border border-brand-line bg-brand-tint font-mono text-label font-semibold text-brand-light hover:bg-brand-tint/80"
-                        [attr.aria-label]="
-                          'run.inlineAddHours' | translate: { hours: stepLabel(step) }
-                        "
-                        (mousedown)="$event.preventDefault()"
-                        (click)="bump(i, step)"
+                @if (invalid().has(i)) {
+                  <p class="text-xs text-danger">{{ 'diary.editor.hoursError' | translate }}</p>
+                }
+                <!-- Platform and note, folded unless the platform is missing and required or there is a note. -->
+                <button
+                  type="button"
+                  data-row-details-toggle
+                  class="flex items-center gap-1 self-start text-label font-semibold text-text-3 hover:text-text"
+                  [attr.aria-expanded]="detailsOpen(game)"
+                  (click)="toggleDetails(game)"
+                >
+                  {{ (platformChoices(game) ? 'diary.editor.detailsPlatformNote' : 'diary.editor.detailsNote') | translate }}
+                  <svg
+                    [lucideIcon]="icons.chevronDown"
+                    [size]="14"
+                    class="transition-transform"
+                    [class.rotate-180]="detailsOpen(game)"
+                    aria-hidden="true"
+                  ></svg>
+                </button>
+                @if (detailsOpen(game)) {
+                  @if (platformChoices(game); as platforms) {
+                    <label
+                      class="flex flex-col gap-1 rounded-lg border p-2.5 text-sm"
+                      [class]="platformMissing().has(game.gameId) ? 'border-danger' : 'border-border'"
+                      data-platform-chooser
+                    >
+                      @if (platformMissing().has(game.gameId)) {
+                        <span class="text-xs text-danger" role="alert">
+                          {{ 'diary.editor.platformRequired' | translate }}
+                        </span>
+                      }
+                      <span class="text-xs text-muted">{{ 'diary.editor.whichPlatform' | translate }}</span>
+                      <select
+                        class="rounded-lg border border-border bg-bg px-3 py-2 text-body text-text"
+                        (change)="pickPlatform(i, $any($event.target).value)"
                       >
-                        +{{ stepLabel(step) }}
-                      </button>
-                    }
-                  </div>
-                  @if (invalid().has(i)) {
-                    <p class="text-xs text-danger">{{ 'diary.editor.hoursError' | translate }}</p>
+                        <option value="" [selected]="game.platformId === null" disabled>
+                          {{ 'diary.editor.pickPlatform' | translate }}
+                        </option>
+                        @for (platform of platforms; track platform.id) {
+                          <option [value]="platform.id" [selected]="platform.id === game.platformId">
+                            {{ platform.name }}
+                          </option>
+                        }
+                      </select>
+                    </label>
                   }
-                </div>
-                <!-- A comment like the day note: starts at two lines, the user drags its height. -->
-                <textarea
-                  rows="2"
-                  maxlength="500"
-                  data-game-note
-                  class="min-h-[2.75rem] resize-y rounded-lg border border-border bg-bg px-3 py-2 text-sm text-text"
-                  [placeholder]="'diary.editor.gameNote' | translate"
-                  [attr.aria-label]="
-                    'diary.editor.gameNoteLabel' | translate: { name: game.gameName }
-                  "
-                  [value]="game.note"
-                  (input)="setNote(i, $any($event.target).value)"
-                ></textarea>
+                  <!-- A comment like the day note: starts at two lines, the user drags its height. -->
+                  <textarea
+                    rows="2"
+                    maxlength="500"
+                    data-game-note
+                    class="min-h-[2.75rem] resize-y rounded-lg border border-border bg-bg px-3 py-2 text-sm text-text"
+                    [placeholder]="'diary.editor.gameNote' | translate"
+                    [attr.aria-label]="
+                      'diary.editor.gameNoteLabel' | translate: { name: game.gameName }
+                    "
+                    [value]="game.note"
+                    (input)="setNote(i, $any($event.target).value)"
+                  ></textarea>
+                }
               </div>
             } @empty {
               <p
                 class="rounded-xl border border-dashed border-border px-4 py-6 text-center text-sm text-muted"
               >
                 {{ 'diary.editor.empty' | translate }}
-              </p>
-            }
-            @if (games().length) {
-              <p class="text-right text-sm text-text-3">
-                {{ 'diary.editor.total' | translate }}
-                <span class="font-mono font-semibold text-text">{{ total() }}</span>
               </p>
             }
           </div>
@@ -451,6 +475,15 @@ type PlatformOptions = PlatformRef[] | 'loading';
               }}
             </button>
           }
+
+          <!-- The day's total, stuck to the bottom of the sheet next to its Cancel / Save. -->
+          <p
+            class="sticky bottom-0 z-10 -mx-5 -mt-2 border-t border-border bg-bg px-5 py-3 text-right text-sm font-semibold text-text-2 md:-mx-[26px] md:bg-surface md:px-[26px]"
+            data-day-total
+            aria-live="polite"
+          >
+            {{ 'diary.editor.totalOf' | translate: { hours: total() } }}
+          </p>
         }
       </div>
     </app-modal-sheet>
@@ -498,6 +531,8 @@ export class DiaryDayEditor implements OnInit {
   private readonly linkedGames = signal<Record<number, DiaryLinkedGame>>({});
   /** Online games played on several platforms whose platform is still missing. */
   protected readonly platformMissing = signal<ReadonlySet<number>>(new Set());
+  /** Rows whose platform and note the user folded or unfolded, by game id (the rest follow `detailsOpen`). */
+  private readonly detailsToggled = signal<Record<number, boolean>>({});
 
   private readonly library = signal<Game[]>([]);
   private readonly playing = signal<InProgressExperience[]>([]);
@@ -594,11 +629,16 @@ export class DiaryDayEditor implements OnInit {
       });
     });
     // Online games (their category may only be known once the library loads) need their platforms.
+    // A game played online on a single platform has it preselected (lines saved without one included).
     effect(() => {
       const known = this.platformOptions();
       for (const game of this.games()) {
-        if (draftGoesOnline(game) && !game.autoSynced && !(game.gameId in known)) {
-          this.loadPlatforms(game.gameId);
+        if (!draftGoesOnline(game) || game.autoSynced) continue;
+        const options = known[game.gameId];
+        if (options === undefined) {
+          untracked(() => this.loadPlatforms(game.gameId));
+        } else if (Array.isArray(options) && options.length === 1 && game.platformId === null) {
+          untracked(() => this.preselectPlatform(game.gameId, options[0].id));
         }
       }
     });
@@ -690,10 +730,31 @@ export class DiaryDayEditor implements OnInit {
     return Array.isArray(options) && options.length >= 2 ? options : null;
   }
 
+  /**
+   * The row's platform and note are unfolded: as the user left them, else when the platform is required
+   * and missing or the row has a note. A platform the save found missing always shows.
+   */
+  protected detailsOpen(game: DiaryDraftGame): boolean {
+    if (this.platformMissing().has(game.gameId)) return true;
+    const toggled = this.detailsToggled()[game.gameId];
+    if (toggled !== undefined) return toggled;
+    return !!game.note.trim() || (this.platformChoices(game) !== null && game.platformId === null);
+  }
+
+  protected toggleDetails(game: DiaryDraftGame): void {
+    this.keepDetails(game.gameId, !this.detailsOpen(game));
+  }
+
+  /** Fixes a row's details open or closed, so picking its platform or clearing its note does not fold it. */
+  private keepDetails(gameId: number, open: boolean): void {
+    this.detailsToggled.update((all) => ({ ...all, [gameId]: open }));
+  }
+
   protected pickPlatform(index: number, value: string): void {
     const game = this.games()[index];
     const platform = game ? this.platformChoices(game)?.find((p) => p.id === Number(value)) : undefined;
     if (!game || !platform) return;
+    this.keepDetails(game.gameId, true);
     this.updateAt(index, { platformId: platform.id });
     this.platformMissing.update((ids) => new Set([...ids].filter((id) => id !== game.gameId)));
   }
@@ -705,6 +766,28 @@ export class DiaryDayEditor implements OnInit {
       // No online record yet (404) or a failure: nothing to pick, the API decides.
       error: () => this.platformOptions.update((all) => ({ ...all, [gameId]: [] })),
     });
+  }
+
+  private preselectPlatform(gameId: number, platformId: number): void {
+    this.games.update((games) =>
+      games.map((g) =>
+        g.gameId === gameId && g.platformId === null && draftGoesOnline(g) && !g.autoSynced ? { ...g, platformId } : g,
+      ),
+    );
+  }
+
+  /** Opens the native date picker of the hidden date input (focus and click where `showPicker` is missing). */
+  protected openDatePicker(input: HTMLInputElement): void {
+    try {
+      if (typeof input.showPicker === 'function') {
+        input.showPicker();
+        return;
+      }
+    } catch {
+      // Not allowed (e.g. not a user gesture): fall back below.
+    }
+    input.focus();
+    input.click();
   }
 
   ngOnInit(): void {
@@ -755,6 +838,8 @@ export class DiaryDayEditor implements OnInit {
   }
 
   protected setNote(index: number, text: string): void {
+    const game = this.games()[index];
+    if (game) this.keepDetails(game.gameId, true);
     this.updateAt(index, { note: text });
   }
 
@@ -858,6 +943,7 @@ export class DiaryDayEditor implements OnInit {
     this.runMissing.set(new Set());
     this.runOptions.set({});
     this.platformMissing.set(new Set());
+    this.detailsToggled.set({});
     this.diaryService.findDay(date).subscribe({
       next: (day) => {
         if (date !== this.currentDate()) return;

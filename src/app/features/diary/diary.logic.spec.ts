@@ -12,7 +12,11 @@ import {
   draftTotal,
   gridRange,
   intensityLevel,
+  lastLoggedDate,
   levelRanges,
+  longDayLabel,
+  MONTH_GAME_COLORS,
+  monthSummary,
   diaryMonthParam,
   isValidDiaryDate,
   monthOf,
@@ -94,11 +98,46 @@ describe('diaryMonthParam', () => {
 });
 
 describe('month calendar', () => {
-  it('spans 6 Monday-first weeks around the month', () => {
-    // October 2026 starts on a Thursday.
-    expect(gridRange(2026, 10)).toEqual({ from: '2026-09-28', to: '2026-11-08' });
-    // February 2027 starts on a Monday: no leading days.
-    expect(gridRange(2027, 2).from).toBe('2027-02-01');
+  it('spans only the Monday-first weeks the month needs', () => {
+    // October 2026 starts on a Thursday: 5 weeks.
+    expect(gridRange(2026, 10)).toEqual({ from: '2026-09-28', to: '2026-11-01' });
+    // February 2027 starts on a Monday and has 28 days: exactly 4 weeks, no leading or trailing days.
+    expect(gridRange(2027, 2)).toEqual({ from: '2027-02-01', to: '2027-02-28' });
+    // March 2026 starts on a Sunday and has 31 days: 6 weeks.
+    expect(gridRange(2026, 3)).toEqual({ from: '2026-02-23', to: '2026-04-05' });
+  });
+
+  it('builds 4 weeks for a February starting on Monday and 6 for a 31-day month starting on Sunday', () => {
+    const february = buildMonthGrid(2027, 2, [], '2027-02-10', '2027-02-11');
+    expect(february).toHaveLength(4);
+    expect(february.flat().every((c) => c.inMonth)).toBe(true);
+    const march = buildMonthGrid(2026, 3, [], '2026-03-10', '2026-03-11');
+    expect(march).toHaveLength(6);
+    expect(march[0][6]).toMatchObject({ date: '2026-03-01', inMonth: true });
+    expect(march[5][1]).toMatchObject({ date: '2026-03-31', inMonth: true });
+    // The grid and the range asked to the API are the same days.
+    const cells = march.flat();
+    expect({ from: cells[0].date, to: cells[cells.length - 1].date }).toEqual(gridRange(2026, 3));
+  });
+
+  it('lists the games of each day, most played first', () => {
+    const entry: DiaryDay = {
+      ...day('2026-10-18', 6, 3),
+      games: day('2026-10-18', 6, 3).games.map((g, i) => ({ ...g, hours: [1, 3, 2][i], coverImageUrl: `c${i + 1}` })),
+    };
+    const cell = buildMonthGrid(2026, 10, [entry], '2026-10-24', '2026-10-25')
+      .flat()
+      .find((c) => c.date === '2026-10-18')!;
+    expect(cell.games).toEqual([
+      { gameId: 2, gameName: 'Game 2', coverImageUrl: 'c2' },
+      { gameId: 3, gameName: 'Game 3', coverImageUrl: 'c3' },
+      { gameId: 1, gameName: 'Game 1', coverImageUrl: 'c1' },
+    ]);
+  });
+
+  it('labels a day in full for screen readers', () => {
+    expect(longDayLabel('2026-10-18', 'es-ES')).toBe('domingo, 18 de octubre');
+    expect(longDayLabel('2026-10-18', 'en-US')).toBe('Sunday, October 18');
   });
 
   it('marks the month, today, entries and days past tomorrow', () => {
@@ -110,7 +149,7 @@ describe('month calendar', () => {
       '2026-10-25',
     );
     const cells = weeks.flat();
-    expect(weeks).toHaveLength(6);
+    expect(weeks).toHaveLength(5);
     expect(weeks.every((w) => w.length === 7)).toBe(true);
 
     const byDate = (date: string) => cells.find((c) => c.date === date)!;
@@ -146,6 +185,92 @@ describe('month calendar', () => {
     expect(monthOf('2026-10-24')).toEqual({ year: 2026, month: 10 });
     expect(monthOf('2026-13-01')).toBeNull();
     expect(monthOf('nope')).toBeNull();
+  });
+
+  describe('month summary', () => {
+    function played(date: string, lines: [number, string, number][]): DiaryDay {
+      return {
+        date,
+        note: null,
+        totalHours: lines.reduce((sum, [, , h]) => sum + h, 0),
+        games: lines.map(([gameId, gameName, hours]) => ({
+          gameId,
+          gameName,
+          coverImageUrl: `cover-${gameId}`,
+          experienceId: null,
+          runLabel: null,
+          hours,
+          note: null,
+          countsHours: true,
+          synced: false,
+        })),
+      };
+    }
+
+    it('sums the hours and the days played of the month only, out of its days', () => {
+      const summary = monthSummary(
+        [
+          played('2026-09-30', [[1, 'Hades', 9]]),
+          played('2026-10-01', [[1, 'Hades', 2]]),
+          played('2026-10-02', [[2, 'Celeste', 1.5]]),
+          { date: '2026-10-03', note: 'Only a note', totalHours: 0, games: [] },
+        ],
+        2026,
+        10,
+      );
+      expect(summary.hours).toBe(3.5);
+      expect(summary.playedDays).toBe(2);
+      expect(summary.daysInMonth).toBe(31);
+      expect(monthSummary([], 2027, 2).daysInMonth).toBe(28);
+    });
+
+    it('names the most played game with its cover and hours', () => {
+      const summary = monthSummary(
+        [
+          played('2026-10-01', [[1, 'Hades', 2], [2, 'Celeste', 1]]),
+          played('2026-10-02', [[2, 'Celeste', 2.5]]),
+        ],
+        2026,
+        10,
+      );
+      expect(summary.topGame).toEqual(
+        expect.objectContaining({ gameId: 2, gameName: 'Celeste', coverImageUrl: 'cover-2', hours: 3.5 }),
+      );
+      expect(monthSummary([], 2026, 10).topGame).toBeNull();
+    });
+
+    it('splits the hours among the five most played games with their colour and the rest as others', () => {
+      const lines: [number, string, number][] = [
+        [1, 'A', 7],
+        [2, 'B', 6],
+        [3, 'C', 5],
+        [4, 'D', 4],
+        [5, 'E', 3],
+        [6, 'F', 2],
+        [7, 'G', 1],
+      ];
+      const summary = monthSummary([played('2026-10-05', lines)], 2026, 10);
+      expect(summary.split.map((s) => [s.gameId, s.hours, s.color])).toEqual([
+        [1, 7, MONTH_GAME_COLORS[0]],
+        [2, 6, MONTH_GAME_COLORS[1]],
+        [3, 5, MONTH_GAME_COLORS[2]],
+        [4, 4, MONTH_GAME_COLORS[3]],
+        [5, 3, MONTH_GAME_COLORS[4]],
+        [null, 3, summary.othersColor],
+      ]);
+      expect(summary.colorOf(1)).toBe(MONTH_GAME_COLORS[0]);
+      expect(summary.colorOf(7)).toBe(summary.othersColor);
+    });
+
+    it('leaves out the others share when five games or fewer were played', () => {
+      const summary = monthSummary([played('2026-10-05', [[1, 'A', 1], [2, 'B', 2]])], 2026, 10);
+      expect(summary.split.map((s) => s.gameId)).toEqual([2, 1]);
+    });
+
+    it('finds the latest logged day', () => {
+      expect(lastLoggedDate([day('2026-09-02', 1), day('2026-09-28', 2), day('2026-09-10', 1)])).toBe('2026-09-28');
+      expect(lastLoggedDate([])).toBeNull();
+    });
   });
 
   it('accepts diary dates from 1970 to tomorrow', () => {

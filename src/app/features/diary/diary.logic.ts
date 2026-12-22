@@ -76,6 +76,15 @@ export interface CalendarCell {
   /** The day has an entry (games or a note), even with no hours. */
   hasEntry: boolean;
   gameCount: number;
+  /** The day's games, most played first (covers and dots in the cell, names in its label). */
+  games: CalendarGame[];
+}
+
+/** A game played on a calendar day. */
+export interface CalendarGame {
+  gameId: number;
+  gameName: string;
+  coverImageUrl: string | null;
 }
 
 const pad = (n: number): string => String(n).padStart(2, '0');
@@ -119,17 +128,35 @@ export function monthOf(iso: string | null | undefined): { year: number; month: 
   return month >= 1 && month <= 12 ? { year: +match[1], month } : null;
 }
 
-/** First and last date of the 6-week grid shown for a month (weeks start on Monday). */
+/** Days in a month (month 1..12). */
+export function daysInMonth(year: number, month: number): number {
+  return new Date(Date.UTC(year, month, 0)).getUTCDate();
+}
+
+/** Monday-first weeks a month spans: 4 to 6. */
+function weekCount(year: number, month: number): number {
+  const offset = (new Date(Date.UTC(year, month - 1, 1)).getUTCDay() + 6) % 7;
+  return Math.ceil((offset + daysInMonth(year, month)) / 7);
+}
+
+/** First and last date of the weeks shown for a month (Monday first, only the weeks the month needs). */
 export function gridRange(year: number, month: number): { from: string; to: string } {
   const first = new Date(Date.UTC(year, month - 1, 1));
   const offset = (first.getUTCDay() + 6) % 7;
   const start = new Date(Date.UTC(year, month - 1, 1 - offset));
-  const end = new Date(Date.UTC(year, month - 1, 1 - offset + 41));
+  const end = new Date(Date.UTC(year, month - 1, 1 - offset + weekCount(year, month) * 7 - 1));
   return { from: fromUtc(start), to: fromUtc(end) };
 }
 
+/** The day's games, most played first. */
+function calendarGames(entry: DiaryDay | undefined): CalendarGame[] {
+  return [...(entry?.games ?? [])]
+    .sort((a, b) => b.hours - a.hours)
+    .map((g) => ({ gameId: g.gameId, gameName: g.gameName ?? '', coverImageUrl: g.coverImageUrl }));
+}
+
 /**
- * The month as 6 weeks of 7 days (Monday first), each day with the hours of its diary entry.
+ * The month as the Monday-first weeks it spans (4 to 6), each day with the hours of its diary entry.
  * `today` and `max` are ISO dates (max: last selectable day, tomorrow by default).
  */
 export function buildMonthGrid(
@@ -143,7 +170,7 @@ export function buildMonthGrid(
   const start = gridRange(year, month).from;
   const [sy, sm, sd] = start.split('-').map(Number);
   const weeks: CalendarCell[][] = [];
-  for (let w = 0; w < 6; w++) {
+  for (let w = 0; w < weekCount(year, month); w++) {
     const week: CalendarCell[] = [];
     for (let d = 0; d < 7; d++) {
       const date = new Date(Date.UTC(sy, sm - 1, sd + w * 7 + d));
@@ -160,11 +187,105 @@ export function buildMonthGrid(
         level: intensityLevel(hours),
         hasEntry: !!entry,
         gameCount: entry?.games.length ?? 0,
+        games: calendarGames(entry),
       });
     }
     weeks.push(week);
   }
   return weeks;
+}
+
+/** Colours of the month's five most played games (summary bar and calendar dots). */
+export const MONTH_GAME_COLORS: readonly string[] = [
+  'var(--pt-brand)',
+  'var(--pt-gold)',
+  'var(--pt-completion)',
+  'var(--pt-tried)',
+  'var(--pt-platform-switch)',
+];
+
+/** The other games' share: the neutral colour of the stats charts' rest slice. */
+const REST_SLICE_COLOR = 'var(--pt-border-strong)';
+
+/** Games of the month with their own colour in the summary; the rest share "others". */
+const MONTH_TOP_GAMES = MONTH_GAME_COLORS.length;
+
+/** A game's share of the month's hours (`gameId` null: the other games together). */
+export interface MonthGameShare {
+  gameId: number | null;
+  gameName: string;
+  coverImageUrl: string | null;
+  hours: number;
+  color: string;
+}
+
+export interface MonthSummary {
+  /** Hours played in the month. */
+  hours: number;
+  /** Days of the month with hours. */
+  playedDays: number;
+  daysInMonth: number;
+  /** Most played game of the month; null when nothing was played. */
+  topGame: MonthGameShare | null;
+  /** The five most played games with their colour, then the rest as one "others" share (when any). */
+  split: MonthGameShare[];
+  othersColor: string;
+  /** Colour of a game: its own when among the five most played, the others colour otherwise. */
+  colorOf: (gameId: number) => string;
+}
+
+/** Hours, days played, most played game and hours split per game of the month's own days. */
+export function monthSummary(days: readonly DiaryDay[], year: number, month: number): MonthSummary {
+  const prefix = `${year}-${pad(month)}-`;
+  const own = days.filter((d) => d.date.startsWith(prefix));
+  const perGame = new Map<number, MonthGameShare>();
+  for (const day of own) {
+    for (const line of day.games) {
+      const share = perGame.get(line.gameId);
+      if (share) {
+        share.hours = round2(share.hours + line.hours);
+        share.coverImageUrl ??= line.coverImageUrl;
+      } else {
+        perGame.set(line.gameId, {
+          gameId: line.gameId,
+          gameName: line.gameName ?? '',
+          coverImageUrl: line.coverImageUrl,
+          hours: round2(line.hours),
+          color: REST_SLICE_COLOR,
+        });
+      }
+    }
+  }
+  const ranked = [...perGame.values()]
+    .filter((g) => g.hours > 0)
+    .sort((a, b) => b.hours - a.hours || a.gameName.localeCompare(b.gameName));
+  const top = ranked.slice(0, MONTH_TOP_GAMES).map((g, i) => ({ ...g, color: MONTH_GAME_COLORS[i] }));
+  const rest = ranked.slice(MONTH_TOP_GAMES);
+  const split = [...top];
+  if (rest.length) {
+    split.push({
+      gameId: null,
+      gameName: '',
+      coverImageUrl: null,
+      hours: round2(rest.reduce((sum, g) => sum + g.hours, 0)),
+      color: REST_SLICE_COLOR,
+    });
+  }
+  const colors = new Map(top.map((g) => [g.gameId, g.color]));
+  return {
+    hours: monthTotal(own, year, month),
+    playedDays: own.filter((d) => (d.totalHours ?? 0) > 0).length,
+    daysInMonth: daysInMonth(year, month),
+    topGame: top[0] ?? null,
+    split,
+    othersColor: REST_SLICE_COLOR,
+    colorOf: (gameId) => colors.get(gameId) ?? REST_SLICE_COLOR,
+  };
+}
+
+/** Latest date with an entry; null when there is none. */
+export function lastLoggedDate(days: readonly DiaryDay[]): string | null {
+  return days.reduce<string | null>((latest, d) => (latest === null || d.date > latest ? d.date : latest), null);
 }
 
 /** Total hours of the month's own days (neighbour-month days in the grid are left out). */
@@ -206,7 +327,19 @@ export function dayLabel(iso: string, locale: string, currentYear?: number): str
   return new Intl.DateTimeFormat(locale, options).format(new Date(Date.UTC(y, m - 1, d)));
 }
 
-/** A selectable diary date: an ISO date from 1970-01-01 to `max` (tomorrow), like run dates. */
+/** "domingo, 18 de octubre" / "Sunday, October 18" (with the year when it is not `currentYear`). */
+export function longDayLabel(iso: string, locale: string, currentYear?: number): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  const options: Intl.DateTimeFormatOptions = {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'UTC',
+  };
+  if (currentYear !== undefined && y !== currentYear) options.year = 'numeric';
+  return new Intl.DateTimeFormat(locale, options).format(new Date(Date.UTC(y, m - 1, d)));
+}
+
 /**
  * The month of a `?month=YYYY-MM` param (the diary opens on it), or null when it is malformed or
  * outside the diary's dates (before its first day or after this month).
@@ -217,6 +350,7 @@ export function diaryMonthParam(value: string | null | undefined): { year: numbe
   return isValidDiaryDate(first) ? monthOf(first) : null;
 }
 
+/** A selectable diary date: an ISO date from 1970-01-01 to `max` (tomorrow), like run dates. */
 export function isValidDiaryDate(
   value: string | null | undefined,
   max: string = runDateMax(),

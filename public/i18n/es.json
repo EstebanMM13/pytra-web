@@ -1620,7 +1620,6 @@
       "year": "Año",
       "month": "Mes",
       "today": "Hoy",
-      "monthTotal": "Total del mes",
       "less": "Menos",
       "more": "Más",
       "legend": {
@@ -1631,7 +1630,8 @@
       },
       "loadError": "No se pudo cargar el diario.",
       "retry": "Reintentar",
-      "dayWithHours": "{{day}}: {{hours}}"
+      "dayWithHours": "{{day}}: {{hours}}",
+      "dayWithGames": "{{day}}: {{hours}} · {{games}}"
     },
     "editor": {
       "save": "Guardar día",
@@ -1672,11 +1672,14 @@
       "hoursError": "Indica entre 1 min y 24 h (minutos de 0 a 59).",
       "gameNote": "Nota (opcional)",
       "gameNoteLabel": "Nota de {{name}}",
-      "total": "Total",
       "dayNote": "Nota del día",
       "dayNotePlaceholder": "¿Algo que recordar de hoy?",
       "delete": "Borrar día",
-      "confirmDelete": "Toca otra vez para borrar"
+      "confirmDelete": "Toca otra vez para borrar",
+      "changeDay": "Cambiar día",
+      "detailsPlatformNote": "Plataforma · Nota",
+      "detailsNote": "Nota",
+      "totalOf": "Total: {{hours}}"
     },
     "toast": {
       "saved": "Día guardado",
@@ -1688,6 +1691,15 @@
     "reminder": {
       "title": "¿A qué has jugado hoy?",
       "body": "Apúntalo en tu diario de Pytra."
+    },
+    "summary": {
+      "hours": "Horas del mes",
+      "playedDays": "Días jugados",
+      "playedOf": "{{played}} de {{days}}",
+      "topGame": "Juego más jugado",
+      "others": "Otros",
+      "empty": "Este mes aún no has apuntado nada",
+      "lastLogged": "Ir a tu último día apuntado: {{date}} ›"
     }
   },
   "stats": {

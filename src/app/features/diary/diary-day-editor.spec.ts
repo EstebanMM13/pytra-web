@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
-import { provideTranslateService } from '@ngx-translate/core';
+import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { EMPTY, of, throwError } from 'rxjs';
 import { DiaryDay, DiaryLinkedGame } from '../../core/models/diary.model';
 import { Experience } from '../../core/models/experience.model';
@@ -63,7 +63,7 @@ const playing = [
   { experienceId: 11, gameId: 1, gameName: 'Hades', coverImageUrl: null },
 ] as InProgressExperience[];
 
-function savedDay(): DiaryDay {
+function savedDay(line: Partial<DiaryDay['games'][number]> = {}): DiaryDay {
   return {
     date: DATE,
     note: 'Late night',
@@ -79,6 +79,7 @@ function savedDay(): DiaryDay {
         note: null,
         countsHours: true,
         synced: false,
+        ...line,
       },
     ],
   };
@@ -373,6 +374,91 @@ describe('DiaryDayEditor', () => {
     expect(diary.saveDay).toHaveBeenCalledTimes(1);
   });
 
+  describe('platform of a saved online line', () => {
+    it('comes back filled with the platform saved, without asking for it again', () => {
+      const { fixture, diary, root } = setup({ day: savedDay({ platformId: 5 }), onlinePlatforms: twoPlatforms });
+      fixture.detectChanges();
+      // Nothing missing: the platform stays folded and no "pick the platform" alert shows.
+      expect(root().querySelector('[data-platform-chooser]')).toBeNull();
+      expect(root().textContent).not.toContain('diary.editor.platformRequired');
+      root().querySelector<HTMLButtonElement>('[data-row-details-toggle]')!.click();
+      fixture.detectChanges();
+      const select = root().querySelector<HTMLSelectElement>('[data-platform-chooser] select')!;
+      expect(select.value).toBe('5');
+      expect(select.selectedOptions[0].textContent!.trim()).toBe('PS5');
+
+      save(root());
+      expect(diary.saveDay).toHaveBeenCalledWith(
+        DATE,
+        expect.objectContaining({ games: [expect.objectContaining({ gameId: 2, platformId: 5 })] }),
+      );
+    });
+
+    it('preselects the only platform of the game when none was saved', () => {
+      const { fixture, diary, root } = setup({ day: savedDay(), onlinePlatforms: [{ id: 4, name: 'PC' }] });
+      fixture.detectChanges();
+      expect(root().textContent).not.toContain('diary.editor.platformRequired');
+      save(root());
+      expect(diary.saveDay).toHaveBeenCalledWith(
+        DATE,
+        expect.objectContaining({ games: [expect.objectContaining({ gameId: 2, platformId: 4 })] }),
+      );
+    });
+
+    it('unfolds the platform when it is required and missing', () => {
+      const { fixture, root } = setup({ day: savedDay(), onlinePlatforms: twoPlatforms });
+      fixture.detectChanges();
+      expect(root().querySelector('[data-platform-chooser] select')).not.toBeNull();
+      expect(root().querySelector('[data-row-details-toggle]')!.textContent).toContain(
+        'diary.editor.detailsPlatformNote',
+      );
+    });
+  });
+
+  describe('compact layout', () => {
+    it('has no separate date field: a "change day" button opens the date picker behind it', () => {
+      const { fixture, diary, root } = setup({ day: savedDay() });
+      const labels = [...root().querySelectorAll('label')].map((l) => l.textContent!.trim());
+      expect(labels).not.toContain('diary.editor.date');
+      expect(root().querySelector('[data-change-day]')).not.toBeNull();
+      const input = root().querySelector<HTMLInputElement>('input[type="date"][data-diary-date]')!;
+      expect(input.getAttribute('aria-label')).toBe('diary.editor.date');
+
+      input.value = '2026-10-18';
+      input.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+      expect(diary.findDay).toHaveBeenLastCalledWith('2026-10-18');
+    });
+
+    it('keeps the day total always visible in a bar stuck to the bottom, outside the list', () => {
+      const { fixture, root } = setup();
+      const translate = TestBed.inject(TranslateService);
+      translate.setTranslation('es', { diary: { editor: { totalOf: 'Total: {{hours}}' } } });
+      translate.use('es');
+      fixture.detectChanges();
+      const total = () => root().querySelector<HTMLElement>('[data-day-total]')!;
+      expect(total().textContent!.trim()).toBe('Total: 0 h');
+      expect(total().className).toContain('sticky');
+      expect(total().className).toContain('bottom-0');
+
+      root().querySelector<HTMLButtonElement>('[data-playing-chips] button')!.click();
+      fixture.detectChanges();
+      clickButton(root(), '+1 h');
+      fixture.detectChanges();
+      expect(total().textContent!.trim()).toBe('Total: 1 h');
+      expect(total().closest('[data-diary-row]')).toBeNull();
+    });
+
+    it('folds the platform and the note behind a link, unfolded when the line has a note', () => {
+      const { fixture, root } = setup({ day: savedDay({ note: 'Ranked' }) });
+      fixture.detectChanges();
+      expect(root().querySelector<HTMLTextAreaElement>('[data-game-note]')!.value).toBe('Ranked');
+      const toggle = root().querySelector<HTMLButtonElement>('[data-row-details-toggle]')!;
+      expect(toggle.textContent).toContain('diary.editor.detailsNote');
+      expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    });
+  });
+
   it('starts empty for a day without entry and adds a "playing now" game', () => {
     const { fixture, diary, root } = setup();
     expect(diary.findDay).toHaveBeenCalledWith(DATE);
@@ -476,6 +562,10 @@ describe('DiaryDayEditor', () => {
   it('takes each game note in a vertically resizable comment box and saves it', () => {
     const { fixture, diary, root } = setup();
     root().querySelector<HTMLButtonElement>('[data-playing-chips] button')!.click();
+    fixture.detectChanges();
+    // Folded behind the row's details link until opened.
+    expect(root().querySelector('[data-diary-row] textarea[data-game-note]')).toBeNull();
+    root().querySelector<HTMLButtonElement>('[data-row-details-toggle]')!.click();
     fixture.detectChanges();
     const note = root().querySelector<HTMLTextAreaElement>('[data-diary-row] textarea[data-game-note]')!;
     expect(note.classList).toContain('resize-y');
