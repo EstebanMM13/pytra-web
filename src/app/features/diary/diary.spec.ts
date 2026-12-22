@@ -245,6 +245,8 @@ describe('Diary', () => {
     // Up to two mini covers from md, up to three colour dots below it.
     expect(cell.querySelectorAll('[data-cell-covers] app-game-cover')).toHaveLength(2);
     expect(cell.querySelectorAll('[data-cell-dots] > span')).toHaveLength(3);
+    // The dots get their own row under the day number: beside a two-digit day they overflowed narrow cells.
+    expect(cell.querySelector('[data-cell-dots]')!.parentElement).toBe(cell);
   });
 
   it('sums up the month: hours, days played, most played game and the hours split per game', () => {
