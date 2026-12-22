@@ -111,7 +111,9 @@
                 [class]="cellClass(cell)"
               >
                 <span class="leading-none">{{ cell.day }}</span>
-                @if (cell.hours > 0) {
+                @if (!cell.inMonth) {
+                  <!-- Other months show only their day number. -->
+                } @else if (cell.hours > 0) {
                   <span
                     class="w-full truncate text-right font-mono text-micro leading-none font-semibold md:text-xs"
                     >{{ shortHours(cell.hours) }}</span

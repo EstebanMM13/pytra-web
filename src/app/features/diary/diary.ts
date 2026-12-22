@@ -156,10 +156,10 @@ export class Diary {
   }
 
   protected cellClass(cell: CalendarCell): string {
-    const base = DIARY_LEVEL_CLASS[cell.level];
-    const muted = cell.inMonth ? '' : ' opacity-40';
     const today = cell.isToday ? ' ring-2 ring-inset ring-brand-light font-bold' : '';
-    return `${base}${muted}${today}`;
+    // Days of other months fade out: no hour colour, only a faint day number.
+    if (!cell.inMonth) return `${DIARY_LEVEL_CLASS[0]} opacity-20${today}`;
+    return `${DIARY_LEVEL_CLASS[cell.level]}${today}`;
   }
 
   protected legendClass(level: DiaryLevel): string {

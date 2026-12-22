@@ -162,6 +162,28 @@ describe('Diary', () => {
     expect(el.querySelector('app-diary-day-editor')).toBeNull();
   });
 
+  it('dims the days of other months without their hours or colour', () => {
+    const { fixture, el, diary, queryParams } = setup();
+    const range = gridRange(2024, 3);
+    diary.findRange.mockReturnValue(
+      of([
+        { date: range.from, note: null, totalHours: 4, games: [{ gameId: 1, gameName: 'Hades', hours: 4 }] },
+        { date: '2024-03-05', note: null, totalHours: 4, games: [{ gameId: 1, gameName: 'Hades', hours: 4 }] },
+      ]),
+    );
+    queryParams.next(convertToParamMap({ month: '2024-03' }));
+    fixture.detectChanges();
+
+    const outside = el.querySelector<HTMLButtonElement>(`[data-date="${range.from}"]`)!;
+    expect(outside.textContent!.trim()).toBe(String(Number(range.from.slice(8))));
+    expect(outside.className).not.toContain('--pt-brand');
+    expect(outside.className).toContain('opacity-20');
+    const inside = el.querySelector<HTMLButtonElement>('[data-date="2024-03-05"]')!;
+    expect(inside.textContent).toMatch(/4/);
+    expect(inside.className).toContain('--pt-brand');
+    expect(inside.className).not.toContain('opacity-20');
+  });
+
   it('moves between months', () => {
     const { fixture, el, diary } = setup();
     el.querySelector<HTMLButtonElement>('button[aria-label="diary.calendar.previous"]')!.click();
