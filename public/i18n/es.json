@@ -2054,5 +2054,52 @@
       "label": "Secciones de la colección"
     },
     "subtitleYear": "Tu año de juego, de un vistazo."
+  },
+  "tour": {
+    "open": "Tutorial",
+    "skip": "Omitir",
+    "start": "Empezar",
+    "next": "Siguiente",
+    "previous": "Atrás",
+    "explore": "Explorar la demo",
+    "progress": "Paso {{step}} de {{total}}",
+    "steps": {
+      "welcome": {
+        "title": "Te damos la bienvenida a Pytra",
+        "text": "Aquí guardas a qué has jugado, cuántas horas y qué te ha parecido. Te enseñamos lo principal en un minuto."
+      },
+      "home": {
+        "title": "Inicio: a qué estás jugando",
+        "text": "Tus partidas en curso, las horas de la semana y lo que llevas de año, nada más entrar."
+      },
+      "library": {
+        "title": "Biblioteca: todos tus juegos",
+        "text": "Busca, filtra y ordena tu colección. Pulsa una carátula para abrir la ficha del juego."
+      },
+      "game": {
+        "title": "Cada partida cuenta",
+        "text": "Un juego puede tener varias partidas, cada una con sus horas, su nota y su estado: en curso, completada, abandonada…"
+      },
+      "stats": {
+        "title": "Estadísticas: tu historia en datos",
+        "text": "Horas, géneros, sagas y plataformas favoritas, de siempre o año a año."
+      },
+      "diary": {
+        "title": "Diario: día a día",
+        "text": "Apunta a qué juegas cada día. Las horas se suman solas a tus partidas."
+      },
+      "sync": {
+        "title": "Sincronizar: menos trabajo",
+        "text": "Vincula Steam o PlayStation para traer tus juegos y tus horas sin escribirlos a mano."
+      },
+      "add": {
+        "title": "Añadir: siempre a mano",
+        "text": "Desde aquí apuntas el día o añades una partida, un juego o una saga, estés donde estés."
+      },
+      "finish": {
+        "title": "Ya conoces Pytra",
+        "text": "Toca todo lo que quieras: en la demo no se guarda nada. Cuando te convenza, crea tu cuenta y empieza con tus juegos."
+      }
+    }
   }
 }

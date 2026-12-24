@@ -10,6 +10,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { RunFormLauncher } from '../../core/services/run-form-launcher.service';
 import { UserService } from '../../core/services/user.service';
 import { GlobalSearch } from '../global-search/global-search';
+import { DemoTourService } from '../tour/demo-tour.service';
 import { TopBarVisibility } from './top-bar-visibility';
 import { Avatar } from '../ui/avatar';
 import { PytraMark } from '../ui/pytra-mark';
@@ -80,6 +81,8 @@ export class Navbar {
   protected readonly avatar = computed(() => this.userService.currentUser()?.avatar ?? null);
   /** Read-only demo: a banner with a way out (every entry point stays, nothing is saved). */
   protected readonly isDemo = this.authService.isDemo;
+
+  protected readonly demoTour = inject(DemoTourService);
 
   protected readonly webTabs = WEB_TABS;
   /** Mobile tab bar: two tabs on each side of the central "+" button (Sync lives in the avatar menu). */

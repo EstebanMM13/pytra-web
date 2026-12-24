@@ -1,0 +1,332 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DOCUMENT,
+  DestroyRef,
+  ElementRef,
+  afterNextRender,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationStart, Router } from '@angular/router';
+import { LucideDynamicIcon } from '@lucide/angular';
+import { TranslatePipe } from '@ngx-translate/core';
+import { catchError, firstValueFrom, of } from 'rxjs';
+import { AuthService } from '../../core/services/auth.service';
+import { GameService } from '../../core/services/game.service';
+import { TopBarVisibility } from '../navbar/top-bar-visibility';
+import { ICONS } from '../ui/icons';
+import { closeOverlay, isTopOverlay, openOverlay, trapTab } from '../ui/overlay-stack';
+import { PytraMark } from '../ui/pytra-mark';
+import { DemoTourService } from './demo-tour.service';
+import { Box, SPOT_PAD, TOUR_STEPS, TourLayout, TourView, litLimit, tourGame, tourLayout } from './tour.logic';
+
+/** How long a step waits for its target before showing its card without one. */
+export const TARGET_TIMEOUT_MS = 5000;
+
+const sameLayout = (a: TourLayout | null, b: TourLayout | null) => JSON.stringify(a) === JSON.stringify(b);
+
+/**
+ * Guided tour over the real app: it opens each page itself and lights the part a step talks about, with the
+ * rest of the page dimmed and out of reach. The light and the card follow the target every frame, so data
+ * arriving late or a rotated phone never leave them behind. Escape, the skip button and the browser's or
+ * Android's back button end it. Navigations replace the history entry, so back never replays the tour.
+ */
+@Component({
+  selector: 'app-demo-tour',
+  imports: [LucideDynamicIcon, TranslatePipe, PytraMark],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrl: './demo-tour.css',
+  template: `
+    <div #root class="tour" data-tour>
+      <!-- The light: its huge shadow is the dimmed rest. Closed it is a point in the centre. -->
+      <div
+        class="tour-spot"
+        [class.tour-spot-closed]="!layout()?.spot"
+        [style.left.px]="spot().left"
+        [style.top.px]="spot().top"
+        [style.width.px]="spot().width"
+        [style.height.px]="spot().height"
+        aria-hidden="true"
+        data-tour-spot
+      ></div>
+
+      <div
+        #card
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="tour-title"
+        aria-describedby="tour-text"
+        class="tour-card overflow-hidden rounded-2xl border border-brand-line bg-surface"
+        [class.tour-card-placed]="placed()"
+        [style.visibility]="layout() ? 'visible' : 'hidden'"
+        [style.transform]="cardTransform()"
+        [attr.aria-busy]="moving()"
+      >
+        <div class="h-1 bg-divider" aria-hidden="true">
+          <div class="tour-progress h-full" [style.width.%]="progress()"></div>
+        </div>
+        <!-- One item, tracked by step: the content enters again on each one. -->
+        @for (current of [step()]; track current.key) {
+          <div class="tour-content p-4 md:p-5" [attr.data-tour-step]="current.key">
+            <div class="flex items-center justify-between gap-3">
+              @if (current.target) {
+                <span class="grid size-10 place-items-center rounded-xl bg-brand text-white shadow-[0_6px_18px_-4px_var(--pt-brand)]" aria-hidden="true">
+                  <svg [lucideIcon]="current.icon" [size]="20"></svg>
+                </span>
+              } @else {
+                <app-pytra-mark class="tour-mark size-14" aria-hidden="true" />
+              }
+              @if (last()) {
+                <button type="button" (click)="finish()" class="grid size-10 place-items-center rounded-lg text-muted hover:bg-hover hover:text-text" [attr.aria-label]="'common.close' | translate">
+                  <svg [lucideIcon]="icons.x" [size]="18" aria-hidden="true"></svg>
+                </button>
+              } @else {
+                <button type="button" (click)="finish()" class="min-h-10 rounded-lg px-3 text-label font-medium text-text-3 hover:bg-hover hover:text-text" data-tour-skip>
+                  {{ 'tour.skip' | translate }}
+                </button>
+              }
+            </div>
+            <div aria-live="polite">
+              <h2 id="tour-title" class="mt-3 font-display text-title font-bold tracking-[-0.02em]">{{ 'tour.steps.' + current.key + '.title' | translate }}</h2>
+              <p id="tour-text" class="mt-1.5 text-sm leading-relaxed text-text-2">{{ 'tour.steps.' + current.key + '.text' | translate }}</p>
+            </div>
+          </div>
+        }
+        <div class="flex items-center gap-2 px-4 pb-4 md:px-5 md:pb-5">
+          @if (last()) {
+            <button type="button" (click)="finish()" class="btn btn-secondary min-h-11 flex-1 px-3" data-tour-explore>{{ 'tour.explore' | translate }}</button>
+            <button #primary type="button" (click)="createAccount()" class="btn btn-primary min-h-11 flex-1 px-3" data-tour-register>{{ 'demo.createAccount' | translate }}</button>
+          } @else {
+            <span class="mr-auto font-mono text-label text-muted" data-tour-count>
+              <span aria-hidden="true">{{ shown() + 1 }}/{{ steps.length }}</span>
+              <span class="sr-only">{{ 'tour.progress' | translate: { step: shown() + 1, total: steps.length } }}</span>
+            </span>
+            @if (shown() > 0) {
+              <button type="button" (click)="previous()" class="btn btn-secondary min-h-11 px-4" data-tour-previous>{{ 'tour.previous' | translate }}</button>
+            }
+            <button #primary type="button" (click)="next()" class="btn btn-primary min-h-11 px-5" data-tour-next>
+              {{ (shown() === 0 ? 'tour.start' : 'tour.next') | translate }}
+              <!-- The next page is loading. -->
+              <span class="grid place-items-center" [class.animate-spin]="moving()">
+                <svg [lucideIcon]="moving() ? icons.refreshCw : icons.arrowRight" [size]="15" aria-hidden="true"></svg>
+              </span>
+            </button>
+          }
+        </div>
+      </div>
+    </div>
+  `,
+})
+export class DemoTour {
+  protected readonly icons = ICONS;
+  protected readonly steps = TOUR_STEPS;
+
+  private readonly document = inject(DOCUMENT);
+  private readonly window = this.document.defaultView!;
+  private readonly router = inject(Router);
+  private readonly games = inject(GameService);
+  private readonly auth = inject(AuthService);
+  private readonly tour = inject(DemoTourService);
+  private readonly topBar = inject(TopBarVisibility);
+
+  private readonly root = viewChild.required<ElementRef<HTMLElement>>('root');
+  private readonly card = viewChild.required<ElementRef<HTMLElement>>('card');
+  private readonly primary = viewChild<ElementRef<HTMLButtonElement>>('primary');
+
+  /** Step on the card; it changes once the page and the target of the next one are there. */
+  protected readonly shown = signal(0);
+  protected readonly moving = signal(false);
+  protected readonly step = computed(() => TOUR_STEPS[this.shown()]);
+  protected readonly last = computed(() => this.shown() === TOUR_STEPS.length - 1);
+  protected readonly progress = computed(() => ((this.shown() + 1) / TOUR_STEPS.length) * 100);
+
+  protected readonly layout = signal<TourLayout | null>(null, { equal: sameLayout });
+  /** From the second frame on, so the card does not fly in from the corner. */
+  protected readonly placed = signal(false);
+  protected readonly spot = computed<Box>(
+    () => this.layout()?.spot ?? { left: this.window.innerWidth / 2, top: this.window.innerHeight / 2, width: 0, height: 0 },
+  );
+  protected readonly cardTransform = computed(() => {
+    const card = this.layout()?.card;
+    return card ? `translate(${Math.round(card.left)}px, ${Math.round(card.top)}px)` : null;
+  });
+
+  private target: HTMLElement | null = null;
+  /** The light stays closed while the page under it changes. */
+  private closed = true;
+  private frame = 0;
+  private alive = true;
+
+  constructor() {
+    const previousFocus = this.document.activeElement as HTMLElement | null;
+    openOverlay(this, this.document.body);
+    this.topBar.pin(this);
+    // Capture, ahead of the page's own shortcuts (Ctrl K, Escape).
+    const onKeydown = (event: KeyboardEvent) => this.onKeydown(event);
+    this.window.addEventListener('keydown', onKeydown, { capture: true });
+
+    this.router.events.pipe(takeUntilDestroyed()).subscribe((event) => {
+      if (event instanceof NavigationStart && event.navigationTrigger === 'popstate') this.finish();
+    });
+
+    afterNextRender(() => {
+      this.follow();
+      this.focusPrimary();
+      void this.goTo(0, 1);
+    });
+
+    inject(DestroyRef).onDestroy(() => {
+      this.alive = false;
+      this.window.cancelAnimationFrame(this.frame);
+      this.window.removeEventListener('keydown', onKeydown, { capture: true });
+      this.topBar.unpin(this);
+      closeOverlay(this, this.document.body);
+      if (previousFocus?.isConnected) previousFocus.focus({ preventScroll: true });
+    });
+  }
+
+  protected next(): void {
+    void this.goTo(this.shown() + 1, 1);
+  }
+
+  protected previous(): void {
+    void this.goTo(this.shown() - 1, -1);
+  }
+
+  protected finish(): void {
+    this.tour.stop();
+  }
+
+  protected createAccount(): void {
+    this.tour.stop();
+    this.auth.logout();
+    void this.router.navigate(['/register']);
+  }
+
+  /** Opens the page of the step and waits for its target; a step without a page is passed over in `direction`. */
+  private async goTo(index: number, direction: 1 | -1): Promise<void> {
+    const step = TOUR_STEPS[index];
+    if (!step || this.moving()) return;
+    this.moving.set(true);
+    const route = step.route === 'game' ? await this.gameRoute() : step.route;
+    if (!this.alive) return;
+    if (route === null) {
+      this.moving.set(false);
+      return this.goTo(index + direction, direction);
+    }
+    if (this.router.url !== route) {
+      this.closed = true;
+      await this.router.navigateByUrl(route, { replaceUrl: true }).catch(() => false);
+      this.window.scrollTo(0, 0);
+    }
+    const target = step.target ? await this.waitFor(step.target) : null;
+    if (!this.alive) return;
+    this.target = target;
+    this.closed = false;
+    this.shown.set(index);
+    this.moving.set(false);
+    // The first and last steps swap the buttons, which drops the focus.
+    this.window.requestAnimationFrame(() => this.alive && this.focusPrimary());
+  }
+
+  private async gameRoute(): Promise<string | null> {
+    const games = await firstValueFrom(this.games.findAll().pipe(catchError(() => of([]))), { defaultValue: [] });
+    const game = tourGame(games);
+    return game ? `/games/${game.id}` : null;
+  }
+
+  private waitFor(selector: string): Promise<HTMLElement | null> {
+    const deadline = Date.now() + TARGET_TIMEOUT_MS;
+    return new Promise((resolve) => {
+      const look = () => {
+        const found = this.find(selector);
+        if (found || !this.alive || Date.now() >= deadline) resolve(found);
+        else this.window.requestAnimationFrame(look);
+      };
+      look();
+    });
+  }
+
+  /** First match on screen: the web and phone bars both exist, one of them with display: none. */
+  private find(selector: string): HTMLElement | null {
+    return Array.from(this.document.querySelectorAll<HTMLElement>(selector)).find((el) => el.getClientRects().length > 0) ?? null;
+  }
+
+  private follow(): void {
+    if (!this.alive) return;
+    this.place();
+    this.frame = this.window.requestAnimationFrame(() => {
+      if (this.layout()) this.placed.set(true);
+      this.follow();
+    });
+  }
+
+  private place(): void {
+    const element = this.card().nativeElement;
+    const card = { width: element.offsetWidth, height: element.offsetHeight };
+    const view = this.view();
+    // A page that draws its loaded state anew replaces the element.
+    const selector = this.step().target;
+    if (selector && this.target && !this.target.isConnected) this.target = this.find(selector);
+    if (this.closed) {
+      // Keep the card where it is while the next page loads.
+      const current = this.layout();
+      this.layout.set(current ? { ...current, spot: null } : tourLayout(null, card, view));
+      return;
+    }
+    if (this.target && !this.step().fixed) this.scrollTo(this.target, card, view);
+    this.layout.set(tourLayout(this.target?.getBoundingClientRect() ?? null, card, view));
+  }
+
+  /** Brings the target under the top bar unless all of it is already in view. */
+  private scrollTo(target: HTMLElement, card: { width: number; height: number }, view: TourView): void {
+    const rect = target.getBoundingClientRect();
+    const { top, bottom } = rect;
+    const limit = litLimit(rect, card, view);
+    const wanted = view.top + SPOT_PAD * 2;
+    if (top >= wanted - 1 && bottom + SPOT_PAD <= limit) return;
+    if (Math.abs(top - wanted) > 1) this.window.scrollBy(0, top - wanted);
+  }
+
+  private view(): TourView {
+    const bars = Array.from(this.document.querySelectorAll('.pt-top-bar'), (bar) => bar.getBoundingClientRect().bottom);
+    return {
+      width: this.document.documentElement.clientWidth,
+      height: this.window.innerHeight,
+      top: Math.max(0, ...bars),
+      bottom: parseFloat(this.window.getComputedStyle(this.root().nativeElement).paddingBottom) || 0,
+    };
+  }
+
+  private focusPrimary(): void {
+    this.primary()?.nativeElement.focus({ preventScroll: true });
+  }
+
+  private onKeydown(event: KeyboardEvent): void {
+    if (!isTopOverlay(this)) return;
+    const card = this.card().nativeElement;
+    switch (event.key) {
+      case 'Escape':
+        this.finish();
+        break;
+      case 'ArrowRight':
+        if (!this.last()) this.next();
+        break;
+      case 'ArrowLeft':
+        this.previous();
+        break;
+      case 'Tab':
+        trapTab(event, card, Array.from(card.querySelectorAll<HTMLElement>('button')));
+        return;
+      default:
+        // The global search would open under the tour.
+        if (!((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k')) return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+  }
+}

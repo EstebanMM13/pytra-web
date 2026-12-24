@@ -193,6 +193,9 @@
       <span class="hidden truncate sm:inline">{{ 'demo.banner' | translate }}</span>
     </span>
     <span class="flex shrink-0 items-center gap-3">
+      <button type="button" (click)="demoTour.start()" class="underline-offset-2 opacity-80 hover:underline hover:opacity-100" data-demo-tour>
+        {{ 'tour.open' | translate }}
+      </button>
       <button type="button" (click)="exitDemo('/register')" class="font-semibold underline-offset-2 hover:underline">
         {{ 'demo.createAccount' | translate }}
       </button>

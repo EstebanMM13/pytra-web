@@ -1,0 +1,64 @@
+/* Over sheets (z-50) and under toasts (z-60). Its own view transition layer: the bars have one each and
+   would be drawn over the dimmed page while the route changes. */
+.tour {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  overflow: hidden;
+  padding-bottom: env(safe-area-inset-bottom);
+  touch-action: none;
+  view-transition-name: pt-tour;
+}
+
+.tour-spot {
+  position: absolute;
+  border-radius: 18px;
+  box-shadow:
+    0 0 0 2px var(--pt-brand-light),
+    0 0 28px 4px color-mix(in srgb, var(--pt-brand-light) 55%, transparent),
+    0 0 0 200vmax rgb(8 7 10 / 74%);
+  transition-property: left, top, width, height, box-shadow;
+  transition-duration: calc(420ms * var(--pt-motion));
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tour-spot-closed {
+  box-shadow:
+    0 0 0 0 transparent,
+    0 0 0 0 transparent,
+    0 0 0 200vmax rgb(8 7 10 / 74%);
+}
+
+.tour-card {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: min(380px, calc(100vw - 24px));
+  box-shadow:
+    0 24px 70px rgb(0 0 0 / 55%),
+    0 0 50px -12px color-mix(in srgb, var(--pt-brand) 70%, transparent);
+}
+
+.tour-card-placed {
+  transition: transform calc(420ms * var(--pt-motion)) cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tour-progress {
+  background: linear-gradient(90deg, var(--pt-brand), var(--pt-brand-light));
+  transition: width calc(420ms * var(--pt-motion)) ease-out;
+}
+
+.tour-mark {
+  color: var(--pt-brand-vivid);
+}
+
+.tour-content {
+  animation: tour-content-in 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes tour-content-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}

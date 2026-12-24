@@ -5,6 +5,7 @@ import { provideTranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../core/services/auth.service';
 import { RunFormLauncher } from '../../core/services/run-form-launcher.service';
 import { UserService } from '../../core/services/user.service';
+import { DemoTourService } from '../tour/demo-tour.service';
 import { Navbar, isTabActive } from './navbar';
 import { TopBarVisibility } from './top-bar-visibility';
 
@@ -108,6 +109,15 @@ describe('Navbar', () => {
     expect(isTabActive(stats, '/years?x=1')).toBe(true);
     expect(isTabActive(stats, '/statsx')).toBe(false);
     expect(isTabActive({ path: '/games' }, '/games#top')).toBe(true);
+  });
+
+  it('offers the guided tour again in the demo banner only', () => {
+    expect(setup().el.querySelector('[data-demo-tour]')).toBeNull();
+    TestBed.resetTestingModule();
+    const { el } = setup(true);
+    const start = vi.spyOn(TestBed.inject(DemoTourService), 'start');
+    el.querySelector<HTMLButtonElement>('[data-demo-tour]')!.click();
+    expect(start).toHaveBeenCalled();
   });
 
   it('keeps the "+" entry points in the demo, and they open the run form', () => {

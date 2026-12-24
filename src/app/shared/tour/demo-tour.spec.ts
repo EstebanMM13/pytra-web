@@ -1,0 +1,135 @@
+import { Component, signal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Router, RouterOutlet, provideRouter } from '@angular/router';
+import { provideTranslateService } from '@ngx-translate/core';
+import { of, throwError } from 'rxjs';
+import { AuthService } from '../../core/services/auth.service';
+import { GameService } from '../../core/services/game.service';
+import { TokenStorageService } from '../../core/services/token-storage.service';
+import { DemoTour } from './demo-tour';
+import { DemoTourService } from './demo-tour.service';
+import { TOUR_STEPS } from './tour.logic';
+
+/** Every page has every target. */
+@Component({
+  template: `<div data-playing></div><div data-library-toolbar></div><div data-game-runs></div><div data-hub-hero></div>
+    <div data-calendar-card></div><div data-sync-accounts></div><div data-add-menu><button></button></div>`,
+})
+class Page {}
+
+@Component({ imports: [RouterOutlet, DemoTour], template: `<router-outlet />@if (tour.active()) {<app-demo-tour />}` })
+class Host {
+  readonly tour = TestBed.inject(DemoTourService);
+}
+
+describe('DemoTour', () => {
+  let fixture: ComponentFixture<Host>;
+  let router: Router;
+  const isDemo = signal(true);
+  const logout = vi.fn();
+
+  const $ = (selector: string) => (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(selector);
+  const key = () => $('[data-tour-step]')?.dataset['tourStep'];
+  const press = (name: string, init: KeyboardEventInit = {}) =>
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: name, cancelable: true, ...init }));
+  const reach = (step: string) =>
+    vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(key()).toBe(step);
+      expect($('[role=dialog]')!.getAttribute('aria-busy')).toBe('false');
+    });
+
+  async function setup(games = of([{ id: 7, experienceCount: 3 }]) as ReturnType<GameService['findAll']>) {
+    // jsdom has no layout: every element counts as visible.
+    vi.spyOn(Element.prototype, 'getClientRects').mockReturnValue([{}] as unknown as DOMRectList);
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+    vi.spyOn(window, 'scrollBy').mockImplementation(() => undefined);
+    isDemo.set(true);
+    logout.mockReset();
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([{ path: '**', component: Page }]),
+        provideTranslateService(),
+        { provide: GameService, useValue: { findAll: () => games } },
+        { provide: AuthService, useValue: { logout } },
+        { provide: TokenStorageService, useValue: { isDemo } },
+      ],
+    });
+    router = TestBed.inject(Router);
+    fixture = TestBed.createComponent(Host);
+    await router.navigateByUrl('/dashboard');
+    TestBed.inject(DemoTourService).start();
+    fixture.detectChanges();
+    await reach('welcome');
+  }
+
+  afterEach(() => {
+    fixture.destroy();
+    vi.restoreAllMocks();
+    TestBed.resetTestingModule();
+  });
+
+  it('walks through the pages of the app and ends on the way to an account', async () => {
+    await setup();
+    const urls = [router.url];
+    for (const step of TOUR_STEPS.slice(1)) {
+      $('[data-tour-next]')!.click();
+      await reach(step.key);
+      urls.push(router.url);
+    }
+    expect(urls).toEqual(['/dashboard', '/dashboard', '/games', '/games/7', '/stats', '/diary', '/sync', '/dashboard', '/dashboard']);
+    expect($('[data-tour-skip]')).toBeNull();
+
+    $('[data-tour-register]')!.click();
+    fixture.detectChanges();
+    expect(logout).toHaveBeenCalled();
+    expect($('[data-tour]')).toBeNull();
+    await vi.waitFor(() => expect(router.url).toBe('/register'));
+  });
+
+  it('can be skipped at any step and gives the page back', async () => {
+    await setup();
+    expect(document.body.style.overflow).toBe('hidden');
+    $('[data-tour-next]')!.click();
+    await reach('home');
+    $('[data-tour-skip]')!.click();
+    fixture.detectChanges();
+    expect($('[data-tour]')).toBeNull();
+    expect(document.body.style.overflow).toBe('');
+  });
+
+  it('is driven with the keyboard and keeps the global search closed', async () => {
+    await setup();
+    press('ArrowRight');
+    await reach('home');
+    press('ArrowLeft');
+    await reach('welcome');
+    const page = vi.fn();
+    document.addEventListener('keydown', page);
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true }));
+    document.removeEventListener('keydown', page);
+    expect(page).not.toHaveBeenCalled();
+    press('Escape');
+    fixture.detectChanges();
+    expect($('[data-tour]')).toBeNull();
+  });
+
+  it('passes over the game page, both ways, when there is no game to open', async () => {
+    await setup(throwError(() => new Error('down')));
+    press('ArrowRight');
+    await reach('home');
+    press('ArrowRight');
+    await reach('library');
+    press('ArrowRight');
+    await reach('stats');
+    press('ArrowLeft');
+    await reach('library');
+  });
+
+  it('ends with the demo session', async () => {
+    await setup();
+    isDemo.set(false);
+    fixture.detectChanges();
+    expect($('[data-tour]')).toBeNull();
+  });
+});

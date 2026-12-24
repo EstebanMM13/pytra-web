@@ -444,7 +444,7 @@
     <div class="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
       <div class="flex flex-col gap-5 self-start">
       <!-- Runs -->
-      <section class="md:rounded-[14px] md:border md:border-card-border md:card-glass md:p-[22px]">
+      <section data-game-runs class="md:rounded-[14px] md:border md:border-card-border md:card-glass md:p-[22px]">
         <app-section-header collapseKey="game.runs" class="mb-3 md:mb-4" [label]="'game.runs' | translate">
           @if (canAddRun()) {
             <button

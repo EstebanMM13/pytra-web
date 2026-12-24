@@ -8,6 +8,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { API_ORIGIN } from '../../../core/api-base-url';
 import { AuthService } from '../../../core/services/auth.service';
 import { NativeOAuthService } from '../../../core/services/native-oauth.service';
+import { DemoTourService } from '../../../shared/tour/demo-tour.service';
 import { ResendVerification } from '../../../shared/resend-verification/resend-verification';
 
 @Component({
@@ -22,6 +23,7 @@ export class Login {
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly demoTour = inject(DemoTourService);
   private readonly nativeOAuth = inject(NativeOAuthService);
 
   readonly form = this.fb.group({
@@ -70,7 +72,10 @@ export class Login {
     this.unverifiedEmail.set(null);
 
     this.authService.demoLogin().subscribe({
-      next: () => this.router.navigate(['/dashboard']),
+      next: () => {
+        this.demoTour.start();
+        void this.router.navigate(['/dashboard']);
+      },
       error: (err) => {
         this.submitting.set(false);
         this.errorKey.set(

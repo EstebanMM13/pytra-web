@@ -2054,5 +2054,52 @@
       "label": "Collection sections"
     },
     "subtitleYear": "Your gaming year, at a glance."
+  },
+  "tour": {
+    "open": "Tutorial",
+    "skip": "Skip",
+    "start": "Start",
+    "next": "Next",
+    "previous": "Back",
+    "explore": "Explore the demo",
+    "progress": "Step {{step}} of {{total}}",
+    "steps": {
+      "welcome": {
+        "title": "Welcome to Pytra",
+        "text": "This is where you keep what you have played, for how long and what you thought of it. Here are the basics, in a minute."
+      },
+      "home": {
+        "title": "Home: what you are playing",
+        "text": "Your current runs, this week's hours and your year so far, as soon as you come in."
+      },
+      "library": {
+        "title": "Library: all your games",
+        "text": "Search, filter and sort your collection. Pick a cover to open the game's page."
+      },
+      "game": {
+        "title": "Every run counts",
+        "text": "A game can have several runs, each with its own hours, rating and status: playing, completed, dropped…"
+      },
+      "stats": {
+        "title": "Stats: your history in numbers",
+        "text": "Hours, favourite genres, sagas and platforms, for all time or year by year."
+      },
+      "diary": {
+        "title": "Diary: day by day",
+        "text": "Log what you play each day. The hours are added to your runs on their own."
+      },
+      "sync": {
+        "title": "Sync: less typing",
+        "text": "Link Steam or PlayStation to bring in your games and hours without entering them by hand."
+      },
+      "add": {
+        "title": "Add: always at hand",
+        "text": "Log your day or add a run, a game or a saga from here, wherever you are."
+      },
+      "finish": {
+        "title": "Now you know Pytra",
+        "text": "Try anything you like: the demo saves nothing. When you are ready, create your account and start with your own games."
+      }
+    }
   }
 }

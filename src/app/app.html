@@ -21,6 +21,13 @@
   }
 }
 
+<!-- Guided tour of the demo account, in its own chunk. -->
+@if (demoTour.active()) {
+  @defer (on immediate) {
+    <app-demo-tour />
+  }
+}
+
 <!-- Deferred: keeps the toast host and the icon set out of the initial bundle; the toast
      queue lives in ToastService, so toasts raised before it loads still show. -->
 @defer (on idle) {
