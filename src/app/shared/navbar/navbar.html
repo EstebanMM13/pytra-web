@@ -185,7 +185,7 @@
 
 @if (isDemo()) {
   <div
-    class="relative z-20 flex items-center justify-center gap-x-3 border-b border-gold-card-border bg-gold-tint px-4 py-1.5 text-xs whitespace-nowrap text-gold-tint-fg sm:text-label"
+    class="relative z-20 flex items-center justify-center gap-x-3 border-b border-gold-card-border md:gap-x-10 bg-gold-tint px-4 py-1.5 text-xs whitespace-nowrap text-gold-tint-fg sm:text-label"
     role="status"
   >
     <span class="flex min-w-0 items-center gap-1.5 font-medium">
@@ -193,7 +193,7 @@
       <span class="truncate sm:hidden">{{ 'demo.bannerShort' | translate }}</span>
       <span class="hidden truncate sm:inline">{{ 'demo.banner' | translate }}</span>
     </span>
-    <span class="flex shrink-0 items-center gap-3">
+    <span class="flex shrink-0 items-center gap-3 md:gap-8">
       <button type="button" (click)="demoTour.start()" class="underline-offset-2 opacity-80 hover:underline hover:opacity-100" data-demo-tour>
         {{ 'tour.open' | translate }}
       </button>
