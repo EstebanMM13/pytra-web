@@ -25,6 +25,7 @@ import { SteamService } from '../../core/services/steam.service';
 import { UserService } from '../../core/services/user.service';
 import { Navbar } from '../../shared/navbar/navbar';
 import { ToastService } from '../../shared/toast/toast.service';
+import { setMotionPreference } from '../../shared/utils/motion';
 import { Settings } from './settings';
 
 @Component({ selector: 'app-navbar', template: '' })
@@ -128,6 +129,9 @@ describe('Settings', () => {
   afterEach(() => {
     TestBed.resetTestingModule();
     localStorage.clear();
+    // Module state, shared with the other specs of the same worker.
+    setMotionPreference('system');
+    delete document.documentElement.dataset['motion'];
   });
 
   it('web: groups in order with their controls in place; phones: ratings first and rows', () => {
