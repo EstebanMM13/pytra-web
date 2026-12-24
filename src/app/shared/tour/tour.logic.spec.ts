@@ -1,7 +1,7 @@
 import { Experience } from '../../core/models/experience.model';
 import { Game } from '../../core/models/game.model';
 import { YearStat } from '../../core/models/stats.model';
-import { TOUR_STEPS, litLimit, tourGame, tourLayout, scrimPath, tabRing, tourOnlineGame, tourRun, tourYear } from './tour.logic';
+import { TOUR_STEPS, litLimit, tourGame, tourLayout, scrimPath, tabRing, tourOnlineGame, tourRun, tourTrail, tourYear } from './tour.logic';
 
 const game = (id: number, experienceCount: number | null, name = '') => ({ id, experienceCount, name }) as Game;
 
@@ -58,6 +58,29 @@ describe('tabRing', () => {
     expect(tabRing({ left: 100, top: 700, width: 70, height: 40 }, screen)).toEqual({ left: 96, top: 696, width: 78, height: 48 });
     expect(tabRing({ left: 0, top: 705, width: 75, height: 55 }, screen)).toEqual({ left: 4, top: 701, width: 75, height: 55 });
     expect(tabRing({ left: 300, top: 705, width: 75, height: 40 }, screen)).toEqual({ left: 296, top: 701, width: 75, height: 48 });
+  });
+});
+
+describe('tourTrail', () => {
+  const trail = (from: string, to: string) => tourTrail(from, to).map((hop) => `${hop.by} ${hop.url}`);
+
+  it('goes to a section by its tab and to a game through the library', () => {
+    expect(trail('/dashboard', '/games')).toEqual(['tab /games']);
+    expect(trail('/games', '/games/7')).toEqual(['link /games/7']);
+    expect(trail('/games/7/experiences/70', '/games/9')).toEqual(['tab /games', 'link /games/9']);
+    expect(trail('/games/7', '/games')).toEqual(['tab /games']);
+  });
+
+  it('opens a run from its game and goes back to it', () => {
+    expect(trail('/games/7', '/games/7/experiences/70')).toEqual(['link /games/7/experiences/70']);
+    expect(trail('/games/7/experiences/70', '/games/7')).toEqual(['link /games/7']);
+  });
+
+  it('changes the year with the period picker', () => {
+    expect(trail('/stats', '/stats?year=2025')).toEqual(['period /stats?year=2025']);
+    expect(trail('/stats?year=2025', '/stats')).toEqual(['period /stats']);
+    expect(trail('/diary', '/stats?year=2025')).toEqual(['tab /stats', 'period /stats?year=2025']);
+    expect(trail('/stats', '/stats')).toEqual([]);
   });
 });
 

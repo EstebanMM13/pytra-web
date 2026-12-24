@@ -16,7 +16,7 @@ import { TOUR_STEPS } from './tour.logic';
 @Component({
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   template: `<div data-playing></div><div data-library-toolbar></div><div data-game-runs></div><div data-hub-hero></div>
-    <div data-run-figures></div><app-online-playtime-card /><button data-period-button></button><div data-hub-best></div><a data-web-tab="/games"></a>
+    <div data-run-figures></div><app-online-playtime-card /><button data-period-button></button><div data-hub-best></div><a data-web-tab="/games"></a><main><a href="/games/7"></a></main>
     <div data-calendar-card></div><div data-sync-accounts></div><div data-add-menu><button></button></div>`,
 })
 class Page {}
@@ -115,6 +115,38 @@ describe('DemoTour', () => {
     expect($('[data-tour-section]')!.textContent).toContain('tour.steps.game.page');
     expect(lit()).toBe(true);
   });
+
+  it('taps its way to the next page with nothing over the app, unless motion is reduced', async () => {
+    await setup();
+    vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+    const seen: string[] = [];
+    const watch = () => {
+      fixture.detectChanges();
+      if ($('.tour-pointer-pressed')) seen.push(`${router.url} ${$('[data-tour]')!.classList.contains('tour-away')}`);
+    };
+    const arrive = (step: string) =>
+      vi.waitFor(
+        () => {
+          watch();
+          expect(key()).toBe(step);
+          expect($('[role=dialog]')!.getAttribute('aria-busy')).toBe('false');
+        },
+        { timeout: 6000, interval: 20 },
+      );
+    press('ArrowRight');
+    await arrive('home');
+    expect(seen).toEqual([]); // The same page: nothing to tap.
+    press('ArrowRight');
+    await arrive('library');
+    press('ArrowRight');
+    await arrive('game');
+    // Pressed on the page it leaves: the tab on Home, the poster in the library.
+    expect([...new Set(seen)]).toEqual(['/dashboard true', '/games true']);
+    expect(router.url).toBe('/games/7');
+    expect($('[data-tour-pointer]')).toBeNull();
+    expect($('[data-tour]')!.classList.contains('tour-away')).toBe(false);
+    vi.unstubAllGlobals();
+  }, 15000);
 
   it('can be skipped at any step and gives the page back', async () => {
     await setup();

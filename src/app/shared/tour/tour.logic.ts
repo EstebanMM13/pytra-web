@@ -89,6 +89,30 @@ export function tourYear(years: readonly YearStat[]): number | null {
   return full.length > 0 ? Math.max(...full) : null;
 }
 
+/** One navigation of the way to a step, and what a person would tap to make it. */
+export interface TourHop {
+  url: string;
+  /** Its tab in the navigation, a link to it on the page, or its option in the stats period picker. */
+  by: 'tab' | 'link' | 'period';
+}
+
+const GAME_PATH = /^\/games\/[^/]+/;
+
+/** The taps that lead from one page to another through the app: a game opens from the library, a run from its game. */
+export function tourTrail(from: string, to: string): TourHop[] {
+  if (from === to) return [];
+  const [fromPath] = from.split('?');
+  const [path] = to.split('?');
+  if (fromPath === path) return [{ url: to, by: 'period' }];
+  if (path !== to) return [...tourTrail(from, path), { url: to, by: 'period' }];
+  const game = GAME_PATH.exec(path)?.[0];
+  if (!game) return [{ url: path, by: 'tab' }];
+  if (path !== game) return [...tourTrail(from, game), { url: path, by: 'link' }];
+  // From the library, or back from one of its runs.
+  if (fromPath === '/games' || fromPath.startsWith(`${game}/`)) return [{ url: path, by: 'link' }];
+  return [{ url: '/games', by: 'tab' }, { url: path, by: 'link' }];
+}
+
 export interface Box {
   left: number;
   top: number;

@@ -20,6 +20,8 @@ import { StatsService } from '../../core/services/stats.service';
 import { ExperienceService } from '../../core/services/experience.service';
 import { GameService } from '../../core/services/game.service';
 import { TopBarVisibility } from '../navbar/top-bar-visibility';
+import { markCoverTransition } from '../utils/cover-transition';
+import { canAnimate } from '../utils/motion';
 import { ICONS } from '../ui/icons';
 import { closeOverlay, isTopOverlay, openOverlay, trapTab } from '../ui/overlay-stack';
 import { PytraMark } from '../ui/pytra-mark';
@@ -29,6 +31,7 @@ import {
   Box,
   SPOT_PAD,
   TOUR_STEPS,
+  TourHop,
   TourLayout,
   TourStep,
   TourView,
@@ -39,11 +42,21 @@ import {
   tourLayout,
   tourOnlineGame,
   tourRun,
+  tourTrail,
   tourYear,
 } from './tour.logic';
 
 /** How long a step waits for its target before showing its card without one. */
 export const TARGET_TIMEOUT_MS = 5000;
+
+/** Times of the way to the next page: the dimmed layer fading, the finger's trip and tap, a page's entrance. */
+const VEIL_MS = 220;
+const GLIDE_MS = 440;
+const TAP_MS = 200;
+const ENTRANCE_MS = 340;
+/** Longest wait for something to tap, and for it to stop moving. */
+const TAP_TIMEOUT_MS = 2500;
+const STILL_TIMEOUT_MS = 2000;
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -51,7 +64,10 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
  * Guided tour over the real app: it opens each page itself and lights the part a step talks about and the
  * tab of the section it is in, with the rest of the page dimmed and out of reach. The light and the card
  * follow the target every frame, so data arriving late or a rotated phone never leave them behind. Escape, the skip button and the browser's or
- * Android's back button end it. Navigations replace the history entry, so back never replays the tour.
+ * Android's back button end it.
+ *
+ * Moving forward shows the way as a person would go: the dimmed layer and the card step aside, a finger taps
+ * the tab, the poster or the run, and the app's own page transitions play. With reduced motion pages just change. Navigations replace the history entry, so back never replays the tour.
  */
 @Component({
   selector: 'app-demo-tour',
@@ -59,7 +75,7 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './demo-tour.css',
   template: `
-    <div #root class="tour" data-tour>
+    <div #root class="tour" [class.tour-away]="away()" data-tour>
       <!-- The dimmed page, with a hole for the light and another for the section's tab. Closed, a hole is a point. -->
       <div class="tour-scrim" [style.clip-path]="scrim()" aria-hidden="true"></div>
       <div
@@ -82,6 +98,16 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
         aria-hidden="true"
         data-tour-spot
       ></div>
+      @if (pointer(); as at) {
+        <div
+          class="tour-pointer"
+          [class.tour-pointer-pressed]="at.state === 'pressed'"
+          [class.tour-pointer-hidden]="at.state === 'hidden'"
+          [style.translate]="at.x + 'px ' + at.y + 'px'"
+          aria-hidden="true"
+          data-tour-pointer
+        ></div>
+      }
 
       <div
         #card
@@ -182,6 +208,9 @@ export class DemoTour {
   /** Step on the card; it changes once the page and the target of the next one are there. */
   protected readonly shown = signal(0);
   protected readonly moving = signal(false);
+  /** Travelling to the page of the next step, with nothing over the app. */
+  protected readonly away = signal(false);
+  protected readonly pointer = signal<{ x: number; y: number; state: 'up' | 'pressed' | 'hidden' } | null>(null);
   protected readonly step = computed(() => TOUR_STEPS[this.shown()]);
   protected readonly last = computed(() => this.shown() === TOUR_STEPS.length - 1);
   protected readonly progress = computed(() => ((this.shown() + 1) / TOUR_STEPS.length) * 100);
@@ -270,17 +299,126 @@ export class DemoTour {
     this.section = step.section;
     if (this.router.url !== route) {
       this.closed = true;
-      await this.router.navigateByUrl(route, { replaceUrl: true }).catch(() => false);
-      this.window.scrollTo(0, 0);
+      await this.travel(route, direction);
+      if (!this.alive) return;
     }
     const target = step.target ? await this.waitFor(step.target) : null;
     if (!this.alive) return;
+    if (target && this.away() && !step.atTop && !step.fixed) await this.reveal(target);
+    if (!this.alive) return;
+    this.away.set(false);
     this.target = target;
     this.closed = false;
     this.shown.set(index);
     this.moving.set(false);
     // The first and last steps swap the buttons, which drops the focus.
     this.window.requestAnimationFrame(() => this.alive && this.focusPrimary());
+  }
+
+  /** Goes to `route` tap by tap; back, when that takes several, in one change. */
+  private async travel(route: string, direction: 1 | -1): Promise<void> {
+    if (!canAnimate()) return this.open(route);
+    const trail = tourTrail(this.router.url, route);
+    this.away.set(true);
+    await this.wait(VEIL_MS);
+    for (const hop of direction === 1 || trail.length === 1 ? trail : [{ url: route, by: null }]) {
+      if (hop.by) await this.tapHop(hop as TourHop);
+      if (!this.alive) return;
+      this.pointer.update((at) => at && { ...at, state: 'hidden' });
+      await this.open(hop.url);
+      await this.wait(ENTRANCE_MS);
+      if (!this.alive) return;
+    }
+    this.pointer.set(null);
+  }
+
+  private async open(url: string): Promise<void> {
+    await this.router.navigateByUrl(url, { replaceUrl: true }).catch(() => false);
+    if (this.alive) this.window.scrollTo(0, 0);
+  }
+
+  /** Taps what opens the page of `hop`; the tour navigates itself, so the history gets no entries. */
+  private async tapHop({ url, by }: TourHop): Promise<void> {
+    if (by === 'link') {
+      const link = await this.tap(`main a[href="${url}"]`);
+      if (link && this.router.url.split('?')[0] === '/games') markCoverTransition(url.split('/')[2], link);
+    } else if (by === 'period') {
+      const button = await this.tap('[data-period-button]');
+      if (!button) return;
+      button.click();
+      await this.tap(`[data-period-option="${this.router.parseUrl(url).queryParams['year'] ?? 'all'}"]`);
+      // The same button closes the picker.
+      if (this.alive) button.click();
+    } else if (!(await this.tap(`[data-web-tab="${url}"], [data-mobile-tab="${url}"]`, 0)) && url === '/sync') {
+      // Phones have it in the account menu, which goes away with the page.
+      (await this.tap('[data-account-button]', 0))?.click();
+      await this.tap(`[role="menu"] a[href="${url}"]`);
+    }
+  }
+
+  /** Moves the finger to the first match, brought into view, and presses it. Null: there is none, or the tour ended. */
+  private async tap(selector: string, timeout = TAP_TIMEOUT_MS): Promise<HTMLElement | null> {
+    const element = await this.waitFor(selector, timeout);
+    if (!element || !this.alive) return null;
+    const view = this.view();
+    const box = element.getBoundingClientRect();
+    const inPage = !element.closest('.pt-top-bar, [data-mobile-nav], [role="dialog"], [role="menu"]');
+    if (inPage && (box.top < view.top || box.bottom > view.height - view.bottom)) {
+      await this.scrollSmoothly(element, box.top - (view.top + view.height - view.bottom - box.height) / 2);
+    } else await this.still(element);
+    if (!this.alive) return null;
+    if (!this.pointer()) {
+      const from = this.primary()?.nativeElement.getBoundingClientRect();
+      if (from) this.pointer.set({ x: from.left + from.width / 2, y: from.top + from.height / 2, state: 'up' });
+      // Drawn there first, so it has somewhere to come from.
+      await this.wait(40);
+    }
+    const centre = () => {
+      const { left, top, width, height } = element.getBoundingClientRect();
+      return { x: left + width / 2, y: top + height / 2 };
+    };
+    let at = centre();
+    // On a slow device it may still be moving: go after it.
+    for (let trips = 0, reached = false; !reached && trips < 4 && this.alive; trips++) {
+      this.pointer.set({ ...at, state: 'up' });
+      await this.wait(GLIDE_MS);
+      const now = centre();
+      reached = Math.hypot(now.x - at.x, now.y - at.y) < 4;
+      at = now;
+    }
+    this.pointer.set({ ...at, state: 'pressed' });
+    await this.wait(TAP_MS);
+    this.pointer.set({ ...at, state: 'up' });
+    return this.alive ? element : null;
+  }
+
+  /** Scrolls to where the light will show `target`, so the page does not jump under it. */
+  private async reveal(target: HTMLElement): Promise<void> {
+    const { offsetWidth, offsetHeight } = this.card().nativeElement;
+    const by = this.scrollNeeded(target, { width: offsetWidth, height: offsetHeight }, this.view());
+    if (by !== 0) await this.scrollSmoothly(target, by);
+  }
+
+  private async scrollSmoothly(element: HTMLElement, by: number): Promise<void> {
+    this.window.scrollBy({ top: by, behavior: 'smooth' });
+    await this.still(element);
+  }
+
+  /** Waits until `element` stops moving: a scroll, or a sheet still sliding in. */
+  private async still(element: HTMLElement): Promise<void> {
+    const deadline = Date.now() + STILL_TIMEOUT_MS;
+    let last = NaN;
+    // Twice in the same place: a scroll takes a moment to start.
+    for (let same = 0; same < 2 && this.alive && Date.now() < deadline; ) {
+      await this.wait(50);
+      const { top } = element.getBoundingClientRect();
+      same = top === last ? same + 1 : 0;
+      last = top;
+    }
+  }
+
+  private wait(ms: number): Promise<void> {
+    return new Promise((resolve) => this.window.setTimeout(resolve, ms));
   }
 
   /** Null when there is nothing to show (no such game, or it could not be loaded). */
@@ -299,8 +437,8 @@ export class DemoTour {
     return run ? `/games/${game.id}/experiences/${run.id}` : null;
   }
 
-  private waitFor(selector: string): Promise<HTMLElement | null> {
-    const deadline = Date.now() + TARGET_TIMEOUT_MS;
+  private waitFor(selector: string, timeout = TARGET_TIMEOUT_MS): Promise<HTMLElement | null> {
+    const deadline = Date.now() + timeout;
     return new Promise((resolve) => {
       const look = () => {
         const found = this.find(selector);
@@ -330,7 +468,7 @@ export class DemoTour {
     const card = { width: element.offsetWidth, height: element.offsetHeight };
     const view = this.view();
     this.screen.set({ width: view.width, height: view.height });
-    this.tab.set(this.tabOf(this.section?.path));
+    this.tab.set(this.away() ? null : this.tabOf(this.section?.path));
     // A page that draws its loaded state anew replaces the element.
     const selector = this.step().target;
     if (selector && this.target && !this.target.isConnected) this.target = this.find(selector);
@@ -348,12 +486,17 @@ export class DemoTour {
 
   /** Brings the target under the top bar unless all of it is already in view. */
   private scrollTo(target: HTMLElement, card: { width: number; height: number }, view: TourView): void {
+    const by = this.scrollNeeded(target, card, view);
+    if (by !== 0) this.window.scrollBy(0, by);
+  }
+
+  private scrollNeeded(target: HTMLElement, card: { width: number; height: number }, view: TourView): number {
     const rect = target.getBoundingClientRect();
     const { top, bottom } = rect;
     const limit = litLimit(rect, card, view);
     const wanted = view.top + SPOT_PAD * 2;
-    if (top >= wanted - 1 && bottom + SPOT_PAD <= limit) return;
-    if (Math.abs(top - wanted) > 1) this.window.scrollBy(0, top - wanted);
+    if (top >= wanted - 1 && bottom + SPOT_PAD <= limit) return 0;
+    return Math.abs(top - wanted) > 1 ? top - wanted : 0;
   }
 
   /** The visible tab of `path`; phones have none for Sync, which is in the account menu. */
