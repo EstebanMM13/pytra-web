@@ -24,8 +24,9 @@
   </header>
 
   <!-- Month bar: the navigation and the month's summary, or a way out of an empty month -->
+  <!-- Raised: each card blurs its backdrop, a stacking context of its own, so the month menu would open under the next card. -->
   <section
-    class="rounded-[14px] border border-card-border card-glass p-3 sm:p-[18px] md:p-[22px]"
+    class="relative z-10 rounded-[14px] border border-card-border card-glass p-3 sm:p-[18px] md:p-[22px]"
     data-month-bar
   >
     <div class="flex flex-wrap items-center gap-1">
