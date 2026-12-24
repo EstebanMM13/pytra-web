@@ -2072,47 +2072,51 @@
         "text": "Aquí guardas a qué has jugado, cuántas horas y qué te ha parecido. Te enseñamos lo principal en un minuto."
       },
       "home": {
-        "title": "Inicio: a qué estás jugando",
+        "title": "A qué estás jugando",
         "text": "Tus partidas en curso, las horas de la semana y lo que llevas de año, nada más entrar."
       },
       "library": {
-        "title": "Biblioteca: todos tus juegos",
+        "title": "Todos tus juegos",
         "text": "Busca, filtra y ordena tu colección. Pulsa una carátula para abrir la ficha del juego."
       },
       "game": {
+        "page": "Ficha de un juego",
         "title": "Cada partida cuenta",
         "text": "Un juego puede tener varias partidas. Cada una lleva sus horas, su nota y su estado: en curso, completada, abandonada…"
       },
       "run": {
+        "page": "Una partida",
         "title": "Dentro de una partida",
         "text": "Aquí ves su nota, sus horas y sus fechas. Más abajo queda tu reseña, con lo mejor y lo peor."
       },
       "online": {
+        "page": "Un juego online",
         "title": "Los juegos online van aparte",
         "text": "Como no tienen final, no llevan partidas: guardas las horas totales, una nota y dónde juegas. Si un juego tiene campaña y online, lleva las dos cosas."
       },
       "stats": {
-        "title": "Estadísticas: tu historia en datos",
+        "title": "Tu historia en datos",
         "text": "Horas, partidas, platinos y nota media de un vistazo."
       },
       "period": {
         "title": "De siempre o año a año",
         "text": "Con este botón cambias entre todo el historial y un año concreto. Se aplica a todas las pestañas de Estadísticas."
       },
-      "habits": {
-        "title": "Hábitos: cuándo juegas",
-        "text": "Cada cuadro es un día: cuanto más intenso el color, más horas. En las otras pestañas tienes rankings, sagas, géneros y estudios."
+      "year": {
+        "page": "Un año",
+        "title": "Lo mejor de cada año",
+        "text": "Al elegir un año ves tu GOTY, que sale solo de tus notas, tus sorpresas y tus decepciones. En las otras pestañas tienes rankings, sagas, géneros y hábitos."
       },
       "diary": {
-        "title": "Diario: día a día",
+        "title": "Día a día",
         "text": "Apunta a qué juegas cada día. Las horas se suman solas a tus partidas."
       },
       "sync": {
-        "title": "Sincronizar: menos trabajo",
+        "title": "Menos trabajo",
         "text": "Vincula Steam o PlayStation para traer tus juegos y tus horas sin escribirlos a mano."
       },
       "add": {
-        "title": "Añadir: siempre a mano",
+        "title": "Siempre a mano",
         "text": "Desde aquí apuntas el día o añades una partida, un juego o una saga, estés donde estés."
       },
       "finish": {

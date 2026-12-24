@@ -2072,47 +2072,51 @@
         "text": "This is where you keep what you have played, for how long and what you thought of it. Here are the basics, in a minute."
       },
       "home": {
-        "title": "Home: what you are playing",
+        "title": "What you are playing",
         "text": "Your current runs, this week's hours and your year so far, as soon as you come in."
       },
       "library": {
-        "title": "Library: all your games",
+        "title": "All your games",
         "text": "Search, filter and sort your collection. Pick a cover to open the game's page."
       },
       "game": {
+        "page": "A game's page",
         "title": "Every run counts",
         "text": "A game can have several runs. Each has its own hours, rating and status: in progress, completed, dropped…"
       },
       "run": {
+        "page": "A run",
         "title": "Inside a run",
         "text": "Its rating, hours and dates are here. Further down is your review, with the best and the worst."
       },
       "online": {
+        "page": "An online game",
         "title": "Online games work differently",
         "text": "They have no ending, so they have no runs: you keep the total hours, a rating and where you play. A game with a campaign and online play has both."
       },
       "stats": {
-        "title": "Stats: your history in numbers",
+        "title": "Your history in numbers",
         "text": "Hours, runs, platinums and average rating at a glance."
       },
       "period": {
         "title": "All time or year by year",
         "text": "This button switches between your whole history and a single year. It applies to every Stats tab."
       },
-      "habits": {
-        "title": "Habits: when you play",
-        "text": "Each square is a day: the stronger its colour, the more hours. The other tabs have rankings, sagas, genres and studios."
+      "year": {
+        "page": "A year",
+        "title": "The best of each year",
+        "text": "Pick a year to see your GOTY, worked out from your ratings, your surprises and your disappointments. The other tabs have rankings, sagas, genres and habits."
       },
       "diary": {
-        "title": "Diary: day by day",
+        "title": "Day by day",
         "text": "Log what you play each day. The hours are added to your runs on their own."
       },
       "sync": {
-        "title": "Sync: less typing",
+        "title": "Less typing",
         "text": "Link Steam or PlayStation to bring in your games and hours without entering them by hand."
       },
       "add": {
-        "title": "Add: always at hand",
+        "title": "Always at hand",
         "text": "Log your day or add a run, a game or a saga from here, wherever you are."
       },
       "finish": {

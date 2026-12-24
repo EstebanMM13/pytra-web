@@ -1,6 +1,7 @@
 import { Experience } from '../../core/models/experience.model';
 import { Game } from '../../core/models/game.model';
-import { TOUR_STEPS, litLimit, tourGame, tourLayout, tourOnlineGame, tourRun } from './tour.logic';
+import { YearStat } from '../../core/models/stats.model';
+import { TOUR_STEPS, litLimit, tourGame, tourLayout, scrimPath, tabRing, tourOnlineGame, tourRun, tourYear } from './tour.logic';
 
 const game = (id: number, experienceCount: number | null, name = '') => ({ id, experienceCount, name }) as Game;
 
@@ -42,8 +43,36 @@ describe('tourRun', () => {
   });
 });
 
+describe('tourYear', () => {
+  const year = (value: number, experienceCount: number) => ({ year: value, experienceCount }) as YearStat;
+
+  it('picks the newest year with enough runs', () => {
+    expect(tourYear([year(2024, 30), year(2026, 2), year(2025, 5)])).toBe(2025);
+    expect(tourYear([year(2026, 2)])).toBeNull();
+  });
+});
+
+describe('tabRing', () => {
+  it('leaves room around the tab but never leaves the screen', () => {
+    const screen = { width: 375, height: 760 };
+    expect(tabRing({ left: 100, top: 700, width: 70, height: 40 }, screen)).toEqual({ left: 96, top: 696, width: 78, height: 48 });
+    expect(tabRing({ left: 0, top: 705, width: 75, height: 55 }, screen)).toEqual({ left: 4, top: 701, width: 75, height: 55 });
+    expect(tabRing({ left: 300, top: 705, width: 75, height: 40 }, screen)).toEqual({ left: 296, top: 701, width: 75, height: 48 });
+  });
+});
+
+describe('scrimPath', () => {
+  it('has the same commands for an open and a closed hole, so it can animate', () => {
+    const view = { width: 100, height: 200 };
+    const commands = (width: number) => scrimPath(view, { left: 5, top: 5, width, height: width }, { left: 0, top: 0, width: 0, height: 0 }).replace(/[^a-zA-Z]/g, '');
+    expect(commands(60)).toBe(commands(0));
+    expect(scrimPath(view, { left: 5, top: 5, width: 0, height: 0 }, { left: 0, top: 0, width: 0, height: 0 })).not.toContain('NaN');
+  });
+});
+
 describe('TOUR_STEPS', () => {
-  it('opens and closes with a centred card and lights something in between', () => {
+  it('opens and closes with a centred card and lights something, in a named section, in between', () => {
+    expect(TOUR_STEPS.map((step) => !!step.section)).toEqual(TOUR_STEPS.map((step) => !!step.target));
     expect(TOUR_STEPS.map((step) => !!step.target)).toEqual([false, ...Array(TOUR_STEPS.length - 2).fill(true), false]);
   });
 });

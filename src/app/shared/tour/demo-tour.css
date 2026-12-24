@@ -10,13 +10,20 @@
   view-transition-name: pt-tour;
 }
 
+.tour-scrim {
+  position: absolute;
+  inset: 0;
+  background: rgb(8 7 10 / 74%);
+  transition: clip-path calc(420ms * var(--pt-motion)) cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Rings of the two holes: same radius and timing as the holes (SPOT_RADIUS, TAB_RADIUS). */
 .tour-spot {
   position: absolute;
   border-radius: 18px;
   box-shadow:
     0 0 0 2px var(--pt-brand-light),
-    0 0 28px 4px color-mix(in srgb, var(--pt-brand-light) 55%, transparent),
-    0 0 0 200vmax rgb(8 7 10 / 74%);
+    0 0 28px 4px color-mix(in srgb, var(--pt-brand-light) 55%, transparent);
   transition-property: left, top, width, height, box-shadow;
   transition-duration: calc(420ms * var(--pt-motion));
   transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
@@ -25,8 +32,11 @@
 .tour-spot-closed {
   box-shadow:
     0 0 0 0 transparent,
-    0 0 0 0 transparent,
-    0 0 0 200vmax rgb(8 7 10 / 74%);
+    0 0 0 0 transparent;
+}
+
+.tour-tab {
+  border-radius: 12px;
 }
 
 .tour-card {

@@ -1,14 +1,32 @@
 import { LucideIconInput } from '@lucide/angular';
 import { Experience } from '../../core/models/experience.model';
 import { Game } from '../../core/models/game.model';
+import { YearStat } from '../../core/models/stats.model';
 import { ICONS } from '../ui/icons';
 
-export interface TourStep {
-  /** Texts: `tour.steps.<key>.title` and `.text`. */
-  key: string;
+/** A part of the app as its navigation names it; `path` is its tab, lit while a step is in it. */
+export interface TourSection {
+  label: string;
   icon: LucideIconInput;
-  /** Page of the step, or the one of what `tourGame`, `tourRun` (a run of that game) or `tourOnlineGame` picks. */
-  route: string | 'game' | 'run' | 'online';
+  path?: string;
+}
+
+const HOME: TourSection = { label: 'nav.home', icon: ICONS.house, path: '/dashboard' };
+const LIBRARY: TourSection = { label: 'nav.games', icon: ICONS.library, path: '/games' };
+const STATS: TourSection = { label: 'nav.stats', icon: ICONS.chartColumn, path: '/stats' };
+const DIARY: TourSection = { label: 'nav.diary', icon: ICONS.calendarDays, path: '/diary' };
+const SYNC: TourSection = { label: 'nav.sync', icon: ICONS.refreshCw, path: '/sync' };
+const ADD: TourSection = { label: 'nav.add', icon: ICONS.plus };
+
+export interface TourStep {
+  /** Texts: `tour.steps.<key>.title` and `.text`, plus `.page` with `page`. */
+  key: string;
+  /** Where the step is, shown at the top of the card; none: the brand (welcome and end). */
+  section?: TourSection;
+  /** A page inside the section, named after it. */
+  page?: boolean;
+  /** Page of the step, or the one of what `tourGame`, `tourRun` (a run of that game), `tourOnlineGame` or `tourYear` picks. */
+  route: string | 'game' | 'run' | 'online' | 'year';
   /** What the light points at (the first visible match); none: a centred card. */
   target?: string;
   /** Part of the fixed chrome: never scrolled to. */
@@ -18,19 +36,19 @@ export interface TourStep {
 }
 
 export const TOUR_STEPS: readonly TourStep[] = [
-  { key: 'welcome', icon: ICONS.sparkles, route: '/dashboard' },
-  { key: 'home', icon: ICONS.house, route: '/dashboard', target: '[data-playing]' },
-  { key: 'library', icon: ICONS.library, route: '/games', target: '[data-library-toolbar]' },
-  { key: 'game', icon: ICONS.gamepad2, route: 'game', target: '[data-game-runs]' },
-  { key: 'run', icon: ICONS.star, route: 'run', target: '[data-run-figures]' },
-  { key: 'online', icon: ICONS.globe, route: 'online', target: 'app-online-playtime-card' },
-  { key: 'stats', icon: ICONS.chartColumn, route: '/stats', target: '[data-hub-hero]' },
-  { key: 'period', icon: ICONS.calendar, route: '/stats', target: '[data-period-button]', atTop: true },
-  { key: 'habits', icon: ICONS.flame, route: '/stats/habits', target: '[data-activity-hero]' },
-  { key: 'diary', icon: ICONS.calendarDays, route: '/diary', target: '[data-calendar-card]' },
-  { key: 'sync', icon: ICONS.refreshCw, route: '/sync', target: '[data-sync-accounts]' },
-  { key: 'add', icon: ICONS.plus, route: '/dashboard', target: '[data-add-menu] > button', fixed: true },
-  { key: 'finish', icon: ICONS.trophy, route: '/dashboard' },
+  { key: 'welcome', route: '/dashboard' },
+  { key: 'home', section: HOME, route: '/dashboard', target: '[data-playing]' },
+  { key: 'library', section: LIBRARY, route: '/games', target: '[data-library-toolbar]' },
+  { key: 'game', section: LIBRARY, page: true, route: 'game', target: '[data-game-runs]' },
+  { key: 'run', section: LIBRARY, page: true, route: 'run', target: '[data-run-figures]' },
+  { key: 'online', section: LIBRARY, page: true, route: 'online', target: 'app-online-playtime-card' },
+  { key: 'stats', section: STATS, route: '/stats', target: '[data-hub-hero]' },
+  { key: 'period', section: STATS, route: '/stats', target: '[data-period-button]', atTop: true },
+  { key: 'year', section: STATS, page: true, route: 'year', target: '[data-hub-best]' },
+  { key: 'diary', section: DIARY, route: '/diary', target: '[data-calendar-card]' },
+  { key: 'sync', section: SYNC, route: '/sync', target: '[data-sync-accounts]' },
+  { key: 'add', section: ADD, route: '/dashboard', target: '[data-add-menu] > button', fixed: true },
+  { key: 'finish', route: '/dashboard' },
 ];
 
 /** Demo games chosen for the tour: Celeste has a finished run with its review and a dropped one. */
@@ -62,6 +80,15 @@ export function tourRun(runs: readonly Experience[]): Experience | null {
   return completed.find((run) => run.summary) ?? completed[0] ?? runs[0] ?? null;
 }
 
+/** Runs that make a year worth showing: early in January the new one has almost none. */
+const YEAR_MIN_RUNS = 5;
+
+/** The newest year with enough runs to have its best games, or null. */
+export function tourYear(years: readonly YearStat[]): number | null {
+  const full = years.filter((year) => year.experienceCount >= YEAR_MIN_RUNS).map((year) => year.year);
+  return full.length > 0 ? Math.max(...full) : null;
+}
+
 export interface Box {
   left: number;
   top: number;
@@ -74,7 +101,7 @@ export interface TourView {
   height: number;
   /** Bottom of the top bar: the light and the card stay below it, unless the target is in the bar. */
   top: number;
-  /** Safe area at the bottom of the screen. */
+  /** Bottom of the screen the card keeps clear: the phone's tab bar, or the safe area. */
   bottom: number;
 }
 
@@ -102,6 +129,44 @@ function litArea(target: Box, view: TourView, bottomLimit: number): Box {
   const top = Math.max(EDGE / 2, target.top - SPOT_PAD);
   const bottom = Math.min(bottomLimit, target.top + target.height + SPOT_PAD);
   return { left, top, width: Math.max(0, right - left), height: Math.max(0, bottom - top) };
+}
+
+/** `box` grown by `pad` on each side. */
+export function grow({ left, top, width, height }: Box, pad: number): Box {
+  return { left: left - pad, top: top - pad, width: width + pad * 2, height: height + pad * 2 };
+}
+
+/** Room between a tab and its ring, and between that ring and the edge of the screen. */
+const TAB_PAD = 4;
+
+/** Ring of a tab: tabs that touch the edge of the screen (phones) keep theirs whole inside it. */
+export function tabRing(tab: Box, screen: { width: number; height: number }): Box {
+  const { left, top, width, height } = grow(tab, TAB_PAD);
+  const x = Math.max(TAB_PAD, left);
+  const y = Math.max(TAB_PAD, top);
+  return {
+    left: x,
+    top: y,
+    width: Math.min(left + width, screen.width - TAB_PAD) - x,
+    height: Math.min(top + height, screen.height - TAB_PAD) - y,
+  };
+}
+
+/** Rounded rectangle as path commands: always the same ones, so CSS can animate between two of them. */
+function roundRect({ left, top, width, height }: Box, radius: number): string {
+  const r = Math.min(radius, width / 2, height / 2);
+  const corner = (x: number, y: number) => `a${r} ${r} 0 0 1 ${x} ${y}`;
+  const [w, h] = [width - r * 2, height - r * 2];
+  return `M${left + r} ${top}h${w}${corner(r, r)}v${h}${corner(-r, r)}h${-w}${corner(-r, -r)}v${-h}${corner(r, -r)}Z`;
+}
+
+/** Corner radius of the light and of the lit tab (the same as their rings). */
+export const SPOT_RADIUS = 18;
+export const TAB_RADIUS = 12;
+
+/** clip-path of the dimmed layer: the whole screen but the light and the lit tab. */
+export function scrimPath(view: { width: number; height: number }, spot: Box, tab: Box): string {
+  return `path(evenodd, "M0 0H${view.width}V${view.height}H0Z${roundRect(spot, SPOT_RADIUS)}${roundRect(tab, TAB_RADIUS)}")`;
 }
 
 /** Lowest edge the target can reach without the card covering it: a card at its side leaves it the whole height. */

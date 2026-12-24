@@ -134,6 +134,7 @@
         (click)="menuOpen.set(!menuOpen())"
         class="flex size-10 items-center justify-center rounded-full"
         [attr.aria-label]="'nav.menu' | translate"
+        data-account-button
         aria-haspopup="menu"
         [attr.aria-expanded]="menuOpen()"
       >
@@ -212,6 +213,7 @@
   style="view-transition-name: pt-bottom-nav"
   class="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 items-start border-t border-border nav-glass pt-2.5 pb-[max(env(safe-area-inset-bottom),12px)] text-caption text-muted md:hidden"
   [attr.aria-label]="'nav.mainNav' | translate"
+  data-mobile-nav
 >
   @for (tab of mobileTabsLeft; track tab.path) {
     <ng-container *ngTemplateOutlet="tabItem; context: { $implicit: tab }" />
@@ -256,6 +258,7 @@
   <a
     [routerLink]="tab.path"
     [attr.aria-current]="activeTab() === tab.path ? 'page' : null"
+    [attr.data-mobile-tab]="tab.path"
     class="flex min-w-0 flex-col items-center gap-1 rounded-md px-0.5 text-center leading-tight hyphens-auto wrap-break-word"
     [class]="activeTab() === tab.path ? '!text-brand-light' : ''"
   >

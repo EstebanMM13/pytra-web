@@ -16,6 +16,7 @@ import { LucideDynamicIcon } from '@lucide/angular';
 import { TranslatePipe } from '@ngx-translate/core';
 import { catchError, firstValueFrom, of } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
+import { StatsService } from '../../core/services/stats.service';
 import { ExperienceService } from '../../core/services/experience.service';
 import { GameService } from '../../core/services/game.service';
 import { TopBarVisibility } from '../navbar/top-bar-visibility';
@@ -24,17 +25,32 @@ import { closeOverlay, isTopOverlay, openOverlay, trapTab } from '../ui/overlay-
 import { PytraMark } from '../ui/pytra-mark';
 import { PytraWordmark } from '../ui/pytra-wordmark';
 import { DemoTourService } from './demo-tour.service';
-import { Box, SPOT_PAD, TOUR_STEPS, TourLayout, TourStep, TourView, litLimit, tourGame, tourLayout, tourOnlineGame, tourRun } from './tour.logic';
+import {
+  Box,
+  SPOT_PAD,
+  TOUR_STEPS,
+  TourLayout,
+  TourStep,
+  TourView,
+  litLimit,
+  scrimPath,
+  tabRing,
+  tourGame,
+  tourLayout,
+  tourOnlineGame,
+  tourRun,
+  tourYear,
+} from './tour.logic';
 
 /** How long a step waits for its target before showing its card without one. */
 export const TARGET_TIMEOUT_MS = 5000;
 
-const sameLayout = (a: TourLayout | null, b: TourLayout | null) => JSON.stringify(a) === JSON.stringify(b);
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 /**
- * Guided tour over the real app: it opens each page itself and lights the part a step talks about, with the
- * rest of the page dimmed and out of reach. The light and the card follow the target every frame, so data
- * arriving late or a rotated phone never leave them behind. Escape, the skip button and the browser's or
+ * Guided tour over the real app: it opens each page itself and lights the part a step talks about and the
+ * tab of the section it is in, with the rest of the page dimmed and out of reach. The light and the card
+ * follow the target every frame, so data arriving late or a rotated phone never leave them behind. Escape, the skip button and the browser's or
  * Android's back button end it. Navigations replace the history entry, so back never replays the tour.
  */
 @Component({
@@ -44,7 +60,18 @@ const sameLayout = (a: TourLayout | null, b: TourLayout | null) => JSON.stringif
   styleUrl: './demo-tour.css',
   template: `
     <div #root class="tour" data-tour>
-      <!-- The light: its huge shadow is the dimmed rest. Closed it is a point in the centre. -->
+      <!-- The dimmed page, with a hole for the light and another for the section's tab. Closed, a hole is a point. -->
+      <div class="tour-scrim" [style.clip-path]="scrim()" aria-hidden="true"></div>
+      <div
+        class="tour-spot tour-tab"
+        [class.tour-spot-closed]="!tab()"
+        [style.left.px]="tabBox().left"
+        [style.top.px]="tabBox().top"
+        [style.width.px]="tabBox().width"
+        [style.height.px]="tabBox().height"
+        aria-hidden="true"
+        data-tour-tab
+      ></div>
       <div
         class="tour-spot"
         [class.tour-spot-closed]="!layout()?.spot"
@@ -75,10 +102,18 @@ const sameLayout = (a: TourLayout | null, b: TourLayout | null) => JSON.stringif
         @for (current of [step()]; track current.key) {
           <div class="tour-content p-4 md:p-5" [attr.data-tour-step]="current.key">
             <div class="flex items-center justify-between gap-3">
-              @if (current.target) {
-                <span class="grid size-10 place-items-center rounded-xl bg-brand text-white shadow-[0_6px_18px_-4px_var(--pt-brand)]" aria-hidden="true">
-                  <svg [lucideIcon]="current.icon" [size]="20"></svg>
-                </span>
+              @if (current.section; as section) {
+                <p class="flex min-w-0 items-center gap-2.5" data-tour-section>
+                  <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-brand text-white shadow-[0_6px_18px_-4px_var(--pt-brand)]" aria-hidden="true">
+                    <svg [lucideIcon]="section.icon" [size]="20"></svg>
+                  </span>
+                  <span class="flex min-w-0 flex-col leading-tight">
+                    <span class="text-lead font-semibold text-brand-lighter">{{ section.label | translate }}</span>
+                    @if (current.page) {
+                      <span class="text-xs text-text-3">{{ 'tour.steps.' + current.key + '.page' | translate }}</span>
+                    }
+                  </span>
+                </p>
               } @else {
                 <span class="flex items-center gap-2.5" aria-hidden="true">
                   <app-pytra-mark class="tour-mark size-12" />
@@ -134,6 +169,7 @@ export class DemoTour {
   private readonly window = this.document.defaultView!;
   private readonly router = inject(Router);
   private readonly games = inject(GameService);
+  private readonly stats = inject(StatsService);
   private readonly runs = inject(ExperienceService);
   private readonly auth = inject(AuthService);
   private readonly tour = inject(DemoTourService);
@@ -150,18 +186,25 @@ export class DemoTour {
   protected readonly last = computed(() => this.shown() === TOUR_STEPS.length - 1);
   protected readonly progress = computed(() => ((this.shown() + 1) / TOUR_STEPS.length) * 100);
 
-  protected readonly layout = signal<TourLayout | null>(null, { equal: sameLayout });
+  protected readonly layout = signal<TourLayout | null>(null, { equal: same });
+  /** Tab of the section the step is in, where the navigation has one. */
+  protected readonly tab = signal<Box | null>(null, { equal: same });
+  private readonly screen = signal({ width: 0, height: 0 }, { equal: same });
   /** From the second frame on, so the card does not fly in from the corner. */
   protected readonly placed = signal(false);
-  protected readonly spot = computed<Box>(
-    () => this.layout()?.spot ?? { left: this.window.innerWidth / 2, top: this.window.innerHeight / 2, width: 0, height: 0 },
-  );
+  /** A closed hole: a point in the centre. */
+  private readonly point = computed<Box>(() => ({ left: this.screen().width / 2, top: this.screen().height / 2, width: 0, height: 0 }));
+  protected readonly spot = computed<Box>(() => this.layout()?.spot ?? this.point());
+  protected readonly tabBox = computed<Box>(() => this.tab() ?? this.point());
+  protected readonly scrim = computed(() => scrimPath(this.screen(), this.spot(), this.tabBox()));
   protected readonly cardTransform = computed(() => {
     const card = this.layout()?.card;
     return card ? `translate(${Math.round(card.left)}px, ${Math.round(card.top)}px)` : null;
   });
 
   private target: HTMLElement | null = null;
+  /** Section whose tab is lit: the next one as soon as its page starts to open. */
+  private section: TourStep['section'];
   /** The light stays closed while the page under it changes. */
   private closed = true;
   private frame = 0;
@@ -224,6 +267,7 @@ export class DemoTour {
       this.moving.set(false);
       return this.goTo(index + direction, direction);
     }
+    this.section = step.section;
     if (this.router.url !== route) {
       this.closed = true;
       await this.router.navigateByUrl(route, { replaceUrl: true }).catch(() => false);
@@ -242,6 +286,10 @@ export class DemoTour {
   /** Null when there is nothing to show (no such game, or it could not be loaded). */
   private async routeOf({ route }: TourStep): Promise<string | null> {
     if (route.startsWith('/')) return route;
+    if (route === 'year') {
+      const year = tourYear(await firstValueFrom(this.stats.getByYear().pipe(catchError(() => of([]))), { defaultValue: [] }));
+      return year === null ? null : `/stats?year=${year}`;
+    }
     const games = await firstValueFrom(this.games.findAll().pipe(catchError(() => of([]))), { defaultValue: [] });
     const game = route === 'online' ? tourOnlineGame(games) : tourGame(games);
     if (!game) return null;
@@ -281,6 +329,8 @@ export class DemoTour {
     const element = this.card().nativeElement;
     const card = { width: element.offsetWidth, height: element.offsetHeight };
     const view = this.view();
+    this.screen.set({ width: view.width, height: view.height });
+    this.tab.set(this.tabOf(this.section?.path));
     // A page that draws its loaded state anew replaces the element.
     const selector = this.step().target;
     if (selector && this.target && !this.target.isConnected) this.target = this.find(selector);
@@ -306,13 +356,26 @@ export class DemoTour {
     if (Math.abs(top - wanted) > 1) this.window.scrollBy(0, top - wanted);
   }
 
+  /** The visible tab of `path`; phones have none for Sync, which is in the account menu. */
+  private tabOf(path: string | undefined): Box | null {
+    if (!path) return null;
+    const tab =
+      this.find(`[data-web-tab="${path}"], [data-mobile-tab="${path}"]`) ?? (path === '/sync' ? this.find('[data-account-button]') : null);
+    if (!tab) return null;
+    const { left, top, width, height } = tab.getBoundingClientRect();
+    return tabRing({ left, top, width, height }, this.screen());
+  }
+
   private view(): TourView {
     const bars = Array.from(this.document.querySelectorAll('.pt-top-bar'), (bar) => bar.getBoundingClientRect().bottom);
+    const height = this.window.innerHeight;
+    const tabBar = this.find('[data-mobile-nav]')?.getBoundingClientRect().height;
     return {
-      width: this.document.documentElement.clientWidth,
-      height: this.window.innerHeight,
+      // The layer's own width: the page's may include the room kept for the scrollbar.
+      width: this.root().nativeElement.clientWidth,
+      height,
       top: Math.max(0, ...bars),
-      bottom: parseFloat(this.window.getComputedStyle(this.root().nativeElement).paddingBottom) || 0,
+      bottom: tabBar || parseFloat(this.window.getComputedStyle(this.root().nativeElement).paddingBottom) || 0,
     };
   }
 
