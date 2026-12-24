@@ -17,7 +17,7 @@ class Host {
 describe('ScrollRows', () => {
   afterEach(() => vi.restoreAllMocks());
 
-  it('is as tall as its first rows, scrolled or not, and as its content when they all fit', () => {
+  it('shows its first rows whole and a bit of the next, scrolled or not, and as its content when they all fit', () => {
     // The list starts at 100; its rows are 50 tall.
     let scrolled = 0;
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
@@ -27,13 +27,13 @@ describe('ScrollRows', () => {
     const fixture = TestBed.createComponent(Host);
     fixture.detectChanges();
     const list = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('[data-list]')!;
-    expect(list.style.maxHeight).toBe('150px');
+    expect(list.style.maxHeight).toBe('182px');
 
     scrolled = 40;
     Object.defineProperty(list, 'scrollTop', { value: 40 });
     fixture.componentInstance.rows.set([1, 2, 3, 4]);
     fixture.detectChanges();
-    expect(list.style.maxHeight).toBe('150px');
+    expect(list.style.maxHeight).toBe('182px');
 
     fixture.componentInstance.rows.set([1, 2, 3]);
     fixture.detectChanges();

@@ -1,9 +1,13 @@
 import { DestroyRef, Directive, ElementRef, afterEveryRender, inject, input } from '@angular/core';
 
+/** Room under the last whole row: the fade of `card-scroll` (styles.css) falls there, on the start of the next row. */
+const PEEK_PX = 32;
+
 /**
- * Caps a scrolling list at the exact height of its first `appScrollRows` rows (marked `data-scroll-row`),
- * whatever their size on this screen; with no more rows than that it is as tall as its content. For lists
- * whose size is a number of rows; the others use the `card-scroll` cap (styles.css).
+ * Caps a scrolling list so its first `appScrollRows` rows (marked `data-scroll-row`) show whole, whatever
+ * their size on this screen, with the next one peeking under them; with no more rows than that it is as
+ * tall as its content. For lists whose size is a number of rows; the others use the `card-scroll` cap
+ * (styles.css).
  */
 @Directive({ selector: '[appScrollRows]' })
 export class ScrollRows {
@@ -11,7 +15,7 @@ export class ScrollRows {
   private readonly list: HTMLElement = inject(ElementRef).nativeElement;
 
   constructor() {
-    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(() => this.fit()) : null;
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(() => requestAnimationFrame(() => this.fit())) : null;
     let watched: Element | null = null;
     afterEveryRender(() => {
       this.fit();
@@ -39,6 +43,6 @@ export class ScrollRows {
       return;
     }
     const height = last.getBoundingClientRect().bottom - this.list.getBoundingClientRect().top + this.list.scrollTop;
-    this.list.style.maxHeight = `${Math.ceil(height)}px`;
+    this.list.style.maxHeight = `${Math.ceil(height) + PEEK_PX}px`;
   }
 }
