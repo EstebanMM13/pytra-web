@@ -36,8 +36,8 @@ const FOCUSABLE =
  * Read-only demo: the dialog opens normally with a notice, and save shows the demo toast instead of
  * emitting (an inner form submitted with Enter is stopped too), so no dialog ever submits; writes
  * outside dialogs are stopped by the auth interceptor.
- * The host moves to <body> once rendered: an ancestor with a transform, filter or backdrop-filter
- * (e.g. a `card-glass` card) would otherwise turn the fixed overlay into one clipped to that ancestor.
+ * The host moves to <body> once rendered: an ancestor with a transform or filter, or a stacking context
+ * of its own (e.g. a `card-glass` card), would otherwise clip the fixed overlay or draw it under the page.
  */
 @Component({
   selector: 'app-modal-sheet',

@@ -147,11 +147,8 @@
 
   --pt-overlay: #0d0c0bcc;
 
-  /* Background aura (brand glow + colour blobs) and the translucent chrome/cards above it. */
-  --pt-aura: 28%;
-  --pt-blob: 14%;
-  --pt-blob-gold: 12%;
-  --pt-card: color-mix(in srgb, var(--pt-surface) 85%, transparent);
+  /* Background aura (brand glow) and the chrome/cards above it. */
+  --pt-aura: 18%;
   --pt-card-border: #ffffff14;
   --pt-card-shadow: none;
 
@@ -235,10 +232,7 @@
   --pt-overlay: #1f1f2299;
 
   /* A calm page: only a hint of brand glow and barely-there colour blobs (no warm cast), near-opaque soft grey cards. */
-  --pt-aura: 8%;
-  --pt-blob: 6%;
-  --pt-blob-gold: 5%;
-  --pt-card: color-mix(in srgb, var(--pt-surface) 94%, transparent);
+  --pt-aura: 5%;
   --pt-card-border: var(--pt-border);
   --pt-card-shadow: 0 1px 2px #1c1c1f12, 0 6px 18px -8px #1c1c1f29;
 
@@ -506,7 +500,7 @@
 @layer base {
   /*
    * The page colour lives on <html> only (it paints the canvas). <body> stays transparent so the
-   * fixed `.bg-aura` layer (z-index -1) shows between the canvas and the content.
+   * `.bg-aura` layer (z-index -1) shows between the canvas and the content.
    */
   html {
     background-color: var(--pt-bg);
@@ -882,96 +876,20 @@
 }
 
 /*
- * Background aura: a fixed layer behind everything (rendered once in the app root).
- * Lighter on phones: smaller blobs.
+ * Background aura: a single brand glow at the top of the page, behind everything (rendered once in the
+ * app root). It scrolls away with the page and has faded out before its lower edge.
  */
 .bg-aura {
-  position: fixed;
-  /* Bleeds past the viewport so the drift (±4% shift) never reveals the layer's edge as a strip. */
-  inset: -6%;
+  position: absolute;
+  inset: 0 0 auto;
+  height: 520px;
   z-index: -1;
   pointer-events: none;
-}
-
-/*
- * The aura drifts very slowly behind the page headers (transform / opacity on this one layer; its
- * gradients fade out long before the edges, so the shift never shows a border). Off with reduced
- * motion (motion.css).
- * Finite: four 28s legs (~2 min), then it rests on the `from` keyframe (`both` keeps that frame,
- * so there is no jump). The animation promotes the layer while it runs; no permanent will-change.
- */
-.bg-aura {
-  animation: pt-aura-drift 28s cubic-bezier(0.45, 0, 0.55, 1) 4 alternate both;
-  /* Colour blobs: brand behind the headers, violet on the left, a brand-gold blend top right, gold low right. */
-  background-image:
-    radial-gradient(
-      800px 380px at 50% -60px,
-      color-mix(in srgb, var(--pt-brand) var(--pt-aura), transparent),
-      transparent 72%
-    ),
-    radial-gradient(
-      700px 560px at -8% 45%,
-      color-mix(in srgb, var(--pt-brand-vivid) var(--pt-blob), transparent),
-      transparent 70%
-    ),
-    radial-gradient(
-      560px 420px at 105% 18%,
-      color-mix(in srgb, color-mix(in oklab, var(--pt-brand-vivid), var(--pt-gold)) var(--pt-blob), transparent),
-      transparent 70%
-    ),
-    radial-gradient(
-      760px 520px at 100% 105%,
-      color-mix(in srgb, var(--pt-gold) var(--pt-blob-gold), transparent),
-      transparent 70%
-    );
-}
-
-@keyframes pt-aura-drift {
-  from {
-    opacity: 0.85;
-    transform: translate3d(-4%, -1%, 0) scale(1);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(4%, 2%, 0) scale(1.08);
-  }
-}
-
-@media (width < 48rem) {
-  .bg-aura {
-    background-image:
-      radial-gradient(
-        600px 380px at 50% -60px,
-        color-mix(in srgb, var(--pt-brand) var(--pt-aura), transparent),
-        transparent 72%
-      ),
-      radial-gradient(
-        420px 420px at -20% 50%,
-        color-mix(in srgb, var(--pt-brand-vivid) var(--pt-blob), transparent),
-        transparent 70%
-      ),
-      radial-gradient(
-        520px 420px at 110% 105%,
-        color-mix(in srgb, var(--pt-gold) var(--pt-blob-gold), transparent),
-        transparent 70%
-      );
-  }
-}
-
-/*
- * Phones, touch devices and the native shell: a static aura. A full-viewport layer animating under
- * the blurred chrome and cards keeps the compositor (and the battery) busy for nothing.
- */
-@media (width < 48rem), (hover: none) {
-  .bg-aura {
-    animation: none;
-    will-change: auto;
-  }
-}
-
-[data-native] .bg-aura {
-  animation: none;
-  will-change: auto;
+  background-image: radial-gradient(
+    ellipse 70% 100% at 50% 0,
+    color-mix(in srgb, var(--pt-brand) var(--pt-aura), transparent),
+    transparent 75%
+  );
 }
 
 /*
@@ -992,7 +910,8 @@
     backdrop-filter: blur(16px);
   }
 
-  /* Native shell (Android WebView): solid bar, no blur (same reasoning as card-glass below). */
+  /* Native shell (Android WebView): solid bar, no blur: over the near-flat page it adds little, and blurred
+     layers are what Chromium's compositor fails to repaint after a theme switch. */
   &:where([data-native] *)::before {
     background: var(--pt-nav);
     -webkit-backdrop-filter: none;
@@ -1062,20 +981,15 @@ html {
   transition: none;
 }
 
-/* Cards (StatCard, page sections): translucent surface + blur. Pair with `border-card-border`. */
+/*
+ * Cards (StatCard, page sections): opaque surface. Pair with `border-card-border`. Each card is its own
+ * stacking context, so the layers inside it never mix with the page's (a popover that has to cover the
+ * next card needs its own card raised, as in the diary).
+ */
 @utility card-glass {
-  background-color: var(--pt-card);
+  background-color: var(--pt-surface);
   box-shadow: var(--pt-card-shadow);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
-  /*
-   * Native shell (Android WebView): no blur. Over the near-flat app background it adds little, and
-   * many blurred layers are what Chromium's compositor fails to repaint after a theme switch.
-   */
-  &:where([data-native] *) {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
+  isolation: isolate;
 }
 
 /*

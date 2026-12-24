@@ -2,7 +2,7 @@
  * Theme switches with a forced full repaint.
  *
  * Android WebView (Chromium) can leave composited layers unpainted when the theme's CSS custom
- * properties change in place: elements with `backdrop-filter` (card-glass, nav-glass) and
+ * properties change in place: elements with `backdrop-filter` (nav-glass) and
  * promoted layers keep stale/blank tiles until something invalidates them (a scroll, a
  * navigation). To avoid it, the swap runs under `<html data-theme-switching>`, which (styles.css)
  * drops `backdrop-filter` and transitions for a couple of frames: those layers are torn down and

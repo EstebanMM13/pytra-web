@@ -9,7 +9,7 @@ import { stashInstallPrompt } from './app/core/install-prompt-stash';
 // Before bootstrap so the first paint already uses the stored theme.
 applyStoredTheme();
 applyStoredMotion();
-// Native shell flag for CSS (e.g. card-glass drops its blur in the Android WebView).
+// Native shell flag for CSS (e.g. nav-glass drops its blur in the Android WebView).
 if (isNativePlatform()) {
   document.documentElement.dataset['native'] = '';
 } else {

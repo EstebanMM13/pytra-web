@@ -12,6 +12,7 @@ import {
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
+import { Stuck } from '../../shared/ui/stuck';
 import { Navbar } from '../../shared/navbar/navbar';
 import { ToastService } from '../../shared/toast/toast.service';
 import { PERIOD_PARAM, StatsPeriod } from './stats-period';
@@ -29,7 +30,7 @@ import { StatsTab, StatsTabs } from './stats-tabs';
  */
 @Component({
   selector: 'app-stats-layout',
-  imports: [Navbar, StatsPageHeader, StatsPeriodButton, StatsTabs],
+  imports: [Navbar, StatsPageHeader, StatsPeriodButton, StatsTabs, Stuck],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-navbar />
@@ -38,10 +39,12 @@ import { StatsTab, StatsTabs } from './stats-tabs';
       class="mx-auto flex max-w-7xl flex-col gap-4 px-5 pt-3 pb-8 md:gap-6 md:px-6 md:pt-10 md:pb-12 lg:px-10"
       [style.--stats-sticky-h.px]="stickyHeight()"
     >
-      <!-- A direct child of main, so it sticks for the whole page. -->
+      <!-- A direct child of main, so it sticks for the whole page. Its backdrop only shows while it is stuck,
+           so at rest it does not cut the page's glow. -->
       <div
         #sticky
-        class="pt-under-top-bar sticky z-20 -mx-5 flex flex-col gap-1.5 bg-bg/95 px-5 py-1.5 backdrop-blur-md sm:py-2 md:-mx-6 md:px-6 lg:-mx-10 lg:px-10"
+        class="pt-under-top-bar sticky z-20 -mx-5 flex flex-col gap-1.5 px-5 py-1.5 data-stuck:bg-bg/95 data-stuck:backdrop-blur-md sm:py-2 md:-mx-6 md:px-6 lg:-mx-10 lg:px-10"
+        appStuck
         data-stats-sticky
       >
         <div class="flex items-center gap-2">
