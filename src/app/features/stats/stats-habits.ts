@@ -74,8 +74,6 @@ interface HabitCountRow {
 export class StatsHabits {
   protected readonly icons = ICONS;
   protected readonly minSample = MIN_ABANDONMENT_SAMPLE;
-  /** As many rows as the length buckets beside it. */
-  protected readonly preview = 4;
   private readonly stats = inject(StatsService);
   private readonly format = statsFormat();
   /** The year on screen; null for all time. */

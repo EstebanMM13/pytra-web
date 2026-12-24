@@ -102,13 +102,12 @@
     </div>
   } @else {
     <!--
-      Max height, so a short list shrinks its card: about 5.5 rows on web and 3.5 on phones, which leaves
-      the last one cut and shows there is more. Focusable, so the keyboard can scroll it. Positioned, so the
+      The common cap of the cards, so a short list shrinks its card. Focusable, so the keyboard can scroll it. Positioned, so the
       hidden texts of its rows stay inside the scroll instead of stretching the card.
     -->
     <ul
       #list
-      class="scroll-list relative mt-0! max-h-[434px] pt-0! pr-0! md:max-h-[446px]"
+      class="card-scroll relative mt-0! pt-0! pr-0!"
       tabindex="0"
       [attr.aria-label]="'sync.pending.listLabel' | translate"
       (scroll)="onScroll($event)"

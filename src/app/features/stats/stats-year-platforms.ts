@@ -3,7 +3,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { StatsService } from '../../core/services/stats.service';
 import { SectionHeader } from '../../shared/ui/section-header';
 import { Skeleton } from '../../shared/ui/skeleton';
-import { STATS_LIST_PREVIEW, StatsBar, StatsBarList } from './stats-bar-list';
+import { StatsBar, StatsBarList } from './stats-bar-list';
 import { statsFormat } from './stats-format';
 import { StatsLoadError } from './stats-load-error';
 import { platformBars } from './stats-platform-bars';
@@ -22,7 +22,7 @@ import { statsSection } from './stats-section';
       <section class="rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
         <app-section-header class="mb-3" [label]="'stats.rankings.platforms' | translate" />
         @if (rows().length) {
-          <app-stats-bar-list [bars]="rows()" [limit]="preview" ranked data-platform-list />
+          <app-stats-bar-list [bars]="rows()" reversible ranked data-platform-list />
         } @else {
           <p class="py-6 text-center text-sm text-muted">{{ 'stats.platforms.empty' | translate }}</p>
         }
@@ -36,7 +36,6 @@ import { statsSection } from './stats-section';
 })
 export class StatsYearPlatforms {
   readonly year = input.required<number>();
-  protected readonly preview = STATS_LIST_PREVIEW;
   private readonly stats = inject(StatsService);
   private readonly format = statsFormat();
   private readonly colorOf = statsPlatformColors();

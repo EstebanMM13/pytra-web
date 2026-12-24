@@ -61,7 +61,7 @@
     <section class="flex flex-col rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
       <app-section-header class="mb-3" [label]="'stats.eras.years' | translate" />
       @if (yearRows().length) {
-        <app-stats-bar-list fill [bars]="yearRows()" [limit]="preview" ranked data-release-years />
+        <app-stats-bar-list fill [bars]="yearRows()" reversible ranked data-release-years />
       } @else {
         <p class="py-6 text-center text-sm text-muted">{{ 'stats.eras.noYears' | translate }}</p>
       }

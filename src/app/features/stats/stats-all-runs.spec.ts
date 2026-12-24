@@ -69,34 +69,38 @@ describe('Stats all runs', () => {
 
   afterEach(() => TestBed.resetTestingModule());
 
-  it('asks only the first page and shows ten runs, each with its year and status, opening the run', () => {
+  it('asks the first page and lists it inside the card, each run with its year and status, opening the run', () => {
     const server = api(12);
     const { el, names } = setup(server);
     expect(server.calls).toEqual([[0, 50, 'newest']]);
-    expect(names()).toHaveLength(10);
+    expect(names()).toHaveLength(12);
+    expect(el.querySelector('[data-runs-list]')!.classList).toContain('card-scroll');
     const first = el.querySelector('[data-run]')!;
     expect(first.getAttribute('href')).toBe('/games/1/experiences/10');
     expect(first.textContent).toContain('Run 1 · 2024');
     expect(first.querySelector('[data-run-role]')!.textContent).toContain('years.role.COMPLETED');
-    expect(el.querySelector('[data-runs-toggle]')!.textContent).toContain('years.showAll');
   });
 
-  it('reads the next page only when asked, then collapses once every run is listed', () => {
+  it('reads the next pages near the end of the scroll until every run is listed', () => {
     const server = api(120);
-    const { el, click, names } = setup(server);
-    click('[data-runs-toggle]');
-    expect(names()).toHaveLength(50);
+    const { el, names, fixture } = setup(server);
+    const list = el.querySelector<HTMLElement>('[data-runs-list]')!;
+    Object.defineProperties(list, { scrollHeight: { value: 4000 }, clientHeight: { value: 400 } });
+    const scroll = (top: number) => {
+      list.scrollTop = top;
+      list.dispatchEvent(new Event('scroll'));
+      fixture.detectChanges();
+    };
+    scroll(500);
     expect(server.calls).toHaveLength(1);
-    expect(el.querySelector('[data-runs-toggle]')!.textContent).toContain('stats.games.moreRuns');
-    click('[data-runs-toggle]');
+    scroll(3200);
     expect(server.calls.at(-1)).toEqual([1, 50, 'newest']);
     expect(names()).toHaveLength(100);
-    click('[data-runs-toggle]');
+    scroll(3200);
     expect(names()).toHaveLength(120);
     expect(names()[119]).toBe('Game 120');
-    expect(el.querySelector('[data-runs-toggle]')!.textContent).toContain('years.showLess');
-    click('[data-runs-toggle]');
-    expect(names()).toHaveLength(10);
+    scroll(3600);
+    expect(server.calls).toHaveLength(3);
   });
 
   it('flips to oldest first from the first page and reloads after a run is saved', () => {
@@ -112,9 +116,7 @@ describe('Stats all runs', () => {
     expect(server.calls).toHaveLength(3);
   });
 
-  it('hides "show all" with ten runs or fewer and offers a retry when the list fails', () => {
-    expect(setup(api(10)).el.querySelector('[data-runs-toggle]')).toBeNull();
-    TestBed.resetTestingModule();
+  it('offers a retry when the list fails', () => {
     const { el } = setup({ getRuns: () => throwError(() => new Error('down')) });
     expect(el.querySelector('app-stats-load-error')).not.toBeNull();
     expect(el.querySelector('[data-all-runs]')).toBeNull();

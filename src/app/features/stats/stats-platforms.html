@@ -35,7 +35,7 @@
         <app-segmented size="sm" tone="neutral" [options]="rankingOptions" [(value)]="ranking" data-ranking />
       </app-section-header>
       @if (rows().length) {
-        <app-stats-bar-list fill [bars]="rows()" [limit]="preview" [tone]="ranking() === 'rating' ? 'gold' : 'brand'" ranked data-platform-list />
+        <app-stats-bar-list fill [bars]="rows()" reversible [tone]="ranking() === 'rating' ? 'gold' : 'brand'" ranked data-platform-list />
       } @else {
         <p class="py-6 text-center text-sm text-muted">{{ (ranking() === 'rating' ? 'common.noData' : 'stats.platforms.empty') | translate }}</p>
       }
@@ -54,7 +54,7 @@
           <!-- From lg the list takes the height the platforms card gives the row (it never stretches it) and
                scrolls inside it when the history is longer; the legend stays at the bottom of the card. -->
           <div class="relative flex flex-1 flex-col lg:min-h-64">
-          <ul class="flex flex-1 flex-col lg:absolute lg:inset-0 lg:scroll-list lg:-mx-2 lg:pr-2! lg:pl-2" data-platform-years>
+          <ul class="card-scroll -mx-2 flex flex-1 flex-col pr-2! pl-2 lg:absolute lg:inset-0 lg:max-h-none" data-platform-years>
             @for (y of years(); track y.year) {
               <li class="border-t border-divider first:border-t-0" [class]="years().length > 2 ? 'flex shrink-0 grow flex-col justify-center' : ''">
                 <a

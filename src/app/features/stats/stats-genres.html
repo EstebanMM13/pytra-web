@@ -45,7 +45,7 @@
         <app-segmented size="sm" tone="neutral" [options]="rankingOptions" [(value)]="ranking" data-ranking />
       </app-section-header>
       @if (rows().length) {
-        <app-stats-bar-list fill [bars]="rows()" [limit]="preview" [tone]="ranking() === 'rating' ? 'gold' : 'brand'" ranked data-genre-list />
+        <app-stats-bar-list fill [bars]="rows()" reversible [tone]="ranking() === 'rating' ? 'gold' : 'brand'" ranked data-genre-list />
       } @else {
         <p class="py-6 text-center text-sm text-muted" data-genres-empty>
           {{ (ranking() === 'rating' ? 'common.noData' : 'stats.genres.empty') | translate }}

@@ -849,8 +849,6 @@
       "POSTGAME": "Postgame",
       "PLAYING": "En curso"
     },
-    "showAll": "Ver las {{count}} partidas",
-    "showLess": "Ver menos",
     "loadError": "No se pudo cargar el resumen del año.",
     "note": {
       "summary": "Resumen del año",
@@ -1961,11 +1959,8 @@
       "orderLabel": "Ordenar por",
       "yearRuns": "Partidas de {{year}}",
       "runs": "Partidas",
-      "allRuns": "Todas tus partidas",
-      "moreRuns": "Ver {{count}} más"
+      "allRuns": "Todas tus partidas"
     },
-    "showAll": "Ver todos ({{total}})",
-    "showLess": "Ver menos",
     "order": {
       "descending": "Mayor a menor",
       "ascending": "Menor a mayor"

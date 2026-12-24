@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { LucideDynamicIcon } from '@lucide/angular';
@@ -14,15 +14,15 @@ import { Skeleton } from '../../shared/ui/skeleton';
 import { StatsLoadError } from './stats-load-error';
 import { ROLE_TEXT, yearRunRole } from './stats-year.logic';
 
-/** Rows before "show all". */
-export const ALL_RUNS_PREVIEW = 10;
 /** Runs asked per request: the API's largest page, so a long history takes few requests. */
 export const ALL_RUNS_PAGE_SIZE = 50;
+/** Distance to the end of the scroll (px) at which the next page is asked: about eight rows. */
+const LOAD_AHEAD_PX = 600;
 
 /**
- * Every run of the user (the games tab without a year): newest first unless flipped, ten rows until
- * "show all". The API serves a page at a time, so only the first page is read on open and the next
- * ones when asked; a saved run reloads the first page.
+ * Every run of the user (the games tab without a year): newest first unless flipped, scrolling
+ * inside the card. The API serves a page at a time, so only the first page is read on open and the next
+ * ones near the end of the scroll; a saved run reloads the first page.
  */
 @Component({
   selector: 'app-stats-all-runs',
@@ -35,7 +35,6 @@ export const ALL_RUNS_PAGE_SIZE = 50;
 export class StatsAllRuns {
   protected readonly icons = ICONS;
   protected readonly roleText = ROLE_TEXT;
-  protected readonly preview = ALL_RUNS_PREVIEW;
   private readonly stats = inject(StatsService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -46,17 +45,12 @@ export class StatsAllRuns {
   protected readonly failed = signal(false);
   /** A next page is on its way. */
   protected readonly loadingMore = signal(false);
-  protected readonly expanded = signal(false);
+  private readonly list = viewChild<ElementRef<HTMLElement>>('list');
   private readonly retry$ = new Subject<void>();
   private more: Subscription | null = null;
 
-  protected readonly visibleRuns = computed(() => {
-    const runs = this.runs() ?? [];
-    return this.expanded() ? runs : runs.slice(0, ALL_RUNS_PREVIEW);
-  });
-  /** Runs not read yet: the next "show more" asks up to a page of them. */
-  protected readonly unread = computed(() => this.total() - (this.runs()?.length ?? 0));
-  protected readonly nextCount = computed(() => Math.min(ALL_RUNS_PAGE_SIZE, this.unread()));
+  /** Runs not read yet. */
+  private readonly unread = computed(() => this.total() - (this.runs()?.length ?? 0));
 
   constructor() {
     combineLatest([
@@ -90,15 +84,10 @@ export class StatsAllRuns {
     this.order.set(this.order() === 'newest' ? 'oldest' : 'newest');
   }
 
-  /** Expands the preview, then reads the next page each time until every run is listed; the last tap collapses. */
-  protected toggle(): void {
-    if (!this.expanded()) {
-      this.expanded.set(true);
-    } else if (this.unread() > 0) {
-      this.loadMore();
-    } else {
-      this.expanded.set(false);
-    }
+  protected onScroll(): void {
+    const list = this.list()?.nativeElement;
+    if (!list || this.unread() <= 0) return;
+    if (list.scrollHeight - list.scrollTop - list.clientHeight < LOAD_AHEAD_PX) this.loadMore();
   }
 
   private loadMore(): void {

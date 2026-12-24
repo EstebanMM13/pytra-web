@@ -36,7 +36,7 @@
           <span class="shrink-0 text-xs text-faint" data-ranking-hint>{{ r.hint }}</span>
         }
       </app-section-header>
-      <app-stats-bar-list [bars]="r.rows" [limit]="preview" [tone]="r.tone" ranked>
+      <app-stats-bar-list [bars]="r.rows" reversible [tone]="r.tone" ranked>
         <div barListStart class="min-w-0 sm:hidden">
           @if (r.key === 'mostPlayed') {
             <app-segmented

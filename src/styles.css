@@ -718,15 +718,6 @@
   }
 }
 
-/*
- * Bounded lists inside cards. `scroll-list` gives a capped list its internal scroll with a thin,
- * theme-aware scrollbar; pair it with a max-height sized to N rows + gaps + its 2px top padding
- * (e.g. max-h-[328px] = 4 x 74px rows + 3 x 10px gaps + 2px). The padding (pulled back by a matching
- * negative margin, so the list does not move) keeps the top row's hover-lift border from being
- * clipped by the scroll box. Prefix both with md: when the list is
- * primary content, so phones keep natural page scroll. `scroll-thin` only styles the scrollbar,
- * for containers that already manage their own overflow and padding (dropdowns, popovers).
- */
 /* Clickable cards/rows: 1px lift + stronger border on hover (pointer devices), a press shrink, no motion with reduced motion (--pt-motion: 0). */
 @utility hover-lift {
   transition-property: transform, scale, border-color, background-color;
@@ -1018,6 +1009,45 @@ html {
   padding-right: 4px;
   scrollbar-width: thin;
   scrollbar-color: var(--pt-border-strong) transparent;
+}
+
+/*
+ * Lists inside cards: a card never takes the screen over. One that can grow scrolls inside past about half
+ * the screen (`card-scroll`), or past a few lines when its rows are a single line of text in a side card
+ * (`card-scroll-sm`). No "show all" that stretches the page, and the same on phones and web. Not for the
+ * list a page is made of (library, sagas, a saga's games): that one is the page and scrolls with it.
+ * The last rows fade while there is more below.
+ */
+@property --pt-scroll-fade {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes pt-scroll-fade {
+  from,
+  96% {
+    --pt-scroll-fade: 32px;
+  }
+  to {
+    --pt-scroll-fade: 0px;
+  }
+}
+
+@utility card-scroll {
+  @apply scroll-list;
+  max-height: clamp(15rem, 55svh, 32rem);
+  /* Tied to its own scroll: without anything to scroll the timeline is inactive and nothing fades. */
+  @supports (animation-timeline: scroll(self)) {
+    mask-image: linear-gradient(#000 calc(100% - var(--pt-scroll-fade)), transparent);
+    animation: pt-scroll-fade linear both;
+    animation-timeline: scroll(self);
+  }
+}
+
+@utility card-scroll-sm {
+  @apply card-scroll;
+  max-height: 15rem;
 }
 
 /* Native <select> popups ignore most page styles; give their options the theme colours. */

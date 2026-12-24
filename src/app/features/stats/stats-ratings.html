@@ -66,7 +66,7 @@
         <section class="flex flex-col rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
           <app-section-header class="mb-3" [label]="'stats.ratings.byGenre' | translate" />
           @if (genreRows().length) {
-            <app-stats-bar-list fill [bars]="genreRows()" [limit]="preview" tone="gold" ranked data-genres />
+            <app-stats-bar-list fill [bars]="genreRows()" reversible tone="gold" ranked data-genres />
           } @else {
             <p class="py-6 text-center text-sm text-muted">{{ 'common.noData' | translate }}</p>
           }
@@ -80,7 +80,7 @@
         <section class="flex flex-col rounded-[14px] border border-card-border card-glass p-[18px] md:p-[22px]">
           <app-section-header class="mb-3" [label]="'stats.ratings.byPlatform' | translate" />
           @if (platformRows().length) {
-            <app-stats-bar-list fill [bars]="platformRows()" [limit]="preview" tone="gold" ranked data-platforms />
+            <app-stats-bar-list fill [bars]="platformRows()" reversible tone="gold" ranked data-platforms />
           } @else {
             <p class="py-6 text-center text-sm text-muted">{{ 'common.noData' | translate }}</p>
           }

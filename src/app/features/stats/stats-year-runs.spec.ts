@@ -48,7 +48,7 @@ describe('Stats year runs', () => {
     expect(second.textContent).not.toContain('years.ofTotal');
   });
 
-  it('lists the runs oldest first, newest first on demand, ten until "show all"', () => {
+  it('lists the runs oldest first, newest first on demand, all of them inside the card', () => {
     const dated = (id: number, name: string, startDate: string | null, endDate: string | null) =>
       ({ ...run(id, name, null), startDate, endDate }) as YearExperience;
     const el = setup(
@@ -69,12 +69,7 @@ describe('Stats year runs', () => {
 
     TestBed.resetTestingModule();
     const many = setup(summary({ experiences: Array.from({ length: 12 }, (_, i) => run(i + 1, `Game ${i + 1}`, null)) }));
-    expect(many.querySelectorAll('[data-year-run]')).toHaveLength(10);
-    // In the page's flow: no box with its own scroll.
-    expect(many.querySelector('[data-year-runs] .scroll-list, [data-year-runs] [class*="max-h-"]')).toBeNull();
-    expect(many.querySelector('[data-runs-toggle]')!.getAttribute('aria-expanded')).toBe('false');
-    [...many.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent!.includes('years.showAll'))!.click();
-    many.fixture.detectChanges();
     expect(many.querySelectorAll('[data-year-run]')).toHaveLength(12);
+    expect(many.querySelector('[data-runs-list]')!.classList).toContain('card-scroll');
   });
 });

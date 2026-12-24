@@ -38,7 +38,7 @@ import { formatHours } from '../../../shared/pipes/hours.pipe';
         >
           <span class="font-mono text-label text-text-3">{{ total() }}</span>
         </app-section-header>
-        <ul class="scroll-list max-h-[236px] text-sm">
+        <ul class="card-scroll-sm text-sm">
           @for (day of shown(); track day.date) {
             <li class="border-t border-divider">
               <a

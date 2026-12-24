@@ -25,6 +25,7 @@ import { TranslatePluralPipe } from '../../shared/pipes/translate-plural.pipe';
 import { translatePlural } from '../../shared/utils/plural';
 import { GameCover } from '../../shared/ui/game-cover';
 import { RunRow } from '../../shared/ui/run-row';
+import { ScrollRows } from '../../shared/ui/scroll-rows';
 import { SectionHeader } from '../../shared/ui/section-header';
 import { PytraMark } from '../../shared/ui/pytra-mark';
 import { Skeleton } from '../../shared/ui/skeleton';
@@ -78,6 +79,7 @@ type TodayDiary = 'loading' | DiaryDay | null;
     TranslatePipe,
     TranslatePluralPipe,
     HoursPipe,
+    ScrollRows,
     SectionHeader,
     RunRow,
     GameCover,
@@ -90,6 +92,8 @@ type TodayDiary = 'loading' | DiaryDay | null;
   templateUrl: './dashboard.html',
 })
 export class Dashboard {
+  /** Runs of "playing now" that show before the card scrolls. */
+  protected readonly playingRows = 3;
   protected readonly icons = ICONS;
   protected readonly libraryLinks = LIBRARY_LINKS;
   protected readonly todayDate = todayIso();

@@ -37,7 +37,7 @@
       </p>
     }
     @if (developerRows().length) {
-      <app-stats-bar-list [bars]="developerRows()" [limit]="preview" [tone]="ranking() === 'rating' ? 'gold' : 'brand'" ranked data-developers />
+      <app-stats-bar-list [bars]="developerRows()" reversible [tone]="ranking() === 'rating' ? 'gold' : 'brand'" ranked data-developers />
     } @else {
       <p class="py-6 text-center text-sm text-muted">
         {{ (ranking() === 'rating' ? t.noRated : t.empty) | translate }}

@@ -40,9 +40,6 @@ const PLAY_MODE_OPTIONS: readonly SegmentedOption<PlayMode>[] = [
   { value: 'online', label: 'stats.games.online' },
 ];
 
-/** Rows of the ranking before "show all": the page has a single list. */
-const RANKING_PREVIEW = 10;
-
 /** The rankings to pick from, in order; the picked one is in `?by=` (the first one without it). */
 const GAME_RANKINGS = ['mostPlayed', 'topRated', 'mostReplayed', 'longestRuns', 'shortGems', 'mostDaysPlayed'] as const;
 type GameRanking = (typeof GAME_RANKINGS)[number];
@@ -92,7 +89,6 @@ export class StatsGames {
   protected readonly period = statsPeriod();
   private readonly stats = inject(StatsService);
   private readonly format = statsFormat();
-  protected readonly preview = RANKING_PREVIEW;
   private readonly requestedBy = toSignal(inject(ActivatedRoute).queryParamMap.pipe(map((params) => params.get('by'))), {
     initialValue: null,
   });

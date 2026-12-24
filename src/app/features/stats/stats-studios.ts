@@ -14,7 +14,7 @@ import { SectionHeader } from '../../shared/ui/section-header';
 import { Segmented, SegmentedOption } from '../../shared/ui/segmented';
 import { Skeleton } from '../../shared/ui/skeleton';
 import { ratingTone } from '../../shared/utils/rating-tone';
-import { STATS_LIST_PREVIEW, StatsBar, StatsBarList } from './stats-bar-list';
+import { StatsBar, StatsBarList } from './stats-bar-list';
 import { MAX_STACK_COVERS } from './stats-cover-stack';
 import { statsFormat } from './stats-format';
 import { statsLibrary, statsPeriodGames } from './stats-library';
@@ -94,7 +94,6 @@ export class StatsStudios {
   private readonly format = statsFormat();
   protected readonly rankingOptions = RANKING_OPTIONS;
   protected readonly ranking = signal<RankingMode>('hours');
-  protected readonly preview = STATS_LIST_PREVIEW;
   protected readonly kindOptions = KIND_OPTIONS;
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);

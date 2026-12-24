@@ -20,9 +20,8 @@
         {{ (runsNewestFirst() ? 'years.order.newest' : 'years.order.oldest') | translate }}
       </button>
     </app-section-header>
-    <!-- In the page's flow: the 10-run preview, or all of them. -->
-    <div class="flex flex-1 flex-col gap-2">
-      @for (run of visibleRuns(); track run.experienceId) {
+    <div class="card-scroll flex flex-col gap-2" data-runs-list>
+      @for (run of runs(); track run.experienceId) {
         <a
           [routerLink]="['/games', run.gameId, 'experiences', run.experienceId]"
           class="block rounded-[10px]"
@@ -60,28 +59,6 @@
         </p>
       }
     </div>
-    @if (hiddenRuns() > 0) {
-      <!-- The same toggle as the other lists of the stats area -->
-      <button
-        type="button"
-        (click)="showAllRuns.set(!showAllRuns())"
-        [attr.aria-expanded]="showAllRuns()"
-        class="mt-2 flex w-full items-center justify-center gap-1.5 rounded-lg border border-border py-2.5 text-label text-text-2 hover:border-border-strong"
-        data-runs-toggle
-      >
-        {{
-          (showAllRuns() ? 'years.showLess' : 'years.showAll')
-            | translate: { count: s.experiences.length }
-        }}
-        <svg
-          [lucideIcon]="icons.chevronDown"
-          [size]="16"
-          class="transition-transform"
-          [class.rotate-180]="showAllRuns()"
-          aria-hidden="true"
-        ></svg>
-      </button>
-    }
   </section>
 } @else if (failed()) {
   <app-stats-load-error (retry)="retry()" />

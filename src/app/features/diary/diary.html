@@ -254,7 +254,7 @@
 
   <!-- From lg the card is as tall as the calendar: h-0 keeps its list out of the row's height and
        min-h-full stretches it to the row, so the list scrolls in what is left. Stacked below it, the list
-       scrolls past six rows (6 x 62px rows + 5 x 10px gaps + the scroll-list 2px). -->
+       follows the common cap of the cards. -->
   <section
     class="flex flex-col gap-2.5 rounded-[14px] border border-card-border card-glass p-3 sm:p-[18px] md:p-[22px] lg:h-0 lg:min-h-full"
     [attr.aria-label]="'diary.monthDays' | translate"
@@ -267,7 +267,7 @@
     </app-section-header>
     @if (days() !== null) {
       <div
-        class="scroll-list flex max-h-[424px] flex-col gap-2.5 lg:max-h-none lg:min-h-0 lg:flex-1"
+        class="card-scroll flex flex-col gap-2.5 lg:max-h-none lg:min-h-0 lg:flex-1"
         data-month-days
       >
       @for (day of monthDays(); track day.date) {

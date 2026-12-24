@@ -13,7 +13,7 @@ import { Skeleton } from '../../shared/ui/skeleton';
 import { StatCard } from '../../shared/ui/stat-card';
 import { StatStrip } from '../../shared/ui/stat-strip';
 import { ratingTone } from '../../shared/utils/rating-tone';
-import { STATS_LIST_PREVIEW, StatsBar, StatsBarList } from './stats-bar-list';
+import { StatsBar, StatsBarList } from './stats-bar-list';
 import { statsFormat } from './stats-format';
 import { StatsHero } from './stats-hero';
 import { StatsLoadError } from './stats-load-error';
@@ -74,7 +74,6 @@ const SPREAD_KEYS: Record<RatingSpread, string> = {
 export class StatsRatings {
   protected readonly icons = ICONS;
   protected readonly minGenreRatings = MIN_GENRE_RATINGS;
-  protected readonly preview = STATS_LIST_PREVIEW;
   private readonly stats = inject(StatsService);
   private readonly format = statsFormat();
   /** The year on screen; null for all time. */

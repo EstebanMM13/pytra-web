@@ -19,7 +19,7 @@
       <app-segmented size="sm" tone="neutral" [options]="rankingOptions" [(value)]="ranking" data-ranking />
     </app-section-header>
     @if (rows().length) {
-      <app-stats-bar-list [bars]="rows()" [limit]="preview" [tone]="ranking() === 'rating' ? 'gold' : 'brand'" ranked data-saga-list />
+      <app-stats-bar-list [bars]="rows()" reversible [tone]="ranking() === 'rating' ? 'gold' : 'brand'" ranked data-saga-list />
     } @else {
       <p class="py-6 text-center text-sm text-muted" data-sagas-empty>{{ 'stats.sagas.empty' | translate }}</p>
     }

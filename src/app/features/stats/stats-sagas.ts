@@ -12,7 +12,7 @@ import { SectionHeader } from '../../shared/ui/section-header';
 import { Segmented } from '../../shared/ui/segmented';
 import { Skeleton } from '../../shared/ui/skeleton';
 import { ratingTone } from '../../shared/utils/rating-tone';
-import { STATS_LIST_PREVIEW, StatsBar, StatsBarList } from './stats-bar-list';
+import { StatsBar, StatsBarList } from './stats-bar-list';
 import { MAX_STACK_COVERS } from './stats-cover-stack';
 import { statsFormat } from './stats-format';
 import { STATS_HERO_RADIUS } from './stats-hero';
@@ -51,7 +51,6 @@ export class StatsSagas {
   /** The period on screen; null for all time. */
   readonly year = input<number | null>(null);
   protected readonly icons = ICONS;
-  protected readonly preview = STATS_LIST_PREVIEW;
   protected readonly heroRadius = STATS_HERO_RADIUS;
   protected readonly rankingOptions = RANKING_OPTIONS;
   protected readonly ranking = signal<RankingMode>('hours');

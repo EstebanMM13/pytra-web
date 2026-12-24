@@ -849,8 +849,6 @@
       "POSTGAME": "Postgame",
       "PLAYING": "Playing"
     },
-    "showAll": "Show all {{count}} runs",
-    "showLess": "Show less",
     "loadError": "Couldn't load the year summary.",
     "note": {
       "summary": "Year in review",
@@ -1961,11 +1959,8 @@
       "orderLabel": "Order by",
       "yearRuns": "{{year}} runs",
       "runs": "Runs",
-      "allRuns": "All your runs",
-      "moreRuns": "Show {{count}} more"
+      "allRuns": "All your runs"
     },
-    "showAll": "See all ({{total}})",
-    "showLess": "Show less",
     "order": {
       "descending": "Highest first",
       "ascending": "Lowest first"

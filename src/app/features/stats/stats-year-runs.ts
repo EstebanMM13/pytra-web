@@ -14,12 +14,9 @@ import { StatsLoadError } from './stats-load-error';
 import { statsSection } from './stats-section';
 import { ROLE_TEXT, sortYearRuns, yearRunRole } from './stats-year.logic';
 
-/** Rows before "show all". */
-const RUNS_PREVIEW = 10;
-
 /**
- * Every run played in a year (the games tab with a year picked): oldest first unless flipped, ten
- * rows until "show all", each with what it was that year (credits, abandoned, postgame, playing)
+ * Every run played in a year (the games tab with a year picked): oldest first unless flipped,
+ * scrolling inside the card, each with what it was that year (credits, abandoned, postgame, playing)
  * and the year's share of its hours. Each row opens its run.
  */
 @Component({
@@ -45,18 +42,12 @@ export class StatsYearRuns {
 
   protected readonly roleText = ROLE_TEXT;
   protected readonly runRole = yearRunRole;
-  protected readonly showAllRuns = signal(false);
   /** Played-in-the-year list order: oldest first unless the viewer flips it. */
   protected readonly runsNewestFirst = signal(false);
-  private readonly orderedRuns = computed(() => {
+  protected readonly runs = computed(() => {
     const s = this.summary();
     return s ? sortYearRuns(s.experiences, s.year, this.runsNewestFirst()) : [];
   });
-  protected readonly visibleRuns = computed(() => {
-    const runs = this.orderedRuns();
-    return this.showAllRuns() ? runs : runs.slice(0, RUNS_PREVIEW);
-  });
-  protected readonly hiddenRuns = computed(() => Math.max(0, (this.summary()?.experiences.length ?? 0) - RUNS_PREVIEW));
 
   /** The run's hours in the year (its total on an older API). */
   protected runYearHours(run: YearExperience): number | null {

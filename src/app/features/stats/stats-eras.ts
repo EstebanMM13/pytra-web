@@ -8,7 +8,7 @@ import { SectionHeader } from '../../shared/ui/section-header';
 import { Segmented } from '../../shared/ui/segmented';
 import { Skeleton } from '../../shared/ui/skeleton';
 import { ratingTone } from '../../shared/utils/rating-tone';
-import { STATS_LIST_PREVIEW, StatsBar, StatsBarList } from './stats-bar-list';
+import { StatsBar, StatsBarList } from './stats-bar-list';
 import { StatsCallout } from './stats-callout';
 import { StatsColumn, StatsColumnChart } from './stats-column-chart';
 import { MAX_STACK_COVERS } from './stats-cover-stack';
@@ -78,7 +78,6 @@ export class StatsEras {
   /** The period on screen; null for all time (a year: the games played in it). */
   readonly year = input<number | null>(null);
   protected readonly icons = ICONS;
-  protected readonly preview = STATS_LIST_PREVIEW;
   protected readonly heroRadius = STATS_HERO_RADIUS;
   protected readonly gamesLink = GAMES_LINK;
   private readonly stats = inject(StatsService);

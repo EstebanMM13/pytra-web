@@ -173,93 +173,96 @@
               <app-skeleton class="h-[68px] rounded-[10px]" />
             </div>
           } @else if (playing()![0]; as hero) {
-            <!-- Most recent run, highlighted: blurred cover backdrop + crisp cover. The whole card opens the run
-                 (its title link stretches over it); only "Log session" sits above that link. -->
-            <div class="hover-lift relative isolate overflow-hidden rounded-xl border border-border bg-bg" data-playing-hero>
-              @if (hero.coverImageUrl) {
-                <div class="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
-                  <img
-                    [src]="hero.coverImageUrl"
-                    alt=""
-                    loading="lazy"
-                    decoding="async"
-                    referrerpolicy="no-referrer"
-                    class="size-full scale-110 object-cover opacity-60 blur-2xl saturate-150 light:opacity-70 light:brightness-125 light:saturate-200"
-                  />
-                  <div class="absolute inset-0 bg-linear-to-r from-bg/30 via-bg/55 to-bg/80 light:from-bg/30 light:via-bg/50 light:to-bg/75"></div>
-                </div>
-              }
-              <div class="flex items-center gap-3 p-3 sm:gap-4 sm:p-4">
-                <app-game-cover decorative size="md" class="shadow-md shadow-black/20" [url]="hero.coverImageUrl" [name]="hero.gameName" />
-                <div class="min-w-0 flex-1">
-                  <a
-                    [routerLink]="['/games', hero.gameId, 'experiences', hero.experienceId]"
-                    class="block font-display text-lg leading-tight font-bold wrap-break-word after:absolute after:inset-0 after:content-[''] md:text-xl"
-                    [attr.title]="hero.gameName"
-                    data-playing-hero-link
-                    >{{ hero.gameName }}</a
-                  >
-                  <p class="mt-1 text-label text-text-3 wrap-break-word">{{ playingMeta(hero) }}</p>
-                  <div class="mt-2 flex flex-wrap items-center gap-1.5">
-                    @if (daysPlaying(hero); as days) {
-                      <span class="rounded-full bg-hover px-2 py-0.5 font-mono text-caption text-text-3 ring-1 ring-border-strong ring-inset">{{ days }}</span>
-                    }
-                    @if (hero.postgame) {
-                      <span
-                        class="rounded-full bg-brand-tint px-2 py-0.5 text-caption font-medium text-brand-lighter"
-                        [attr.title]="'run.postgameAria' | translate"
-                        data-postgame
-                      >
-                        {{ 'run.postgame' | translate }}
-                      </span>
-                    }
+            <!-- Three runs show; the rest scroll inside the card. -->
+            <div class="card-scroll" [appScrollRows]="playingRows" data-playing-list>
+              <!-- Most recent run, highlighted: blurred cover backdrop + crisp cover. The whole card opens the run
+                   (its title link stretches over it); only "Log session" sits above that link. -->
+              <div class="hover-lift relative isolate overflow-hidden rounded-xl border border-border bg-bg" data-playing-hero data-scroll-row>
+                @if (hero.coverImageUrl) {
+                  <div class="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
+                    <img
+                      [src]="hero.coverImageUrl"
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      referrerpolicy="no-referrer"
+                      class="size-full scale-110 object-cover opacity-60 blur-2xl saturate-150 light:opacity-70 light:brightness-125 light:saturate-200"
+                    />
+                    <div class="absolute inset-0 bg-linear-to-r from-bg/30 via-bg/55 to-bg/80 light:from-bg/30 light:via-bg/50 light:to-bg/75"></div>
                   </div>
-                  <a
-                    routerLink="/diary"
-                    [queryParams]="logSession(hero.gameId)"
-                    class="btn btn-primary relative z-10 mt-3 min-h-10 px-3.5"
-                    data-log-session
-                  >
-                    <svg [lucideIcon]="icons.plus" [size]="16" aria-hidden="true"></svg>
-                    {{ 'dashboard.logSession' | translate }}
-                  </a>
-                </div>
-              </div>
-            </div>
-            @if (playing()!.length > 1) {
-              <ul class="mt-2.5 flex flex-col gap-2">
-                @for (run of playing()!.slice(1); track run.experienceId) {
-                  <li class="flex items-center gap-2" data-playing-row>
-                    <a [routerLink]="['/games', run.gameId, 'experiences', run.experienceId]" class="min-w-0 flex-1 rounded-[10px]">
-                      <app-run-row
-                        class="hover-lift gap-3 p-2.5 max-md:bg-surface!"
-                        [title]="run.gameName"
-                        [coverUrl]="run.coverImageUrl"
-                        [meta]="playingMeta(run)"
-                        [postgame]="!!run.postgame"
-                      >
-                        @if (daysPlaying(run); as days) {
-                          <span runRowBelow class="mt-1 inline-block font-mono text-caption text-faint sm:hidden">{{ days }}</span>
-                        }
-                        <!-- Separate block: a control-flow block is only routed to a named slot when it has one root -->
-                        @if (daysPlaying(run); as days) {
-                          <span class="hidden shrink-0 font-mono text-caption text-faint sm:block">{{ days }}</span>
-                        }
-                      </app-run-row>
-                    </a>
+                }
+                <div class="flex items-center gap-3 p-3 sm:gap-4 sm:p-4">
+                  <app-game-cover decorative size="md" class="shadow-md shadow-black/20" [url]="hero.coverImageUrl" [name]="hero.gameName" />
+                  <div class="min-w-0 flex-1">
+                    <a
+                      [routerLink]="['/games', hero.gameId, 'experiences', hero.experienceId]"
+                      class="block font-display text-lg leading-tight font-bold wrap-break-word after:absolute after:inset-0 after:content-[''] md:text-xl"
+                      [attr.title]="hero.gameName"
+                      data-playing-hero-link
+                      >{{ hero.gameName }}</a
+                    >
+                    <p class="mt-1 text-label text-text-3 wrap-break-word">{{ playingMeta(hero) }}</p>
+                    <div class="mt-2 flex flex-wrap items-center gap-1.5">
+                      @if (daysPlaying(hero); as days) {
+                        <span class="rounded-full bg-hover px-2 py-0.5 font-mono text-caption text-text-3 ring-1 ring-border-strong ring-inset">{{ days }}</span>
+                      }
+                      @if (hero.postgame) {
+                        <span
+                          class="rounded-full bg-brand-tint px-2 py-0.5 text-caption font-medium text-brand-lighter"
+                          [attr.title]="'run.postgameAria' | translate"
+                          data-postgame
+                        >
+                          {{ 'run.postgame' | translate }}
+                        </span>
+                      }
+                    </div>
                     <a
                       routerLink="/diary"
-                      [queryParams]="logSession(run.gameId)"
-                      class="grid size-10 shrink-0 place-items-center rounded-[10px] border border-border text-text-2 hover:border-border-strong hover:text-text"
-                      [attr.aria-label]="'dashboard.logSessionOf' | translate: { name: run.gameName }"
+                      [queryParams]="logSession(hero.gameId)"
+                      class="btn btn-primary relative z-10 mt-3 min-h-10 px-3.5"
                       data-log-session
                     >
-                      <svg [lucideIcon]="icons.plus" [size]="18" aria-hidden="true"></svg>
+                      <svg [lucideIcon]="icons.plus" [size]="16" aria-hidden="true"></svg>
+                      {{ 'dashboard.logSession' | translate }}
                     </a>
-                  </li>
-                }
-              </ul>
-            }
+                  </div>
+                </div>
+              </div>
+              @if (playing()!.length > 1) {
+                <ul class="mt-2.5 flex flex-col gap-2">
+                  @for (run of playing()!.slice(1); track run.experienceId) {
+                    <li class="flex items-center gap-2" data-playing-row data-scroll-row>
+                      <a [routerLink]="['/games', run.gameId, 'experiences', run.experienceId]" class="min-w-0 flex-1 rounded-[10px]">
+                        <app-run-row
+                          class="hover-lift gap-3 p-2.5 max-md:bg-surface!"
+                          [title]="run.gameName"
+                          [coverUrl]="run.coverImageUrl"
+                          [meta]="playingMeta(run)"
+                          [postgame]="!!run.postgame"
+                        >
+                          @if (daysPlaying(run); as days) {
+                            <span runRowBelow class="mt-1 inline-block font-mono text-caption text-faint sm:hidden">{{ days }}</span>
+                          }
+                          <!-- Separate block: a control-flow block is only routed to a named slot when it has one root -->
+                          @if (daysPlaying(run); as days) {
+                            <span class="hidden shrink-0 font-mono text-caption text-faint sm:block">{{ days }}</span>
+                          }
+                        </app-run-row>
+                      </a>
+                      <a
+                        routerLink="/diary"
+                        [queryParams]="logSession(run.gameId)"
+                        class="grid size-10 shrink-0 place-items-center rounded-[10px] border border-border text-text-2 hover:border-border-strong hover:text-text"
+                        [attr.aria-label]="'dashboard.logSessionOf' | translate: { name: run.gameName }"
+                        data-log-session
+                      >
+                        <svg [lucideIcon]="icons.plus" [size]="18" aria-hidden="true"></svg>
+                      </a>
+                    </li>
+                  }
+                </ul>
+              }
+            </div>
           } @else if (failed('playing')) {
             <ng-container *ngTemplateOutlet="sectionError" />
           } @else {

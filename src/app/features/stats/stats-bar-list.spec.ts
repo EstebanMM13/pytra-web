@@ -9,7 +9,7 @@ const rows = (prefix: string, count: number): StatsBar[] =>
 
 @Component({
   imports: [StatsBarList],
-  template: `<app-stats-bar-list [bars]="bars()" [limit]="6" [ranked]="ranked()" [fill]="fill()" />`,
+  template: `<app-stats-bar-list [bars]="bars()" reversible [ranked]="ranked()" [fill]="fill()" />`,
 })
 class Host {
   readonly bars = signal(rows('hours', 10));
@@ -24,59 +24,45 @@ describe('StatsBarList', () => {
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
     const shown = () => el.querySelectorAll('[data-bar-row]').length;
-    const toggle = () => el.querySelector<HTMLButtonElement>('[data-bar-toggle]');
-    return { fixture, shown, toggle };
+    const list = () => el.querySelector('ul')!;
+    return { fixture, shown, list };
   }
 
   afterEach(() => TestBed.resetTestingModule());
 
-  it('shows the first rows and expands the rest in place', () => {
-    const { fixture, shown, toggle } = setup();
-    expect(shown()).toBe(6);
-    toggle()!.click();
-    fixture.detectChanges();
+  it('lists every row, scrolling inside the card', () => {
+    const { list, shown } = setup();
     expect(shown()).toBe(10);
+    expect(list().classList).toContain('card-scroll');
   });
 
-  it('collapses again when other rows come in (another ranking), not on a refresh of the same rows', () => {
-    const { fixture, shown, toggle } = setup();
-    toggle()!.click();
-    fixture.detectChanges();
+  it('goes back to its top for another ranking or order, not on a refresh of the same rows', () => {
+    const { fixture, list } = setup();
+    list().scrollTop = 80;
     fixture.componentInstance.bars.set(rows('hours', 10));
     fixture.detectChanges();
-    expect(shown()).toBe(10);
-
+    expect(list().scrollTop).toBe(80);
     fixture.componentInstance.bars.set(rows('rating', 10));
     fixture.detectChanges();
-    expect(shown()).toBe(6);
+    expect(list().scrollTop).toBe(0);
+    list().scrollTop = 80;
+    (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('[data-bar-order]')!.click();
+    fixture.detectChanges();
+    expect(list().scrollTop).toBe(0);
   });
 
-  it('fills its card when asked: rows share the height, and an expanded list scrolls inside', () => {
-    const { fixture, toggle } = setup();
-    const list = () => (fixture.nativeElement as HTMLElement).querySelector('ul')!;
-    expect(list().hasAttribute('data-spread')).toBe(false);
-
+  it('shares the height of its card between the rows of a short list', () => {
+    const { fixture, list } = setup();
+    const spread = (count: number) => {
+      fixture.componentInstance.bars.set(rows('hours', count));
+      fixture.detectChanges();
+      return list().hasAttribute('data-spread');
+    };
+    expect(spread(6)).toBe(false);
     fixture.componentInstance.fill.set(true);
-    fixture.detectChanges();
-    expect(list().hasAttribute('data-spread')).toBe(true);
-    expect(list().hasAttribute('data-scroll')).toBe(false);
-    toggle()!.click();
-    fixture.detectChanges();
-    expect(list().hasAttribute('data-spread')).toBe(false);
-    expect(list().hasAttribute('data-scroll')).toBe(true);
-
-    // One or two rows would be pulled too far apart.
-    fixture.componentInstance.bars.set(rows('hours', 2));
-    fixture.detectChanges();
-    expect(list().hasAttribute('data-spread')).toBe(false);
-  });
-
-  it('shows a list one row over the limit whole, without a toggle', () => {
-    const { fixture, shown, toggle } = setup();
-    fixture.componentInstance.bars.set(rows('hours', 7));
-    fixture.detectChanges();
-    expect(shown()).toBe(7);
-    expect(toggle()).toBeNull();
+    expect(spread(6)).toBe(true);
+    expect(spread(7)).toBe(false); // Long: it scrolls.
+    expect(spread(2)).toBe(false); // Pulled too far apart.
   });
 
   it('numbers ranked rows, the first in a gold chip', () => {
@@ -86,7 +72,7 @@ describe('StatsBarList', () => {
     fixture.componentInstance.ranked.set(true);
     fixture.detectChanges();
     expect(el.querySelector('[data-rank-first]')!.textContent!.trim()).toBe('1');
-    expect([...el.querySelectorAll('[data-rank]')].map((r) => r.textContent!.trim())).toEqual(['2', '3', '4', '5', '6']);
+    expect([...el.querySelectorAll('[data-rank]')].map((r) => r.textContent!.trim())).toEqual(['2', '3', '4', '5', '6', '7', '8', '9', '10']);
   });
 
   it('reverses a long list with the order button, ranks kept', () => {
@@ -104,11 +90,8 @@ describe('StatsBarList', () => {
     order.click();
     fixture.detectChanges();
     expect(order.getAttribute('aria-pressed')).toBe('true');
-    expect(labels()).toEqual(['10 hours 9', '9 hours 8', '8 hours 7', '7 hours 6', '6 hours 5', '5 hours 4']);
-    expect(el.querySelector('[data-rank-first]')).toBeNull();
-
-    el.querySelector<HTMLButtonElement>('[data-bar-toggle]')!.click();
-    fixture.detectChanges();
+    expect(labels()).toHaveLength(10);
+    expect(labels()[0]).toBe('10 hours 9');
     expect(labels().at(-1)).toBe('1 hours 0');
     expect(el.querySelector('[data-rank-first]')!.textContent!.trim()).toBe('1');
 
@@ -119,7 +102,7 @@ describe('StatsBarList', () => {
 
   it('shows no order button on a short list', () => {
     const { fixture } = setup();
-    fixture.componentInstance.bars.set(rows('hours', 7));
+    fixture.componentInstance.bars.set(rows('hours', 6));
     fixture.detectChanges();
     expect((fixture.nativeElement as HTMLElement).querySelector('[data-bar-order]')).toBeNull();
   });

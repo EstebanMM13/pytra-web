@@ -7,7 +7,7 @@ import { ICONS } from '../../shared/ui/icons';
 import { SectionHeader } from '../../shared/ui/section-header';
 import { Segmented } from '../../shared/ui/segmented';
 import { Skeleton } from '../../shared/ui/skeleton';
-import { STATS_LIST_PREVIEW, StatsBar, StatsBarList } from './stats-bar-list';
+import { StatsBar, StatsBarList } from './stats-bar-list';
 import { StatsDonut } from './stats-donut';
 import { statsFormat } from './stats-format';
 import { StatsHero } from './stats-hero';
@@ -60,7 +60,6 @@ export class StatsPlatforms {
   protected readonly section = statsSection((year) => this.stats.getByPlatform(year), this.year);
   protected readonly state = this.section.state;
   private readonly colorOf = statsPlatformColors();
-  protected readonly preview = STATS_LIST_PREVIEW;
 
   protected readonly rankingOptions = RANKING_OPTIONS;
   protected readonly ranking = signal<RankingMode>('hours');
