@@ -2,10 +2,10 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideTranslateService } from '@ngx-translate/core';
 import { of, throwError } from 'rxjs';
-import { AccessToken } from '../../core/models/access-token.model';
-import { AccessTokenService } from '../../core/services/access-token.service';
-import { DemoModeService } from '../../core/services/demo-mode.service';
-import { ToastService } from '../../shared/toast/toast.service';
+import { AccessToken } from '../../../core/models/access-token.model';
+import { AccessTokenService } from '../../../core/services/access-token.service';
+import { DemoModeService } from '../../../core/services/demo-mode.service';
+import { ToastService } from '../../../shared/toast/toast.service';
 import { AccessTokens } from './access-tokens';
 
 const TOKEN: AccessToken = {

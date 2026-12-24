@@ -2,7 +2,7 @@ import { Game } from '../../../core/models/game.model';
 import { PendingItem, firstPageProgress, visiblePending } from './pending-games.logic';
 
 function item(id: number, name: string, hours: number, lastPlayedAt: string | null = null, metadataPending = false): PendingItem {
-  return { game: { id, name } as Game, hours, lastPlayedAt, badge: null, metadataPending };
+  return { source: 'steam', game: { id, name } as Game, hours, lastPlayedAt, badge: null, metadataPending };
 }
 
 const ids = (items: readonly PendingItem[]) => items.map((i) => i.game.id);

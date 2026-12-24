@@ -1,0 +1,121 @@
+@let s = store();
+<section
+  class="flex h-full flex-col gap-3 px-3.5 py-3 md:rounded-[14px] md:border md:border-card-border md:p-[18px] md:card-glass"
+  [attr.data-platform]="s.brand"
+  [attr.aria-labelledby]="titleId"
+>
+  <div class="flex items-center gap-3 md:gap-3.5">
+    <span class="grid size-11 shrink-0 place-items-center rounded-[11px] bg-divider text-text" aria-hidden="true">
+      <app-brand-logo [brand]="s.brand" />
+    </span>
+    @if (s.statusLoading()) {
+      <h2 class="sr-only" [id]="titleId">{{ s.nameKey | translate }}</h2>
+      <div class="flex flex-1 flex-col gap-2" aria-hidden="true">
+        <app-skeleton class="h-4 w-2/5 rounded" />
+        <app-skeleton class="h-3 w-1/2 rounded" />
+      </div>
+    } @else if (s.linked()) {
+      <div class="min-w-0 flex-1">
+        <h2 class="truncate text-base font-bold" [id]="titleId" [title]="accountTitle()">{{ accountTitle() }}</h2>
+        <p class="flex items-center gap-1.5 text-label text-text-3" data-account-state role="status">
+          @if (s.syncing()) {
+            {{ s.nameKey | translate }} · {{ 'sync.account.syncing' | translate }}
+          } @else if (s.queued()) {
+            {{ s.nameKey | translate }} · {{ 'sync.account.queued' | translate }}
+          } @else {
+            <span class="size-[7px] shrink-0 rounded-full bg-success" aria-hidden="true"></span>
+            <span class="sr-only">{{ s.source + '.linkedPill' | translate }}.</span>
+            <span class="min-w-0 truncate">
+              {{ s.nameKey | translate }} · {{ s.lastSyncRelative() ?? (s.source + '.neverSynced' | translate) }}
+            </span>
+          }
+        </p>
+      </div>
+      @if (!s.confirmingUnlink()) {
+        <button
+          type="button"
+          (click)="s.sync()"
+          [disabled]="busy() || !s.canSync()"
+          class="btn btn-secondary size-11 shrink-0 p-0 font-medium md:h-10 md:w-auto md:px-3.5"
+          [attr.aria-label]="'sync.account.syncNow' | translate: { platform: s.nameKey | translate }"
+          data-sync
+        >
+          <span class="grid place-items-center" [class.animate-spin]="s.syncing()"><svg [lucideIcon]="icons.refreshCw" [size]="16"></svg></span>
+          <span class="max-md:hidden">{{ s.source + '.sync' | translate }}</span>
+        </button>
+        <app-action-menu
+          class="max-md:-mr-2"
+          [items]="actions()"
+          [ariaLabel]="'sync.account.moreActions' | translate: { platform: s.nameKey | translate }"
+          [disabled]="busy()"
+          (picked)="run($event)"
+        />
+      }
+    } @else {
+      <div class="min-w-0 flex-1">
+        <h2 class="text-base font-bold" [id]="titleId">{{ s.nameKey | translate }}</h2>
+        <p class="text-label text-text-3">{{ s.source + '.notLinkedPill' | translate }}</p>
+      </div>
+    }
+  </div>
+
+  @if (s.errorKey(); as key) {
+    <p class="rounded-xl border border-danger/40 bg-danger-bg px-3.5 py-2.5 text-label text-danger" role="alert">{{ key | translate }}</p>
+  }
+  @if (s.noticeKey(); as key) {
+    <p class="rounded-xl border border-success/40 bg-success-bg px-3.5 py-2.5 text-label text-success" role="status" data-notice>
+      {{ key | translate }}
+    </p>
+  }
+  <!-- Platform warnings (e.g. the PSN service account). -->
+  <ng-content select="[accountWarning]" />
+  @if (s.status(); as status) {
+    @if (!status.configured) {
+      <p class="rounded-xl bg-gold-tint px-3.5 py-2.5 text-label text-gold-tint-fg">{{ s.source + '.notConfigured' | translate }}</p>
+    }
+
+    @if (!s.linked()) {
+      <ng-content select="[linkAccount]" />
+    } @else if (s.confirmingUnlink()) {
+      <div class="rounded-[10px] border border-danger/40 bg-bg p-3.5" data-unlink-confirm>
+        <p class="mb-3 text-sm text-text-2">{{ s.source + '.unlinkConfirm' | translate }}</p>
+        <div class="flex flex-wrap gap-2.5">
+          <button
+            type="button"
+            (click)="s.unlink()"
+            [disabled]="s.unlinking()"
+            class="min-h-11 rounded-lg bg-danger-solid px-3.5 text-label font-semibold text-white hover:opacity-90 disabled:opacity-50 md:min-h-10"
+          >
+            {{ s.source + '.unlinkYes' | translate }}
+          </button>
+          <button type="button" (click)="s.confirmingUnlink.set(false)" class="btn btn-secondary min-h-11 px-3.5 md:min-h-10">
+            {{ 'steam.cancel' | translate }}
+          </button>
+        </div>
+      </div>
+    } @else if (!s.syncResult()?.profilePrivate) {
+      <app-sync-result
+        class="border-t border-divider pt-3 max-md:border-0 max-md:pt-0"
+        [source]="s.source"
+        [linkedGames]="status.linkedGamesCount || 0"
+        [result]="s.syncResult()"
+      />
+    }
+  }
+
+  @if (showPrivacyHelp()) {
+    <div class="rounded-xl border border-gold-card-border bg-gold-card p-3.5 text-label text-text-2" role="alert" data-privacy-help>
+      <p class="mb-1.5 font-semibold text-gold">{{ s.source + '.private.title' | translate }}</p>
+      <p class="mb-1.5">{{ s.source + '.private.intro' | translate }}</p>
+      <ol class="list-decimal space-y-1 pl-5">
+        <li>{{ s.source + '.private.step1' | translate }}</li>
+        <li>{{ s.source + '.private.step2' | translate }}</li>
+        <li>{{ s.source + '.private.step3' | translate }}</li>
+      </ol>
+      <p class="mt-2 text-muted">{{ 'sync.private.wait' | translate: { platform: s.nameKey | translate } }}</p>
+      <button type="button" (click)="retry()" [disabled]="busy()" class="btn btn-secondary mt-3 min-h-11 px-3.5 md:min-h-10" data-privacy-retry>
+        {{ 'sync.private.retry' | translate }}
+      </button>
+    </div>
+  }
+</section>

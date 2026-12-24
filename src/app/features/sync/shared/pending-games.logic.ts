@@ -1,8 +1,11 @@
 import { Game } from '../../../core/models/game.model';
 import { normalizeText } from '../../games/library.logic';
+import { SyncSource } from '../sync.logic';
 
 /** What the pending list shows of a game, whichever integration imported it. */
 export interface PendingItem<G extends Game = Game> {
+  /** The integration that imported it. */
+  source: SyncSource;
   game: G;
   hours: number;
   /** ISO instant of the last session on the platform. */
@@ -12,6 +15,12 @@ export interface PendingItem<G extends Game = Game> {
   /** IGDB was not asked about it yet: its cover and data may still change. */
   metadataPending: boolean;
 }
+
+/** Identifies a pending game across platforms. */
+export const pendingKey = (item: PendingItem): string => `${item.source}:${item.game.id}`;
+
+/** Which platform's games the review list shows. */
+export type PendingFilter = 'all' | SyncSource;
 
 export type PendingSort = 'hours' | 'recent' | 'name';
 

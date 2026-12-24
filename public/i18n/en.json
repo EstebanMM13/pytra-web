@@ -446,18 +446,17 @@
   "sync": {
     "title": "Sync",
     "subtitle": "Connect your platforms to bring in your library and playtime.",
-    "steamHint": "Library and playtime",
     "playstation": "PlayStation",
-    "playstationHint": "Library and playtime",
     "enrichment": {
       "filling": "Filling details from IGDB…",
       "progress": "Filling details from IGDB… {{processed}}/{{total}}"
     },
     "result": {
-      "scanned": "Scanned",
-      "newPending": "New to review",
-      "linkedExisting": "Already yours",
-      "updated": "Hours updated"
+      "linked": "{{count}} linked games",
+      "linked_one": "{{count}} linked game",
+      "new": "{{count}} new",
+      "new_one": "{{count}} new",
+      "updated": "{{count}} with updated hours"
     },
     "link": {
       "action": "Link",
@@ -485,11 +484,59 @@
       },
       "noMatches": "No game matches “{{query}}”.",
       "clearSearch": "Clear search",
-      "showMore": "Show more ({{count}})",
       "addOnly": "Add only",
-      "addOnlyHint": "Add to your library without creating a run",
+      "addOnlyHint": "To your library, without creating a run",
       "preparing": "Getting your games ready… {{ready}}/{{total}}",
-      "showNow": "Show now"
+      "showNow": "Show now",
+      "title": "To review",
+      "all": "All",
+      "filterLabel": "Platform",
+      "listLabel": "Games to review",
+      "select": "Select",
+      "selectGame": "Select {{name}}",
+      "selectionLabel": "Selected games",
+      "selected": "{{count}} selected",
+      "selected_one": "{{count}} selected",
+      "ignoreCount": "Ignore {{count}}",
+      "ignoring": "Ignoring…",
+      "ignoreHint": "It will not come back on the next syncs",
+      "ignoreFailed": "Could not ignore {{count}} games. They are still in the list.",
+      "ignoreFailed_one": "Could not ignore {{count}} game. It is still in the list.",
+      "addGame": "Add game",
+      "haveIt": "I have it",
+      "moreActions": "More options for {{name}}",
+      "lastSession": "last session {{when}}",
+      "empty": "Nothing to review",
+      "upToDate": "Your hours are up to date since {{when}}."
+    },
+    "subtitleLinked": "Your accounts and the games they brought in.",
+    "accounts": "Accounts",
+    "syncAll": "Sync all",
+    "account": {
+      "syncing": "checking your library…",
+      "queued": "queued",
+      "syncNow": "Sync {{platform}}",
+      "moreActions": "More options for {{platform}}",
+      "showIgnored": "View ignored · {{count}}",
+      "showIgnoredHint": "Restore them or link them to a game",
+      "unlink": "Unlink {{platform}}",
+      "unlinkHint": "Your games and hours are kept"
+    },
+    "private": {
+      "wait": "{{platform}} may take a few minutes to apply the change.",
+      "retry": "Done, try again"
+    },
+    "ignored": {
+      "title": "Ignored on {{platform}}",
+      "empty": "No ignored games."
+    },
+    "connections": {
+      "title": "Other connections",
+      "androidHint": "Adds the hours of your phone games. Set it up from the app.",
+      "androidHintApp": "Adds the hours of your phone games.",
+      "configure": "Set up",
+      "obsidianHint": "The plugin reads your library with a read-only token.",
+      "manageTokens": "Manage tokens"
     }
   },
   "androidUsage": {
@@ -542,7 +589,6 @@
     "unlinked": "Steam account unlinked.",
     "unignored": "Game restored: it will show up as pending on the next sync.",
     "pendingTitle": "Pending review",
-    "noPending": "No games pending review.",
     "review": "Review",
     "ignore": "Ignore",
     "confirm": "Confirm",
@@ -550,7 +596,6 @@
     "ignoredHint": "These Steam games will not be imported again.",
     "unignore": "Restore",
     "result": {
-      "title": "Sync result",
       "scanned": "{{count}} games checked",
       "scanned_one": "{{count}} game checked",
       "newPending": "{{count}} new pending review",
@@ -558,8 +603,6 @@
       "linkedExisting": "{{count}} linked to games you already had",
       "linkedExisting_one": "{{count}} linked to a game you already had",
       "updated": "{{count}} with updated hours",
-      "ignored": "{{count}} ignored",
-      "ignored_one": "{{count}} ignored",
       "skipped": "{{count}} skipped (another Steam game already has that name)",
       "skipped_one": "{{count}} skipped (another Steam game already has that name)",
       "errored": "{{count}} could not be imported; they will be retried on the next sync",
@@ -570,8 +613,7 @@
       "intro": "Steam is hiding your library. To let Pytra read it:",
       "step1": "In Steam, go to your profile → Edit Profile → Privacy Settings.",
       "step2": "Set \"Game details\" to \"Public\".",
-      "step3": "Uncheck \"Always keep my total playtime private\".",
-      "retry": "Then come back and press \"Sync\" (Steam may take a few minutes to apply the change)."
+      "step3": "Uncheck \"Always keep my total playtime private\"."
     },
     "errors": {
       "generic": "Something went wrong. Please try again.",
@@ -596,17 +638,11 @@
     "notLinkedPill": "Not linked",
     "accountFallback": "Steam account",
     "sync": "Sync",
-    "syncedAgo": "synced {{when}}",
     "neverSynced": "never synced",
-    "linkTitle": "Link your Steam account",
     "linkText": "Pytra reads your games and hours to suggest runs. It never posts anything to your profile.",
     "publicNote": "Your profile and game details must be public.",
-    "pendingHeader": "To review · {{count}}",
-    "pendingHint": "Steam games not in your library yet",
     "createRun": "Create run",
     "confirmed": "\"{{name}}\" added to your library.",
-    "ignoredCount": "{{count}} ignored",
-    "ignoredCount_one": "{{count}} ignored",
     "confirmDialog": {
       "title": "Review Steam game",
       "save": "Confirm game",
@@ -614,22 +650,16 @@
       "intro": "Pick a category to add it to your library. Its Steam hours are imported when you confirm.",
       "introRun": "It is added to your library first; then the run opens so you can complete it.",
       "categoryHint": "Singleplayer: hours go to a run. Online/Hybrid: to the game's online hours."
-    },
-    "lastSession": "Last session {{when}}",
-    "linkedCount": "{{count}} already linked to a Pytra game",
-    "linkedCount_one": "{{count}} already linked to a Pytra game"
+    }
   },
   "psn": {
     "linkedPill": "Linked",
     "notLinkedPill": "Not linked",
-    "unavailablePill": "Unavailable",
     "notConfigured": "PlayStation sync is not available on this server right now.",
     "serviceAuthFailed": "Admin: Sony is rejecting the PSN service account. Renew PSN_NPSSO on the server.",
     "serviceAuthFailedSince": "Admin: Sony has been rejecting the PSN service account (first failure {{when}}). Renew PSN_NPSSO on the server.",
     "accountFallback": "PSN account",
     "sync": "Sync",
-    "syncing": "Syncing...",
-    "syncedAgo": "synced {{when}}",
     "neverSynced": "never synced",
     "unlink": "Unlink",
     "unlinkConfirm": "Unlink your PSN account? Confirmed games and their hours are kept; games pending review and the ignore list are removed.",
@@ -637,7 +667,6 @@
     "linked": "PSN account linked.",
     "unlinked": "PSN account unlinked.",
     "unignored": "Game restored: it will show up as pending again on the next sync.",
-    "linkTitle": "Link your PlayStation account",
     "linkText": "Enter your PSN online ID. Pytra reads your games and hours to suggest runs. It never posts anything to your profile.",
     "onlineIdLabel": "Your PSN online ID",
     "onlineIdPlaceholder": "For example, Kratos_99",
@@ -649,16 +678,12 @@
       "intro": "PlayStation does not let Pytra see your games. To fix it:",
       "step1": "On your PS5, go to Settings → Users and Accounts → Privacy → View and Customize Your Privacy Settings.",
       "step2": "Open \"Gaming | Media\".",
-      "step3": "Make your games visible to \"Anyone\".",
-      "retryLink": "Then come back here and press \"Link\" (PlayStation may take a few minutes to apply the change).",
-      "retrySync": "Then come back here and press \"Sync\" (PlayStation may take a few minutes to apply the change)."
+      "step3": "Make your games visible to \"Anyone\"."
     },
     "result": {
-      "title": "Sync result",
       "skipped": "{{count}} skipped (another game with that name is already linked on that console)",
       "skipped_one": "{{count}} skipped (another game with that name is already linked on that console)"
     },
-    "pendingHint": "PlayStation games not in your library yet",
     "confirmed": "\"{{name}}\" added to your library.",
     "ignoredHint": "These PlayStation games will not be imported again.",
     "confirmDialog": {

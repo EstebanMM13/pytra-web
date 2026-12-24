@@ -1,4 +1,4 @@
-/** Pure helpers behind the access tokens block of the profile. */
+/** Pure helpers behind the access tokens of the Sync page. */
 
 /** Same cap as the API (PersonalAccessTokenService.MAX_TOKENS_PER_USER). */
 export const MAX_ACCESS_TOKENS = 5;
@@ -23,19 +23,6 @@ export function accessTokenErrorKey(err: HttpLikeError): string {
     default:
       return 'profile.tokens.errors.generic';
   }
-}
-
-/** "24 oct 2026" / "Oct 24, 2026" from an ISO date-time; null when missing or invalid. */
-export function formatTokenDate(iso: string | null | undefined, lang: string): string | null {
-  const time = iso ? Date.parse(iso) : Number.NaN;
-  if (Number.isNaN(time)) {
-    return null;
-  }
-  return new Intl.DateTimeFormat(lang === 'en' ? 'en-US' : 'es-ES', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  }).format(new Date(time));
 }
 
 /** Trimmed name, or null when it is empty or longer than the API accepts. */

@@ -1,20 +1,20 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { AccessToken, CreatedAccessToken } from '../../core/models/access-token.model';
-import { AccessTokenService } from '../../core/services/access-token.service';
-import { DemoModeService } from '../../core/services/demo-mode.service';
-import { ToastService } from '../../shared/toast/toast.service';
+import { AccessToken, CreatedAccessToken } from '../../../core/models/access-token.model';
+import { AccessTokenService } from '../../../core/services/access-token.service';
+import { DemoModeService } from '../../../core/services/demo-mode.service';
+import { ToastService } from '../../../shared/toast/toast.service';
+import { formatMediumDate } from '../../../shared/utils/medium-date';
 import {
   ACCESS_TOKEN_NAME_MAX,
   DEFAULT_ACCESS_TOKEN_NAME,
   MAX_ACCESS_TOKENS,
   accessTokenErrorKey,
-  formatTokenDate,
   validTokenName,
 } from './access-tokens.logic';
 
 /**
- * "Obsidian sync" block of the profile's data section: create a personal access token (its plaintext is
+ * Access tokens of the Obsidian plugin, inside the "Manage tokens" sheet of the Sync page: create a personal access token (its plaintext is
  * shown once, with a copy button), list the existing ones and revoke them.
  */
 @Component({
@@ -22,12 +22,9 @@ import {
   imports: [TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="flex flex-col gap-3 border-t border-divider py-3 text-sm" data-access-tokens>
+    <div class="flex flex-col gap-4 text-sm" data-access-tokens>
       <div class="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-        <div class="flex min-w-0 flex-col gap-0.5">
-          <span class="text-muted">{{ 'profile.tokens.label' | translate }}</span>
-          <span class="text-xs text-faint">{{ 'profile.tokens.hint' | translate }}</span>
-        </div>
+        <p class="min-w-0 text-label text-muted">{{ 'profile.tokens.hint' | translate }}</p>
         @if (!creating()) {
           <button
             type="button"
@@ -219,7 +216,7 @@ export class AccessTokens {
   }
 
   protected formatDate(iso: string | null): string {
-    return formatTokenDate(iso, this.translate.currentLang() === 'en' ? 'en' : 'es') ?? '';
+    return formatMediumDate(iso, this.translate.currentLang() === 'en' ? 'en' : 'es') ?? '';
   }
 
   protected startCreate(): void {

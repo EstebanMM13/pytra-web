@@ -1,4 +1,4 @@
-import { accessTokenErrorKey, formatTokenDate, validTokenName } from './access-tokens.logic';
+import { accessTokenErrorKey, validTokenName } from './access-tokens.logic';
 
 describe('accessTokenErrorKey', () => {
   it('maps the limit, validation, network and unknown failures', () => {
@@ -8,18 +8,6 @@ describe('accessTokenErrorKey', () => {
     expect(accessTokenErrorKey({ status: 400 })).toBe('profile.tokens.errors.name');
     expect(accessTokenErrorKey({ status: 0 })).toBe('profile.errors.network');
     expect(accessTokenErrorKey({ status: 500 })).toBe('profile.tokens.errors.generic');
-  });
-});
-
-describe('formatTokenDate', () => {
-  it('formats an ISO local date-time per language', () => {
-    expect(formatTokenDate('2026-10-24T10:00:00.123456', 'en')).toBe('Oct 24, 2026');
-    expect(formatTokenDate('2026-10-24T10:00:00', 'es')).toContain('2026');
-  });
-
-  it('returns null for missing or invalid values', () => {
-    expect(formatTokenDate(null, 'en')).toBeNull();
-    expect(formatTokenDate('not a date', 'en')).toBeNull();
   });
 });
 

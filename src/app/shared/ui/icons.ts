@@ -38,6 +38,8 @@ export const ICONS = {
   combine: path('combine', 'M7.5 4.75h3l1.5 1.5v3.5l-1.5 1.5h-3l-1.5-1.5v-3.5z M3 20v-1l3.5-3.5h5l3.5 3.5v1 M17 7a5 5 0 0 1 0 7', 'M20 4.5a9 9 0 0 1 0 12', 'M7.5 4.75h3l1.5 1.5v3.5l-1.5 1.5h-3l-1.5-1.5v-3.5z'),
   data: path('data', 'M4 5.5C4 4 7.5 3 12 3s8 1 8 2.5v13c0 1.5-3.5 2.5-8 2.5s-8-1-8-2.5z M4 12c0 1.5 3.5 2.5 8 2.5s8-1 8-2.5', 'M4 5.5c0 1.5 3.5 2.5 8 2.5s8-1 8-2.5', 'M4 5.5C4 4 7.5 3 12 3s8 1 8 2.5v13c0 1.5-3.5 2.5-8 2.5s-8-1-8-2.5z'),
   download: path('download', 'M12 3v12 M7 10l5 5 5-5', 'M4 21h16'),
+  // Not in the v4 source: the three dots of the "more actions" menus.
+  ellipsis: path('ellipsis', 'M5 12h.01 M12 12h.01 M19 12h.01'),
   eras: path('eras', 'M2 19h20 M5 19v-3 M19 19v-3 M12 19V4', 'M12 4h6l-1.5 2.5L18 9h-6z', 'M12 4h6l-1.5 2.5L18 9h-6z'),
   eye: path('eye', 'M2 12l5-5.5h10l5 5.5-5 5.5H7z', 'M9.5 12a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0', 'M2 12l5-5.5h10l5 5.5-5 5.5H7z'),
   eyeOff: path('eye-off', 'M2 12l5-5.5h8.5 M22 12l-5 5.5H8.5', 'M3 3l18 18'),

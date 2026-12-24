@@ -1,17 +1,88 @@
 <app-navbar />
 
 <main class="mx-auto flex max-w-7xl flex-col gap-4 px-5 pt-3 pb-8 md:gap-6 md:px-6 md:pt-10 md:pb-12 lg:px-10">
-  <header>
-    <h1 class="font-display text-stat font-bold tracking-[-0.03em] md:text-display md:tracking-[-0.035em]">{{ 'sync.title' | translate }}</h1>
-    <p class="mt-1 text-sm text-text-3 md:text-body">{{ 'sync.subtitle' | translate }}</p>
+  <header class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <h1 class="font-display text-stat font-bold tracking-[-0.03em] md:text-display md:tracking-[-0.035em]">{{ 'sync.title' | translate }}</h1>
+      <p class="mt-1 text-sm text-text-3 md:text-body">{{ (anyLinked() ? 'sync.subtitleLinked' : 'sync.subtitle') | translate }}</p>
+    </div>
+    @if (wide()) {
+      <ng-container [ngTemplateOutlet]="syncAllButton" />
+    }
   </header>
 
-  <!-- Steam: renders its own platform card (badge and body follow the link status). -->
-  <app-steam-panel />
+  <!-- Two cards in a row on web; one card with a row per account on phones. -->
+  <div
+    class="grid grid-cols-1 gap-6 max-md:gap-0 max-md:divide-y max-md:divide-divider max-md:rounded-[14px] max-md:border max-md:border-card-border max-md:card-glass md:grid-cols-2"
+    role="group"
+    [attr.aria-label]="'sync.accounts' | translate"
+  >
+    <app-account-card [store]="steam" (showIgnored)="ignoredOf.set(steam)">
+      <app-steam-connect linkAccount [store]="steam" />
+    </app-account-card>
+    <app-account-card [store]="psn" [linkPrivate]="psn.linkPrivate()" (showIgnored)="ignoredOf.set(psn)" (retryLink)="psn.link()">
+      @if (psn.status()?.serviceAuthError) {
+        <!-- Admins only (the API hides it from everyone else): the service account needs a new NPSSO. -->
+        <p accountWarning class="rounded-xl border border-danger/40 bg-danger-bg px-3.5 py-2.5 text-label text-danger" role="alert">
+          {{ (psn.serviceAuthSince() ? 'psn.serviceAuthFailedSince' : 'psn.serviceAuthFailed') | translate: { when: psn.serviceAuthSince() } }}
+        </p>
+      }
+      <app-psn-link-form linkAccount [store]="psn" />
+    </app-account-card>
+    @if (!wide() && syncable().length > 0) {
+      <div class="flex p-3.5"><ng-container [ngTemplateOutlet]="syncAllButton" /></div>
+    }
+  </div>
 
-  <!-- PlayStation: link by online ID, sync and pending review (same layout as Steam). -->
-  <app-psn-panel />
+  @if (showPending()) {
+    <app-pending-games
+      [items]="pendingItems()"
+      [totals]="pendingTotals()"
+      [loading]="pendingLoading()"
+      [enriching]="enriching()"
+      [enrichmentCount]="enrichmentCount()"
+      [busyKeys]="busyKeys()"
+      [lastSync]="lastSync()"
+      (createRun)="review($event, 'run')"
+      (addGame)="review($event, 'confirm')"
+      (ignoreGames)="ignore($event)"
+      (linkGame)="linkPending($event)"
+    />
+  }
 
-  <!-- Android app only: play time of linked phone games (renders nothing elsewhere). -->
-  <app-android-panel />
+  <app-other-connections />
 </main>
+
+<ng-template #syncAllButton>
+  @if (syncable().length > 0) {
+    <button type="button" (click)="syncAll()" [disabled]="syncBusy()" class="btn btn-primary min-h-11 px-4 max-md:w-full" data-sync-all>
+      <span class="grid place-items-center" [class.animate-spin]="syncBusy()"><svg [lucideIcon]="icons.refreshCw" [size]="16"></svg></span>
+      {{ (syncBusy() ? 'steam.syncing' : 'sync.syncAll') | translate }}
+    </button>
+  }
+</ng-template>
+
+@if (ignoredOf(); as store) {
+  <app-ignored-sheet [store]="store" (linkTitle)="linkIgnored(store, $event)" (closed)="ignoredOf.set(null)" />
+}
+
+@if (confirmTarget(); as target) {
+  @if (pendingReview(); as reviewStep) {
+    <app-game-edit-dialog
+      [game]="target.item.game"
+      [pendingReview]="reviewStep"
+      (saved)="onConfirmed($event)"
+      (closed)="confirmTarget.set(null)"
+    />
+  }
+}
+
+@if (linkTarget(); as target) {
+  <app-link-game-dialog
+    [titleName]="target.name"
+    [saving]="linkSaving()"
+    [errorKey]="linkErrorKey()"
+    (link)="linkTo($event)"
+    (closed)="linkTarget.set(null)"
+  />
+}

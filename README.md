@@ -55,9 +55,9 @@ npm start          # ng serve on http://localhost:4200
 | Years | Year in review: totals, GOTY, surprises, disappointments, hours per month (online diary hours included), the year's runs and a free-text note |
 | Achievements | Badges derived from your library and stats (hours, completed runs, 100% tiers, sagas, online time...); once unlocked they are stored in the API and stay unlocked |
 | Global search | Jump to any game from anywhere (`Ctrl K`) |
-| Sync | Link **Steam** and **PlayStation** (by online ID) and sync the library. Unmatched games land in a pending queue; each one is confirmed with the full game form (or ignored). The API fills pending games from IGDB in the background |
+| Sync | Link **Steam** and **PlayStation** (by online ID) and sync them one after another with a single button. Unmatched games from both land in one list to review; each one is confirmed with the full game form, linked to a game you already have, or ignored (several at once too). The API fills pending games from IGDB in the background. Also the place for the Android playtime import and the Obsidian access tokens |
 | IGDB autofill | Search IGDB (or the Steam store) from the game form to prefill name, cover, developer, publisher, release date and genres |
-| Profile | Avatar, username, data export (CSV / Markdown), personal access tokens for the Obsidian sync, Android app download, account deletion |
+| Profile | Avatar, username, data export (CSV / Markdown), Android app download, account deletion |
 | Preferences | Theme (dark / light / system), language (Spanish / English), rating scale (0–10, 0–100 or 0–5), rating precision (integers, halves or two decimals), default platform, animations (system / full / reduced) |
 
 ## Tech stack
@@ -91,7 +91,7 @@ src/app/
 │   ├── stats/            # stats hub and its sections (activity, platforms, studios, eras, genres, habits, ratings, games)
 │   ├── sagas/
 │   ├── years/
-│   ├── sync/             # steam/, psn/, shared/ (pending review)
+│   ├── sync/             # steam/, psn/, connections/ (Android, Obsidian), shared/ (account card, review list)
 │   └── profile/
 └── shared/               # navbar, global-search, achievements, toast, splash, ui/ (design system), utils/, pipes/
 ```

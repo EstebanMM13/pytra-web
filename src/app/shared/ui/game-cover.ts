@@ -15,7 +15,7 @@ import { API_ORIGIN } from '../../core/api-base-url';
 import { canAnimate } from '../utils/motion';
 import { canObserveReveal, observeReveal } from '../utils/reveal-observer';
 
-export type GameCoverSize = 'xs' | 'sm' | 'md' | 'lg' | 'hero' | 'fill';
+export type GameCoverSize = 'xs' | 'sm' | 'row' | 'md' | 'lg' | 'hero' | 'fill';
 
 /**
  * Box size per variant: portrait box art at 3:4, the ratio real IGDB covers come in (`t_cover_big`
@@ -27,6 +27,7 @@ export type GameCoverSize = 'xs' | 'sm' | 'md' | 'lg' | 'hero' | 'fill';
 const SIZE_CLASS: Record<GameCoverSize, string> = {
   xs: 'h-9 w-[1.6875rem] rounded-[3px]',
   sm: 'h-12 w-9 rounded',
+  row: 'h-[72px] w-[54px] rounded-md md:h-14 md:w-[42px]',
   md: 'h-[84px] w-[63px] rounded-md',
   lg: 'h-[148px] w-[111px] rounded-lg md:h-[216px] md:w-[162px] md:rounded-xl',
   hero: 'aspect-[3/4] w-28 rounded-lg sm:w-32 md:w-40 md:rounded-xl lg:w-44',
@@ -46,6 +47,7 @@ export type FixedCoverSize = keyof typeof COVER_BOX_PX;
 const INITIALS_TEXT: Record<GameCoverSize, string> = {
   xs: 'text-[8px]',
   sm: 'text-micro',
+  row: 'text-sm',
   md: 'text-sm',
   lg: 'text-3xl md:text-4xl',
   hero: 'text-3xl md:text-4xl',
@@ -72,6 +74,7 @@ const IGDB_SMALL_SIZES = new Set([
 const SIZE_VARIANT: Record<GameCoverSize, CoverImageVariant> = {
   xs: 'small',
   sm: 'small',
+  row: 'small',
   md: 'small',
   lg: 'big',
   hero: 'big',

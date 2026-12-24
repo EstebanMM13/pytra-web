@@ -19,7 +19,7 @@ import {
   topUnlocked,
 } from '../../shared/achievements/achievements';
 import { AchievementService } from '../../core/services/achievement.service';
-import { formatTokenDate } from './access-tokens.logic';
+import { formatMediumDate } from '../../shared/utils/medium-date';
 import { findPlatformByKey, groupPlatformsByFamily, platformNameKey } from '../../core/services/platform.logic';
 import { PlatformService } from '../../core/services/platform.service';
 import { ExportFormat } from '../../core/models/user.model';
@@ -47,7 +47,6 @@ import { Avatar } from '../../shared/ui/avatar';
 import { Segmented, SegmentedOption } from '../../shared/ui/segmented';
 import { MotionPreference } from '../../shared/utils/motion';
 import { Skeleton } from '../../shared/ui/skeleton';
-import { AccessTokens } from './access-tokens';
 import { AvatarPicker } from './avatar-picker';
 import { DeleteAccountDialog } from './delete-account-dialog';
 import { ModalSheet } from '../../shared/ui/modal-sheet';
@@ -114,7 +113,6 @@ const EXPORT_FALLBACK_NAME: Record<ExportFormat, string> = {
     ModalSheet,
     AchievementBadge,
     LucideDynamicIcon,
-    AccessTokens,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './profile.html',
@@ -189,7 +187,7 @@ export class Profile {
 
   /** "1 nov 2026" / "Nov 1, 2026" for a stored achievement; null when it has no unlock date. */
   protected unlockDate(badge: Achievement): string | null {
-    return badge.unlocked ? formatTokenDate(badge.unlockedAt, this.translate.currentLang() === 'en' ? 'en' : 'es') : null;
+    return badge.unlocked ? formatMediumDate(badge.unlockedAt, this.translate.currentLang() === 'en' ? 'en' : 'es') : null;
   }
 
 

@@ -6,7 +6,6 @@ import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { EMPTY, Subject, of } from 'rxjs';
 import { UnlockedAchievement } from '../../core/models/achievement.model';
 import { CurrentUser } from '../../core/models/user.model';
-import { AccessTokenService } from '../../core/services/access-token.service';
 import { AchievementService } from '../../core/services/achievement.service';
 import { AuthService } from '../../core/services/auth.service';
 import { DemoModeService } from '../../core/services/demo-mode.service';
@@ -59,7 +58,6 @@ describe('Profile', () => {
         { provide: PlatformService, useValue: { platforms: signal([]), load: () => of([]) } },
         { provide: FileExportService, useValue: { save: vi.fn() } },
         { provide: ToastService, useValue: { success: vi.fn(), error: vi.fn() } },
-        { provide: AccessTokenService, useValue: { list: () => of([]), create: vi.fn(), revoke: vi.fn() } },
         { provide: AchievementService, useValue: achievementService },
       ],
     });

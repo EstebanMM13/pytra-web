@@ -446,18 +446,17 @@
   "sync": {
     "title": "Sincronizar",
     "subtitle": "Conecta tus plataformas para traer tu biblioteca y tus horas de juego.",
-    "steamHint": "Biblioteca y horas de juego",
     "playstation": "PlayStation",
-    "playstationHint": "Biblioteca y horas de juego",
     "enrichment": {
       "filling": "Completando datos desde IGDB…",
       "progress": "Completando datos desde IGDB… {{processed}}/{{total}}"
     },
     "result": {
-      "scanned": "Revisados",
-      "newPending": "Nuevos por revisar",
-      "linkedExisting": "Ya los tenías",
-      "updated": "Horas actualizadas"
+      "linked": "{{count}} juegos vinculados",
+      "linked_one": "{{count}} juego vinculado",
+      "new": "{{count}} nuevos",
+      "new_one": "{{count}} nuevo",
+      "updated": "{{count}} con horas actualizadas"
     },
     "link": {
       "action": "Vincular",
@@ -485,11 +484,59 @@
       },
       "noMatches": "Ningún juego coincide con «{{query}}».",
       "clearSearch": "Limpiar búsqueda",
-      "showMore": "Mostrar más ({{count}})",
       "addOnly": "Solo añadir",
-      "addOnlyHint": "Añadir a tu biblioteca sin crear una partida",
+      "addOnlyHint": "A tu biblioteca, sin crear partida",
       "preparing": "Preparando tus juegos… {{ready}}/{{total}}",
-      "showNow": "Ver ya"
+      "showNow": "Ver ya",
+      "title": "Por revisar",
+      "all": "Todos",
+      "filterLabel": "Plataforma",
+      "listLabel": "Juegos por revisar",
+      "select": "Seleccionar",
+      "selectGame": "Seleccionar {{name}}",
+      "selectionLabel": "Juegos seleccionados",
+      "selected": "{{count}} seleccionados",
+      "selected_one": "{{count}} seleccionado",
+      "ignoreCount": "Ignorar {{count}}",
+      "ignoring": "Ignorando…",
+      "ignoreHint": "No volverá a salir al sincronizar",
+      "ignoreFailed": "No se han podido ignorar {{count}} juegos. Siguen en la lista.",
+      "ignoreFailed_one": "No se ha podido ignorar {{count}} juego. Sigue en la lista.",
+      "addGame": "Añadir juego",
+      "haveIt": "Ya lo tengo",
+      "moreActions": "Más opciones de {{name}}",
+      "lastSession": "última sesión {{when}}",
+      "empty": "Nada por revisar",
+      "upToDate": "Tus horas están al día desde {{when}}."
+    },
+    "subtitleLinked": "Tus cuentas y los juegos que han traído.",
+    "accounts": "Cuentas",
+    "syncAll": "Sincronizar todo",
+    "account": {
+      "syncing": "revisando tu biblioteca…",
+      "queued": "en cola",
+      "syncNow": "Sincronizar {{platform}}",
+      "moreActions": "Más opciones de {{platform}}",
+      "showIgnored": "Ver ignorados · {{count}}",
+      "showIgnoredHint": "Restaurar o vincular a un juego",
+      "unlink": "Desvincular {{platform}}",
+      "unlinkHint": "Tus juegos y horas se conservan"
+    },
+    "private": {
+      "wait": "{{platform}} puede tardar unos minutos en aplicar el cambio.",
+      "retry": "Ya está, reintentar"
+    },
+    "ignored": {
+      "title": "Ignorados de {{platform}}",
+      "empty": "No hay juegos ignorados."
+    },
+    "connections": {
+      "title": "Otras conexiones",
+      "androidHint": "Suma las horas de tus juegos del móvil. Se configura desde la app.",
+      "androidHintApp": "Suma las horas de tus juegos del móvil.",
+      "configure": "Configurar",
+      "obsidianHint": "El plugin lee tu biblioteca con un token de solo lectura.",
+      "manageTokens": "Gestionar tokens"
     }
   },
   "androidUsage": {
@@ -542,7 +589,6 @@
     "unlinked": "Cuenta de Steam desvinculada.",
     "unignored": "Juego restaurado: volverá a aparecer como pendiente en la próxima sincronización.",
     "pendingTitle": "Pendientes de revisar",
-    "noPending": "No hay juegos pendientes de revisión.",
     "review": "Revisar",
     "ignore": "Ignorar",
     "confirm": "Confirmar",
@@ -550,7 +596,6 @@
     "ignoredHint": "Estos juegos de Steam no se volverán a importar.",
     "unignore": "Restaurar",
     "result": {
-      "title": "Resultado de la sincronización",
       "scanned": "{{count}} juegos revisados",
       "scanned_one": "{{count}} juego revisado",
       "newPending": "{{count}} nuevos pendientes de revisar",
@@ -558,8 +603,6 @@
       "linkedExisting": "{{count}} vinculados a juegos que ya tenías",
       "linkedExisting_one": "{{count}} vinculado a un juego que ya tenías",
       "updated": "{{count}} con horas actualizadas",
-      "ignored": "{{count}} ignorados",
-      "ignored_one": "{{count}} ignorado",
       "skipped": "{{count}} omitidos (ya hay otro juego de Steam con ese nombre)",
       "skipped_one": "{{count}} omitido (ya hay otro juego de Steam con ese nombre)",
       "errored": "{{count}} no se pudieron importar; se reintentarán en la próxima sincronización",
@@ -570,8 +613,7 @@
       "intro": "Steam no deja ver tu biblioteca. Para que Pytra pueda leerla:",
       "step1": "En Steam, ve a tu perfil → Editar perfil → Privacidad.",
       "step2": "En «Detalles de juegos», elige «Público».",
-      "step3": "Desmarca «Mantener siempre privado mi tiempo de juego total».",
-      "retry": "Después vuelve aquí y pulsa «Sincronizar» (Steam puede tardar unos minutos en aplicar el cambio)."
+      "step3": "Desmarca «Mantener siempre privado mi tiempo de juego total»."
     },
     "errors": {
       "generic": "Algo salió mal. Inténtalo de nuevo.",
@@ -596,17 +638,11 @@
     "notLinkedPill": "Sin vincular",
     "accountFallback": "Cuenta de Steam",
     "sync": "Sincronizar",
-    "syncedAgo": "sincronizado {{when}}",
     "neverSynced": "sin sincronizar",
-    "linkTitle": "Vincula tu cuenta de Steam",
     "linkText": "Pytra lee tus juegos y horas para proponerte partidas. No publica nada en tu perfil.",
     "publicNote": "Tu perfil y los detalles de juego deben estar en público.",
-    "pendingHeader": "Por revisar · {{count}}",
-    "pendingHint": "Juegos de Steam que aún no están en tu biblioteca",
     "createRun": "Crear partida",
     "confirmed": "«{{name}}» añadido a tu biblioteca.",
-    "ignoredCount": "{{count}} ignorados",
-    "ignoredCount_one": "{{count}} ignorado",
     "confirmDialog": {
       "title": "Revisar juego de Steam",
       "save": "Confirmar juego",
@@ -614,22 +650,16 @@
       "intro": "Elige la categoría para añadirlo a tu biblioteca. Sus horas de Steam se importan al confirmar.",
       "introRun": "Primero se añade a tu biblioteca; después se abre la partida para completarla.",
       "categoryHint": "Un jugador: las horas van a una partida. Online/Híbrido: a las horas online del juego."
-    },
-    "lastSession": "Última sesión {{when}}",
-    "linkedCount": "{{count}} ya vinculados a un juego de Pytra",
-    "linkedCount_one": "{{count}} ya vinculado a un juego de Pytra"
+    }
   },
   "psn": {
     "linkedPill": "Vinculada",
     "notLinkedPill": "Sin vincular",
-    "unavailablePill": "No disponible",
     "notConfigured": "La sincronización con PlayStation no está disponible en este servidor ahora mismo.",
     "serviceAuthFailed": "Administración: Sony rechaza la cuenta de servicio de PSN. Renueva PSN_NPSSO en el servidor.",
     "serviceAuthFailedSince": "Administración: Sony rechaza la cuenta de servicio de PSN desde {{when}}. Renueva PSN_NPSSO en el servidor.",
     "accountFallback": "Cuenta de PSN",
     "sync": "Sincronizar",
-    "syncing": "Sincronizando...",
-    "syncedAgo": "sincronizado {{when}}",
     "neverSynced": "sin sincronizar",
     "unlink": "Desvincular",
     "unlinkConfirm": "¿Desvincular tu cuenta de PSN? Los juegos confirmados y sus horas se conservan; los juegos pendientes de revisar y la lista de ignorados se eliminan.",
@@ -637,7 +667,6 @@
     "linked": "Cuenta de PSN vinculada.",
     "unlinked": "Cuenta de PSN desvinculada.",
     "unignored": "Juego restaurado: volverá a aparecer como pendiente en la próxima sincronización.",
-    "linkTitle": "Vincula tu cuenta de PlayStation",
     "linkText": "Escribe tu ID online de PSN. Pytra lee tus juegos y horas para proponerte partidas. No publica nada en tu perfil.",
     "onlineIdLabel": "Tu ID online de PSN",
     "onlineIdPlaceholder": "Por ejemplo, Kratos_99",
@@ -649,16 +678,12 @@
       "intro": "PlayStation no deja ver tus juegos. Para que Pytra pueda leerlos:",
       "step1": "En tu PS5, ve a Ajustes → Usuarios y cuentas → Privacidad → Ver y personalizar tu configuración de privacidad.",
       "step2": "Abre «Juegos | Multimedia».",
-      "step3": "Haz que tus juegos sean visibles para «Cualquiera».",
-      "retryLink": "Después vuelve aquí y pulsa «Vincular» (PlayStation puede tardar unos minutos en aplicar el cambio).",
-      "retrySync": "Después vuelve aquí y pulsa «Sincronizar» (PlayStation puede tardar unos minutos en aplicar el cambio)."
+      "step3": "Haz que tus juegos sean visibles para «Cualquiera»."
     },
     "result": {
-      "title": "Resultado de la sincronización",
       "skipped": "{{count}} omitidos (ya hay otro juego con ese nombre vinculado en esa consola)",
       "skipped_one": "{{count}} omitido (ya hay otro juego con ese nombre vinculado en esa consola)"
     },
-    "pendingHint": "Juegos de PlayStation que aún no están en tu biblioteca",
     "confirmed": "«{{name}}» añadido a tu biblioteca.",
     "ignoredHint": "Estos juegos de PlayStation no se volverán a importar.",
     "confirmDialog": {
