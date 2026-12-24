@@ -134,7 +134,7 @@
     </div>
 
     <!-- Run figures: rating and hours side by side, then the dates timeline across both columns (one row from md) -->
-    <section class="grid grid-cols-2 gap-2.5 md:grid-cols-4 md:gap-3" [attr.aria-label]="'run.data' | translate">
+    <section class="grid grid-cols-2 gap-2.5 md:grid-cols-4 md:gap-3" [attr.aria-label]="'run.data' | translate" data-run-figures>
       <div class="relative min-w-0 overflow-hidden rounded-xl border border-gold-card-border bg-gold-tint" data-stat="rating">
         <!-- Phones: the pencil moves to the top-right corner so the rating takes the whole line. -->
         <div class="@container relative flex h-full flex-col p-4 [--fig-max:40px] [--rating-reserve:42px] md:px-5 md:[--fig-max:36px] md:[--rating-reserve:72px]">

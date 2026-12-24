@@ -42,6 +42,33 @@ class SlotHost {
   readonly custom = signal(false);
 }
 
+@Component({
+  imports: [ModalSheet],
+  template: `<app-modal-sheet title="Low" viewOnly [compact]="compact()" (closed)="closed()"><button type="button">a</button></app-modal-sheet>`,
+})
+class CompactHost {
+  readonly compact = signal(true);
+  readonly closed = vi.fn();
+}
+
+describe('ModalSheet compact', () => {
+  it('closes on a tap outside the panel, not inside it; a full sheet never does', () => {
+    TestBed.configureTestingModule({ providers: [provideTranslateService()] });
+    const fixture = TestBed.createComponent(CompactHost);
+    fixture.detectChanges();
+    const backdrop = document.body.querySelector<HTMLElement>('[data-sheet-backdrop]')!;
+    backdrop.querySelector<HTMLElement>('[role=dialog]')!.click();
+    expect(fixture.componentInstance.closed).not.toHaveBeenCalled();
+    backdrop.click();
+    expect(fixture.componentInstance.closed).toHaveBeenCalledTimes(1);
+    fixture.componentInstance.compact.set(false);
+    fixture.detectChanges();
+    backdrop.click();
+    expect(fixture.componentInstance.closed).toHaveBeenCalledTimes(1);
+    fixture.destroy();
+  });
+});
+
 describe('ModalSheet', () => {
   function setup() {
     TestBed.configureTestingModule({ imports: [Host], providers: [provideTranslateService()] });

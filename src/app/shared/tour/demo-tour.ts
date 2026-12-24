@@ -16,13 +16,15 @@ import { LucideDynamicIcon } from '@lucide/angular';
 import { TranslatePipe } from '@ngx-translate/core';
 import { catchError, firstValueFrom, of } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
+import { ExperienceService } from '../../core/services/experience.service';
 import { GameService } from '../../core/services/game.service';
 import { TopBarVisibility } from '../navbar/top-bar-visibility';
 import { ICONS } from '../ui/icons';
 import { closeOverlay, isTopOverlay, openOverlay, trapTab } from '../ui/overlay-stack';
 import { PytraMark } from '../ui/pytra-mark';
+import { PytraWordmark } from '../ui/pytra-wordmark';
 import { DemoTourService } from './demo-tour.service';
-import { Box, SPOT_PAD, TOUR_STEPS, TourLayout, TourView, litLimit, tourGame, tourLayout } from './tour.logic';
+import { Box, SPOT_PAD, TOUR_STEPS, TourLayout, TourStep, TourView, litLimit, tourGame, tourLayout, tourOnlineGame, tourRun } from './tour.logic';
 
 /** How long a step waits for its target before showing its card without one. */
 export const TARGET_TIMEOUT_MS = 5000;
@@ -37,7 +39,7 @@ const sameLayout = (a: TourLayout | null, b: TourLayout | null) => JSON.stringif
  */
 @Component({
   selector: 'app-demo-tour',
-  imports: [LucideDynamicIcon, TranslatePipe, PytraMark],
+  imports: [LucideDynamicIcon, TranslatePipe, PytraMark, PytraWordmark],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './demo-tour.css',
   template: `
@@ -78,7 +80,10 @@ const sameLayout = (a: TourLayout | null, b: TourLayout | null) => JSON.stringif
                   <svg [lucideIcon]="current.icon" [size]="20"></svg>
                 </span>
               } @else {
-                <app-pytra-mark class="tour-mark size-14" aria-hidden="true" />
+                <span class="flex items-center gap-2.5" aria-hidden="true">
+                  <app-pytra-mark class="tour-mark size-12" />
+                  <app-pytra-wordmark class="font-display text-[32px] font-bold tracking-[-0.035em]" />
+                </span>
               }
               @if (last()) {
                 <button type="button" (click)="finish()" class="grid size-10 place-items-center rounded-lg text-muted hover:bg-hover hover:text-text" [attr.aria-label]="'common.close' | translate">
@@ -129,6 +134,7 @@ export class DemoTour {
   private readonly window = this.document.defaultView!;
   private readonly router = inject(Router);
   private readonly games = inject(GameService);
+  private readonly runs = inject(ExperienceService);
   private readonly auth = inject(AuthService);
   private readonly tour = inject(DemoTourService);
   private readonly topBar = inject(TopBarVisibility);
@@ -212,7 +218,7 @@ export class DemoTour {
     const step = TOUR_STEPS[index];
     if (!step || this.moving()) return;
     this.moving.set(true);
-    const route = step.route === 'game' ? await this.gameRoute() : step.route;
+    const route = await this.routeOf(step);
     if (!this.alive) return;
     if (route === null) {
       this.moving.set(false);
@@ -233,10 +239,16 @@ export class DemoTour {
     this.window.requestAnimationFrame(() => this.alive && this.focusPrimary());
   }
 
-  private async gameRoute(): Promise<string | null> {
+  /** Null when there is nothing to show (no such game, or it could not be loaded). */
+  private async routeOf({ route }: TourStep): Promise<string | null> {
+    if (route.startsWith('/')) return route;
     const games = await firstValueFrom(this.games.findAll().pipe(catchError(() => of([]))), { defaultValue: [] });
-    const game = tourGame(games);
-    return game ? `/games/${game.id}` : null;
+    const game = route === 'online' ? tourOnlineGame(games) : tourGame(games);
+    if (!game) return null;
+    if (route !== 'run') return `/games/${game.id}`;
+    const runs = await firstValueFrom(this.runs.findAllByGame(game.id).pipe(catchError(() => of([]))), { defaultValue: [] });
+    const run = tourRun(runs);
+    return run ? `/games/${game.id}/experiences/${run.id}` : null;
   }
 
   private waitFor(selector: string): Promise<HTMLElement | null> {
@@ -278,7 +290,9 @@ export class DemoTour {
       this.layout.set(current ? { ...current, spot: null } : tourLayout(null, card, view));
       return;
     }
-    if (this.target && !this.step().fixed) this.scrollTo(this.target, card, view);
+    if (this.step().atTop) {
+      if (this.window.scrollY > 0) this.window.scrollTo(0, 0);
+    } else if (this.target && !this.step().fixed) this.scrollTo(this.target, card, view);
     this.layout.set(tourLayout(this.target?.getBoundingClientRect() ?? null, card, view));
   }
 

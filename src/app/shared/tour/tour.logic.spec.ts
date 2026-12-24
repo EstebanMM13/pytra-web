@@ -1,16 +1,44 @@
+import { Experience } from '../../core/models/experience.model';
 import { Game } from '../../core/models/game.model';
-import { TOUR_STEPS, litLimit, tourGame, tourLayout } from './tour.logic';
+import { TOUR_STEPS, litLimit, tourGame, tourLayout, tourOnlineGame, tourRun } from './tour.logic';
 
-const game = (id: number, experienceCount: number | null) => ({ id, experienceCount }) as Game;
+const game = (id: number, experienceCount: number | null, name = '') => ({ id, experienceCount, name }) as Game;
 
 describe('tourGame', () => {
-  it('picks the game with the most runs, the first on a tie', () => {
+  it('picks Celeste while it has runs', () => {
+    expect(tourGame([game(1, 5), game(2, 2, 'Celeste')])?.id).toBe(2);
+    expect(tourGame([game(1, 5), game(2, 0, 'Celeste')])?.id).toBe(1);
+  });
+
+  it('else picks the game with the most runs, the first on a tie', () => {
     expect(tourGame([game(1, 1), game(2, 4), game(3, 4), game(4, null)])?.id).toBe(2);
   });
 
   it('has none without runs', () => {
     expect(tourGame([])).toBeNull();
     expect(tourGame([game(1, 0), game(2, null)])).toBeNull();
+  });
+});
+
+describe('tourOnlineGame', () => {
+  const online = (id: number, totalHours: number, name = '', category = 'ONLINE') => ({ id, totalHours, name, category }) as Game;
+
+  it('picks Rocket League, else the online game with the most hours', () => {
+    const games = [online(1, 30), online(2, 80), online(3, 200, '', 'HYBRID')];
+    expect(tourOnlineGame(games)?.id).toBe(2);
+    expect(tourOnlineGame([...games, online(4, 10, 'Rocket League')])?.id).toBe(4);
+    expect(tourOnlineGame([online(3, 200, '', 'HYBRID')])).toBeNull();
+  });
+});
+
+describe('tourRun', () => {
+  const run = (id: number, status: string, summary: string | null = null) => ({ id, status, summary }) as Experience;
+
+  it('prefers a completed run with its review', () => {
+    expect(tourRun([run(1, 'ABANDONADO', 'x'), run(2, 'COMPLETADO'), run(3, 'COMPLETADO', 'x')])?.id).toBe(3);
+    expect(tourRun([run(1, 'ABANDONADO', 'x'), run(2, 'COMPLETADO')])?.id).toBe(2);
+    expect(tourRun([run(1, 'ABANDONADO')])?.id).toBe(1);
+    expect(tourRun([])).toBeNull();
   });
 });
 

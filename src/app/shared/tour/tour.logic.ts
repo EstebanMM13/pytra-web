@@ -1,4 +1,5 @@
 import { LucideIconInput } from '@lucide/angular';
+import { Experience } from '../../core/models/experience.model';
 import { Game } from '../../core/models/game.model';
 import { ICONS } from '../ui/icons';
 
@@ -6,12 +7,14 @@ export interface TourStep {
   /** Texts: `tour.steps.<key>.title` and `.text`. */
   key: string;
   icon: LucideIconInput;
-  /** Page of the step; `game` is the detail page of the game picked by `tourGame`. */
-  route: string | 'game';
+  /** Page of the step, or the one of what `tourGame`, `tourRun` (a run of that game) or `tourOnlineGame` picks. */
+  route: string | 'game' | 'run' | 'online';
   /** What the light points at (the first visible match); none: a centred card. */
   target?: string;
   /** Part of the fixed chrome: never scrolled to. */
   fixed?: boolean;
+  /** In the page's heading: shown with the page scrolled to its top. */
+  atTop?: boolean;
 }
 
 export const TOUR_STEPS: readonly TourStep[] = [
@@ -19,19 +22,44 @@ export const TOUR_STEPS: readonly TourStep[] = [
   { key: 'home', icon: ICONS.house, route: '/dashboard', target: '[data-playing]' },
   { key: 'library', icon: ICONS.library, route: '/games', target: '[data-library-toolbar]' },
   { key: 'game', icon: ICONS.gamepad2, route: 'game', target: '[data-game-runs]' },
+  { key: 'run', icon: ICONS.star, route: 'run', target: '[data-run-figures]' },
+  { key: 'online', icon: ICONS.globe, route: 'online', target: 'app-online-playtime-card' },
   { key: 'stats', icon: ICONS.chartColumn, route: '/stats', target: '[data-hub-hero]' },
+  { key: 'period', icon: ICONS.calendar, route: '/stats', target: '[data-period-button]', atTop: true },
+  { key: 'habits', icon: ICONS.flame, route: '/stats/habits', target: '[data-activity-hero]' },
   { key: 'diary', icon: ICONS.calendarDays, route: '/diary', target: '[data-calendar-card]' },
   { key: 'sync', icon: ICONS.refreshCw, route: '/sync', target: '[data-sync-accounts]' },
   { key: 'add', icon: ICONS.plus, route: '/dashboard', target: '[data-add-menu] > button', fixed: true },
   { key: 'finish', icon: ICONS.trophy, route: '/dashboard' },
 ];
 
-/** The game that explains runs best: the one with the most of them (the first on a tie), or null without any. */
+/** Demo games chosen for the tour: Celeste has a finished run with its review and a dropped one. */
+const RUNS_GAME = 'Celeste';
+const ONLINE_GAME = 'Rocket League';
+
+/** `name` when `amount` is not 0 for it, else the game with the largest amount (the first on a tie), or null. */
+function pick(games: readonly Game[], name: string, amount: (game: Game) => number): Game | null {
+  const candidates = games.filter((game) => amount(game) > 0);
+  return (
+    candidates.find((game) => game.name === name) ??
+    candidates.reduce<Game | null>((best, game) => (best && amount(best) >= amount(game) ? best : game), null)
+  );
+}
+
+/** The game that explains runs: the chosen one, or the one with the most runs. */
 export function tourGame(games: readonly Game[]): Game | null {
-  return games.reduce<Game | null>((best, game) => {
-    const runs = game.experienceCount ?? 0;
-    return runs > 0 && runs > (best?.experienceCount ?? 0) ? game : best;
-  }, null);
+  return pick(games, RUNS_GAME, (game) => game.experienceCount ?? 0);
+}
+
+/** The game that explains online play: the chosen one, or the online game with the most hours. */
+export function tourOnlineGame(games: readonly Game[]): Game | null {
+  return pick(games, ONLINE_GAME, (game) => (game.category === 'ONLINE' ? (game.totalHours ?? 0) : 0));
+}
+
+/** The run to open: a completed one with its review, else a completed one, else the first. */
+export function tourRun(runs: readonly Experience[]): Experience | null {
+  const completed = runs.filter((run) => run.status === 'COMPLETADO');
+  return completed.find((run) => run.summary) ?? completed[0] ?? runs[0] ?? null;
 }
 
 export interface Box {

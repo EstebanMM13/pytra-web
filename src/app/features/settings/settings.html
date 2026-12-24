@@ -155,6 +155,28 @@
       </app-settings-field>
     </app-settings-group>
   } @else {
+    <app-settings-group [title]="'settings.groups.account' | translate" data-group="account">
+      @if (user(); as u) {
+        <button appSettingsRow type="button" aria-haspopup="dialog" [label]="'profile.username' | translate" [value]="displayName()!" (click)="startEditName()" data-row="name"></button>
+        <!-- Nothing to change here, so no chevron. -->
+        <div class="flex min-h-[52px] items-center justify-between gap-3 px-3.5 py-2 text-body">
+          {{ 'profile.email' | translate }}
+          <ng-container [ngTemplateOutlet]="email" />
+        </div>
+        <a
+          appSettingsRow
+          [label]="'profile.password' | translate"
+          [value]="(u.hasPassword ? 'profile.changePassword' : 'profile.createPassword') | translate"
+          [routerLink]="isDemo() ? null : '/forgot-password'"
+          [queryParams]="{ email: u.email }"
+          (click)="onPasswordLink()"
+          data-password-link
+        ></a>
+      } @else {
+        <div class="p-3.5"><app-skeleton class="h-[120px] rounded-[10px]" /></div>
+      }
+    </app-settings-group>
+
     <app-settings-group [title]="'settings.groups.ratings' | translate" data-group="ratings">
       <button appSettingsRow type="button" aria-haspopup="dialog" [label]="'settings.ratings' | translate" [value]="exampleRating() + ' ' + exampleMax()" (click)="sheet.set('ratings')" data-row="ratings"></button>
       <button appSettingsRow type="button" aria-haspopup="dialog" [label]="'profile.defaultPlatform' | translate" [value]="platformKey() | translate" (click)="sheet.set('platform')" data-row="platform"></button>
@@ -177,28 +199,6 @@
       <button appSettingsRow type="button" aria-haspopup="dialog" [label]="'profile.language' | translate" [value]="languageKey() | translate" (click)="sheet.set('language')" data-row="language"></button>
     </app-settings-group>
     <p class="-mt-3 px-1 text-xs leading-normal text-muted" data-device-note>{{ 'settings.deviceNote' | translate }}</p>
-
-    <app-settings-group [title]="'settings.groups.account' | translate" data-group="account">
-      @if (user(); as u) {
-        <button appSettingsRow type="button" aria-haspopup="dialog" [label]="'profile.username' | translate" [value]="displayName()!" (click)="startEditName()" data-row="name"></button>
-        <!-- Nothing to change here, so no chevron. -->
-        <div class="flex min-h-[52px] items-center justify-between gap-3 px-3.5 py-2 text-body">
-          {{ 'profile.email' | translate }}
-          <ng-container [ngTemplateOutlet]="email" />
-        </div>
-        <a
-          appSettingsRow
-          [label]="'profile.password' | translate"
-          [value]="(u.hasPassword ? 'profile.changePassword' : 'profile.createPassword') | translate"
-          [routerLink]="isDemo() ? null : '/forgot-password'"
-          [queryParams]="{ email: u.email }"
-          (click)="onPasswordLink()"
-          data-password-link
-        ></a>
-      } @else {
-        <div class="p-3.5"><app-skeleton class="h-[120px] rounded-[10px]" /></div>
-      }
-    </app-settings-group>
 
     <app-settings-group [title]="'settings.groups.app' | translate" data-group="app">
       <a
@@ -226,19 +226,47 @@
     </app-settings-group>
   }
 
-  <div class="flex flex-col gap-2.5 md:flex-row-reverse md:gap-3">
-    <button type="button" (click)="logout()" class="btn btn-secondary min-h-12 px-4 md:min-h-10" data-logout>{{ 'nav.logout' | translate }}</button>
-    <button
-      type="button"
-      (click)="deleteOpen.set(true)"
-      [disabled]="!user()"
-      aria-haspopup="dialog"
-      class="btn min-h-12 px-4 text-danger hover:bg-danger-bg md:min-h-10"
-      data-delete-account
-    >
-      {{ 'settings.deleteAccount' | translate }}
-    </button>
-  </div>
+  @if (wide()) {
+    <!-- Apart from each other: leaving is an everyday action, deleting the account cannot be undone. -->
+    <app-settings-group [title]="'settings.groups.session' | translate" data-group="session">
+      <app-settings-field [label]="'nav.logout' | translate" [hint]="'settings.logoutHint' | translate">
+        <button type="button" (click)="logout()" class="btn btn-secondary btn-md" data-logout>
+          <svg [lucideIcon]="icons.logOut" [size]="15" aria-hidden="true"></svg>
+          {{ 'nav.logout' | translate }}
+        </button>
+      </app-settings-field>
+    </app-settings-group>
+
+    <app-settings-group danger [title]="'settings.groups.danger' | translate" data-group="danger">
+      <app-settings-field [label]="'profile.delete.title' | translate" [hint]="'profile.delete.warning' | translate">
+        <button
+          type="button"
+          (click)="deleteOpen.set(true)"
+          [disabled]="!user()"
+          aria-haspopup="dialog"
+          class="btn btn-md border border-danger/50 font-semibold text-danger hover:bg-danger-bg"
+          data-delete-account
+        >
+          <svg [lucideIcon]="icons.trash" [size]="15" aria-hidden="true"></svg>
+          {{ 'settings.deleteAccount' | translate }}
+        </button>
+      </app-settings-field>
+    </app-settings-group>
+  } @else {
+    <div class="flex flex-col gap-2.5">
+      <button type="button" (click)="logout()" class="btn btn-secondary min-h-12 px-4" data-logout>{{ 'nav.logout' | translate }}</button>
+      <button
+        type="button"
+        (click)="deleteOpen.set(true)"
+        [disabled]="!user()"
+        aria-haspopup="dialog"
+        class="btn min-h-12 px-4 text-danger hover:bg-danger-bg"
+        data-delete-account
+      >
+        {{ 'settings.deleteAccount' | translate }}
+      </button>
+    </div>
+  }
 </main>
 
 @if (deleteOpen() && user(); as u) {
@@ -306,22 +334,22 @@
     </app-modal-sheet>
   }
   @case ('reminder') {
-    <app-modal-sheet viewOnly [title]="'profile.reminder.label' | translate" (closed)="sheet.set(null)">
+    <app-modal-sheet viewOnly compact [title]="'profile.reminder.label' | translate" (closed)="sheet.set(null)">
       <ng-container [ngTemplateOutlet]="reminderControl" />
     </app-modal-sheet>
   }
   @case ('theme') {
-    <app-modal-sheet viewOnly [title]="'profile.theme' | translate" (closed)="sheet.set(null)">
+    <app-modal-sheet viewOnly compact [title]="'profile.theme' | translate" (closed)="sheet.set(null)">
       <ng-container [ngTemplateOutlet]="themeControl" />
     </app-modal-sheet>
   }
   @case ('motion') {
-    <app-modal-sheet viewOnly [title]="'profile.motion' | translate" (closed)="sheet.set(null)">
+    <app-modal-sheet viewOnly compact [title]="'profile.motion' | translate" (closed)="sheet.set(null)">
       <ng-container [ngTemplateOutlet]="motionControl" />
     </app-modal-sheet>
   }
   @case ('language') {
-    <app-modal-sheet viewOnly [title]="'profile.language' | translate" (closed)="sheet.set(null)">
+    <app-modal-sheet viewOnly compact [title]="'profile.language' | translate" (closed)="sheet.set(null)">
       <ng-container [ngTemplateOutlet]="languageControl" />
     </app-modal-sheet>
   }
@@ -339,7 +367,7 @@
     </app-modal-sheet>
   }
   @case ('android') {
-    <app-modal-sheet viewOnly [title]="'profile.androidApp' | translate" (closed)="sheet.set(null)">
+    <app-modal-sheet viewOnly compact [title]="'profile.androidApp' | translate" (closed)="sheet.set(null)">
       <div class="flex flex-col gap-4">
         <p class="text-sm leading-normal text-text-3">{{ 'profile.androidAppHint' | translate }}</p>
         <ng-container [ngTemplateOutlet]="androidControl" />
@@ -347,7 +375,7 @@
     </app-modal-sheet>
   }
   @case ('shortcut') {
-    <app-modal-sheet viewOnly [title]="'profile.app' | translate" (closed)="sheet.set(null)">
+    <app-modal-sheet viewOnly compact [title]="'profile.app' | translate" (closed)="sheet.set(null)">
       <div class="flex flex-col gap-4">
         <p class="text-sm leading-normal text-text-3">{{ 'profile.appHint' | translate }}</p>
         <ng-container [ngTemplateOutlet]="shortcutControl" />
@@ -355,7 +383,7 @@
     </app-modal-sheet>
   }
   @case ('export') {
-    <app-modal-sheet viewOnly [title]="'profile.export.label' | translate" (closed)="sheet.set(null)">
+    <app-modal-sheet viewOnly compact [title]="'profile.export.label' | translate" (closed)="sheet.set(null)">
       <div class="flex flex-col gap-3">
         <p class="text-sm leading-normal text-text-3">{{ 'settings.exportHint' | translate }}</p>
         <ng-container [ngTemplateOutlet]="exportControl" />

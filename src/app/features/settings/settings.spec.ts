@@ -134,17 +134,31 @@ describe('Settings', () => {
     delete document.documentElement.dataset['motion'];
   });
 
-  it('web: groups in order with their controls in place; phones: ratings first and rows', () => {
+  it('web: groups in order with their controls in place; phones: the same order in rows', () => {
     const web = setup();
-    expect(web.groups()).toEqual(['account', 'ratings', 'appearance', 'app']);
+    expect(web.groups()).toEqual(['account', 'ratings', 'appearance', 'app', 'session', 'danger']);
     expect(web.el.querySelectorAll('[data-control]')).toHaveLength(5);
     expect(web.el.querySelector('[data-row]')).toBeNull();
     TestBed.resetTestingModule();
 
     const phone = setup({ wide: false });
-    expect(phone.groups()).toEqual(['ratings', 'appearance', 'account', 'app']);
+    expect(phone.groups()).toEqual(['account', 'ratings', 'appearance', 'app']);
     expect(phone.el.querySelector('[data-control]')).toBeNull();
     expect(phone.el.querySelector('[data-device-note]')).not.toBeNull();
+  });
+
+  it('web: keeps log out and delete account in separate groups', () => {
+    const { el } = setup();
+    expect(el.querySelector('[data-group="session"] [data-logout]')).not.toBeNull();
+    expect(el.querySelector('[data-group="danger"] [data-delete-account]')).not.toBeNull();
+    expect(el.querySelector('[data-group="session"] [data-delete-account]')).toBeNull();
+  });
+
+  it('phones: rows with few options open a low panel, ratings and platform the whole screen', () => {
+    const { openRow } = setup({ wide: false });
+    const isLow = (row: string) => openRow(row).querySelector('[role=dialog]')!.classList.contains('max-md:h-auto');
+    expect(['theme', 'motion', 'language', 'export'].map(isLow)).toEqual([true, true, true, true]);
+    expect(['ratings', 'platform'].map(isLow)).toEqual([false, false]);
   });
 
   for (const wide of [true, false]) {

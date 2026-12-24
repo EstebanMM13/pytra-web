@@ -1,9 +1,10 @@
-import { Component, signal } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, RouterOutlet, provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { of, throwError } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
+import { ExperienceService } from '../../core/services/experience.service';
 import { GameService } from '../../core/services/game.service';
 import { TokenStorageService } from '../../core/services/token-storage.service';
 import { DemoTour } from './demo-tour';
@@ -12,7 +13,9 @@ import { TOUR_STEPS } from './tour.logic';
 
 /** Every page has every target. */
 @Component({
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
   template: `<div data-playing></div><div data-library-toolbar></div><div data-game-runs></div><div data-hub-hero></div>
+    <div data-run-figures></div><app-online-playtime-card /><button data-period-button></button><div data-activity-hero></div>
     <div data-calendar-card></div><div data-sync-accounts></div><div data-add-menu><button></button></div>`,
 })
 class Page {}
@@ -39,7 +42,7 @@ describe('DemoTour', () => {
       expect($('[role=dialog]')!.getAttribute('aria-busy')).toBe('false');
     });
 
-  async function setup(games = of([{ id: 7, experienceCount: 3 }]) as ReturnType<GameService['findAll']>) {
+  async function setup(games = of([{ id: 7, experienceCount: 3 }, { id: 9, category: 'ONLINE', totalHours: 5 }]) as ReturnType<GameService['findAll']>) {
     // jsdom has no layout: every element counts as visible.
     vi.spyOn(Element.prototype, 'getClientRects').mockReturnValue([{}] as unknown as DOMRectList);
     vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
@@ -51,6 +54,7 @@ describe('DemoTour', () => {
         provideRouter([{ path: '**', component: Page }]),
         provideTranslateService(),
         { provide: GameService, useValue: { findAll: () => games } },
+        { provide: ExperienceService, useValue: { findAllByGame: () => of([{ id: 70, status: 'COMPLETADO' }]) } },
         { provide: AuthService, useValue: { logout } },
         { provide: TokenStorageService, useValue: { isDemo } },
       ],
@@ -77,7 +81,10 @@ describe('DemoTour', () => {
       await reach(step.key);
       urls.push(router.url);
     }
-    expect(urls).toEqual(['/dashboard', '/dashboard', '/games', '/games/7', '/stats', '/diary', '/sync', '/dashboard', '/dashboard']);
+    expect(urls).toEqual([
+      ...['/dashboard', '/dashboard', '/games', '/games/7', '/games/7/experiences/70', '/games/9'],
+      ...['/stats', '/stats', '/stats/habits', '/diary', '/sync', '/dashboard', '/dashboard'],
+    ]);
     expect($('[data-tour-skip]')).toBeNull();
 
     $('[data-tour-register]')!.click();
@@ -114,7 +121,7 @@ describe('DemoTour', () => {
     expect($('[data-tour]')).toBeNull();
   });
 
-  it('passes over the game page, both ways, when there is no game to open', async () => {
+  it('passes over the game pages, both ways, when there is no game to open', async () => {
     await setup(throwError(() => new Error('down')));
     press('ArrowRight');
     await reach('home');

@@ -225,7 +225,9 @@
       "account": "Account",
       "ratings": "Ratings and runs",
       "appearance": "Appearance",
-      "app": "App and data"
+      "app": "App and data",
+      "session": "Session",
+      "danger": "Danger zone"
     },
     "descriptions": {
       "account": "How you sign in to Pytra.",
@@ -246,7 +248,8 @@
     "accountsHint": "Steam, PlayStation, Android and Obsidian.",
     "goToSync": "Go to Sync",
     "pending": "{{count}} to review",
-    "deleteAccount": "Delete account…"
+    "deleteAccount": "Delete account…",
+    "logoutHint": "Signs you out on this device. Your data stays as it is."
   },
   "profile": {
     "email": "Email",
@@ -2065,7 +2068,7 @@
     "progress": "Step {{step}} of {{total}}",
     "steps": {
       "welcome": {
-        "title": "Welcome to Pytra",
+        "title": "Welcome",
         "text": "This is where you keep what you have played, for how long and what you thought of it. Here are the basics, in a minute."
       },
       "home": {
@@ -2078,11 +2081,27 @@
       },
       "game": {
         "title": "Every run counts",
-        "text": "A game can have several runs, each with its own hours, rating and status: playing, completed, dropped…"
+        "text": "A game can have several runs. Each has its own hours, rating and status: in progress, completed, dropped…"
+      },
+      "run": {
+        "title": "Inside a run",
+        "text": "Its rating, hours and dates are here. Further down is your review, with the best and the worst."
+      },
+      "online": {
+        "title": "Online games work differently",
+        "text": "They have no ending, so they have no runs: you keep the total hours, a rating and where you play. A game with a campaign and online play has both."
       },
       "stats": {
         "title": "Stats: your history in numbers",
-        "text": "Hours, favourite genres, sagas and platforms, for all time or year by year."
+        "text": "Hours, runs, platinums and average rating at a glance."
+      },
+      "period": {
+        "title": "All time or year by year",
+        "text": "This button switches between your whole history and a single year. It applies to every Stats tab."
+      },
+      "habits": {
+        "title": "Habits: when you play",
+        "text": "Each square is a day: the stronger its colour, the more hours. The other tabs have rankings, sagas, genres and studios."
       },
       "diary": {
         "title": "Diary: day by day",

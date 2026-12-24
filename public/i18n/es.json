@@ -225,7 +225,9 @@
       "account": "Cuenta",
       "ratings": "Notas y partidas",
       "appearance": "Aspecto",
-      "app": "App y datos"
+      "app": "App y datos",
+      "session": "Sesión",
+      "danger": "Zona de peligro"
     },
     "descriptions": {
       "account": "Cómo entras en Pytra.",
@@ -246,7 +248,8 @@
     "accountsHint": "Steam, PlayStation, Android y Obsidian.",
     "goToSync": "Ir a Sincronizar",
     "pending": "{{count}} por revisar",
-    "deleteAccount": "Borrar cuenta…"
+    "deleteAccount": "Borrar cuenta…",
+    "logoutHint": "Sales de tu cuenta en este dispositivo. Tus datos no se tocan."
   },
   "profile": {
     "email": "Email",
@@ -2065,7 +2068,7 @@
     "progress": "Paso {{step}} de {{total}}",
     "steps": {
       "welcome": {
-        "title": "Te damos la bienvenida a Pytra",
+        "title": "Te damos la bienvenida",
         "text": "Aquí guardas a qué has jugado, cuántas horas y qué te ha parecido. Te enseñamos lo principal en un minuto."
       },
       "home": {
@@ -2078,11 +2081,27 @@
       },
       "game": {
         "title": "Cada partida cuenta",
-        "text": "Un juego puede tener varias partidas, cada una con sus horas, su nota y su estado: en curso, completada, abandonada…"
+        "text": "Un juego puede tener varias partidas. Cada una lleva sus horas, su nota y su estado: en curso, completada, abandonada…"
+      },
+      "run": {
+        "title": "Dentro de una partida",
+        "text": "Aquí ves su nota, sus horas y sus fechas. Más abajo queda tu reseña, con lo mejor y lo peor."
+      },
+      "online": {
+        "title": "Los juegos online van aparte",
+        "text": "Como no tienen final, no llevan partidas: guardas las horas totales, una nota y dónde juegas. Si un juego tiene campaña y online, lleva las dos cosas."
       },
       "stats": {
         "title": "Estadísticas: tu historia en datos",
-        "text": "Horas, géneros, sagas y plataformas favoritas, de siempre o año a año."
+        "text": "Horas, partidas, platinos y nota media de un vistazo."
+      },
+      "period": {
+        "title": "De siempre o año a año",
+        "text": "Con este botón cambias entre todo el historial y un año concreto. Se aplica a todas las pestañas de Estadísticas."
+      },
+      "habits": {
+        "title": "Hábitos: cuándo juegas",
+        "text": "Cada cuadro es un día: cuanto más intenso el color, más horas. En las otras pestañas tienes rankings, sagas, géneros y estudios."
       },
       "diary": {
         "title": "Diario: día a día",

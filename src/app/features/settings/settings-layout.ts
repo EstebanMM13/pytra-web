@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, booleanAttribute, computed, input } from '@angular/core';
 import { LucideDynamicIcon } from '@lucide/angular';
 import { ICONS } from '../../shared/ui/icons';
 
@@ -25,7 +25,7 @@ let nextGroupId = 0;
           <p class="text-label leading-normal text-text-3 max-md:hidden">{{ text }}</p>
         }
       </div>
-      <div class="min-w-0 divide-y divide-divider overflow-hidden rounded-[14px] border border-card-border card-glass">
+      <div class="min-w-0 divide-y divide-divider overflow-hidden rounded-[14px] border card-glass" [class]="danger() ? 'border-danger/40' : 'border-card-border'">
         <ng-content />
       </div>
     </div>
@@ -34,6 +34,8 @@ let nextGroupId = 0;
 export class SettingsGroup {
   readonly title = input.required<string>();
   readonly description = input<string>('');
+  /** Red border: actions that cannot be undone. */
+  readonly danger = input(false, { transform: booleanAttribute });
   protected readonly titleId = `settings-group-${nextGroupId++}`;
 }
 

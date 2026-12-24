@@ -29,6 +29,7 @@ const FOCUSABLE =
  * Mobile: full-screen sheet sliding up, header "Cancelar · title · Guardar".
  * Handles Escape, a Tab focus trap, body scroll lock and focus restore. The body is projected;
  * the save buttons emit `save` (the content owns validation and submission). `viewOnly` drops them.
+ * `compact` (few options): on phones a panel at the bottom as tall as its content, over the dimmed page.
  * Optional `<ng-template #sheetTitle>` replaces the title text in both headers (the dialog keeps `title`
  * as its accessible name), and `<ng-template #sheetFooter>` adds content at the start of the footer, next to
  * Cancel / Save on web and as a bottom bar on mobile.
@@ -44,18 +45,25 @@ const FOCUSABLE =
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:keydown.escape)': 'onEscape($event)' },
   template: `
-    <div class="fixed inset-0 z-50 flex md:items-center md:justify-center md:bg-overlay md:p-6">
+    <div
+      class="fixed inset-0 z-50 flex md:items-center md:justify-center md:bg-overlay md:p-6"
+      [class]="compact() ? 'max-md:items-end max-md:bg-overlay' : ''"
+      (click)="onBackdrop($event)"
+      data-sheet-backdrop
+    >
       <div
         #panel
         role="dialog"
         aria-modal="true"
         [attr.aria-label]="title()"
         (keydown)="trapFocus($event)"
+        [class]="compact() ? 'max-md:h-auto max-md:max-h-[85dvh] max-md:overflow-hidden max-md:rounded-t-[20px] max-md:border-t max-md:border-border max-md:bg-surface' : ''"
         class="flex h-full w-full flex-col bg-bg max-md:animate-sheet-in md:h-auto md:max-h-[calc(100dvh-48px)] md:max-w-[720px] md:animate-modal-in md:rounded-2xl md:border md:border-border md:bg-surface md:shadow-[0_40px_100px_#000a]"
       >
         <!-- Mobile header -->
         <header
-          class="flex shrink-0 items-center justify-between gap-3 border-b border-border px-5 pt-[calc(env(safe-area-inset-top)+16px)] pb-4 md:hidden"
+          class="flex shrink-0 items-center justify-between gap-3 border-b border-border px-5 pb-4 md:hidden"
+          [class]="compact() ? 'pt-4' : 'pt-[calc(env(safe-area-inset-top)+16px)]'"
         >
           <button type="button" (click)="cancel()" [disabled]="saving()" class="text-body text-text-3 disabled:opacity-50">
             {{ (viewOnly() ? 'common.close' : 'common.cancel') | translate }}
@@ -162,6 +170,7 @@ export class ModalSheet {
   readonly saveLabel = input<string>('');
   /** Nothing to save (e.g. an enlarged chart): no save buttons, "Cerrar" instead of "Cancelar". */
   readonly viewOnly = input(false, { transform: booleanAttribute });
+  readonly compact = input(false, { transform: booleanAttribute });
   readonly saving = input(false, { transform: booleanAttribute });
   /** Destructive action: red primary button, and its label (not "Guardar") in the mobile header. */
   readonly danger = input(false, { transform: booleanAttribute });
@@ -225,6 +234,11 @@ export class ModalSheet {
       event.preventDefault();
       this.cancel();
     }
+  }
+
+  /** Phones, compact: tapping the dimmed page closes the panel. */
+  protected onBackdrop(event: Event): void {
+    if (this.compact() && event.target === event.currentTarget) this.cancel();
   }
 
   protected onSave(): void {
