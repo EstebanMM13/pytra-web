@@ -48,7 +48,7 @@ const MIN_SPREAD_ROWS = 3;
  * small line below. Plain divs, no chart library. `ranked` numbers the rows (the first in the year
  * page's gold rank chip) where the order is a ranking; rows may lead with a cover. With `limit`,
  * longer lists show their first rows and a "show all (N)" toggle that expands them in place (as
- * the profile achievements do); those long lists also get a button that reverses the order (bottom
+ * the achievements do); those long lists also get a button that reverses the order (bottom
  * rows first), each row keeping its rank. `fill` is for a list in a card as tall as its neighbours: the
  * rows share the card's height and, from lg, the expanded list scrolls inside it. Content marked
  * `barListStart` goes before the rows, on the order button's line.

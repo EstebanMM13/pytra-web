@@ -7,7 +7,6 @@ import {
   groupByCategory,
   idsToRecord,
   sortAchievements,
-  topUnlocked,
 } from './achievements';
 
 const PC = { id: 1, name: 'PC', color: '#8A857C' };
@@ -276,7 +275,6 @@ describe('computeAchievements', () => {
     it('unlocks when every other badge is unlocked and ranks above all of them', () => {
       const list = computeAchievements(everything());
       expect(list.filter((a) => !a.unlocked).map((a) => a.id)).toEqual([]);
-      expect(topUnlocked(list, 1)[0].id).toBe('legend');
       expect(sortAchievements(list)[0].id).toBe('legend');
     });
 
@@ -293,10 +291,8 @@ describe('computeAchievements', () => {
     const sorted = sortAchievements(list);
     expect(sorted.slice(0, 2).map((a) => a.id)).toEqual(['firstPlatinum', 'runs10']);
     expect(sorted[2].unlocked).toBe(false);
-    expect(topUnlocked(list).map((a) => a.id)).toEqual(['firstPlatinum', 'runs10']);
     const gold = computeAchievements({ games: [], summary: summary({ totalPlatinums: 10 }), sagas: [] });
-    expect(topUnlocked(gold, 1)[0].id).toBe('platinumHunter');
-    expect(topUnlocked(computeAchievements({ games: [], summary: summary(), sagas: [] }))).toEqual([]);
+    expect(sortAchievements(gold)[0].id).toBe('platinumHunter');
   });
 });
 
@@ -322,10 +318,10 @@ describe('stored unlocks', () => {
     expect(a['runs10'].unlockedAt).toBeUndefined();
   });
 
-  it('counts stored achievements for the legend and the top unlocked badges', () => {
+  it('counts stored achievements for the legend and sorts them first', () => {
     const merged = applyStoredUnlocks(twoInProgress(), [{ id: 'multitasker', unlockedAt: at }]);
     expect(byId(merged)['legend'].current).toBe(1);
-    expect(topUnlocked(merged).map((a) => a.id)).toEqual(['multitasker']);
+    expect(sortAchievements(merged).filter((a) => a.unlocked).map((a) => a.id)).toEqual(['multitasker']);
 
     const others = twoInProgress().filter((a) => a.id !== 'legend');
     const all = applyStoredUnlocks(
@@ -333,7 +329,7 @@ describe('stored unlocks', () => {
       others.map((a) => ({ id: a.id, unlockedAt: at })),
     );
     expect(byId(all)['legend'].unlocked).toBe(true);
-    expect(topUnlocked(all, 1)[0].id).toBe('legend');
+    expect(sortAchievements(all)[0].id).toBe('legend');
   });
 
   it('keeps a stored legend unlocked and ignores ids the catalog no longer has', () => {

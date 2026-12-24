@@ -15,11 +15,11 @@ export class ForgotPassword {
   private readonly authService = inject(AuthService);
   private readonly route = inject(ActivatedRoute);
 
-  /** Opened from the profile ("Cambiar contraseña"): link back there instead of to /login. */
+  /** Opened from the settings ("Cambiar contraseña"): link back there instead of to /login. */
   readonly signedIn = this.authService.isAuthenticated;
 
   readonly form = this.fb.group({
-    // Prefilled when coming from the profile (?email=...).
+    // Prefilled when coming from the settings (?email=...).
     email: this.fb.control(this.route.snapshot.queryParamMap.get('email') ?? '', [
       Validators.required,
       Validators.email,

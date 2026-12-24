@@ -25,7 +25,7 @@ Frontend for **Pytra** ("Play, Track, Remember"), a personal video game tracker.
   </tr>
   <tr>
     <td width="50%"><img src="docs/screenshots/sync.png" alt="Sync" width="100%"><br><sub><b>Sync</b>: link Steam and PlayStation to import your library and playtime</sub></td>
-    <td width="50%"><img src="docs/screenshots/profile.png" alt="Profile" width="100%"><br><sub><b>Profile</b>: account, achievements, preferences and data</sub></td>
+    <td width="50%"><img src="docs/screenshots/profile.png" alt="Profile" width="100%"><br><sub><b>Settings</b>: account, ratings, appearance, app and data</sub></td>
   </tr>
 </table>
 
@@ -57,7 +57,8 @@ npm start          # ng serve on http://localhost:4200
 | Global search | Jump to any game from anywhere (`Ctrl K`) |
 | Sync | Link **Steam** and **PlayStation** (by online ID) and sync them one after another with a single button. Unmatched games from both land in one list to review; each one is confirmed with the full game form, linked to a game you already have, or ignored (several at once too). The API fills pending games from IGDB in the background. Also the place for the Android playtime import and the Obsidian access tokens |
 | IGDB autofill | Search IGDB (or the Steam store) from the game form to prefill name, cover, developer, publisher, release date and genres |
-| Profile | Avatar, username, data export (CSV / Markdown), Android app download, account deletion |
+| Achievements | Every badge by category, with the overall progress, a filter and unlock dates |
+| Settings | Avatar, username, rating scale and decimals, default platform, theme, language, data export (CSV / Markdown), Android app download, account deletion |
 | Preferences | Theme (dark / light / system), language (Spanish / English), rating scale (0–10, 0–100 or 0–5), rating precision (integers, halves or two decimals), default platform, animations (system / full / reduced) |
 
 ## Tech stack
@@ -92,7 +93,8 @@ src/app/
 │   ├── sagas/
 │   ├── years/
 │   ├── sync/             # steam/, psn/, connections/ (Android, Obsidian), shared/ (account card, review list)
-│   └── profile/
+│   ├── achievements/
+│   └── settings/
 └── shared/               # navbar, global-search, achievements, toast, splash, ui/ (design system), utils/, pipes/
 ```
 

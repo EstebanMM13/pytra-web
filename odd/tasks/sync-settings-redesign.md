@@ -23,9 +23,9 @@ Each spec is the section of the same name in L1, verbatim (L1 holds the full req
 
 | ID | Specs | Route | Status | Commit |
 |----|-------|-------|--------|--------|
-| T1 | S1-S5 (Sync) | inline (no writer reason) | in progress | |
-| T2 | S1, S6-S9 (Settings, Achievements) | inline (shares files with T1) | pending | |
-| T3 | S10 (checks) | inline | pending | |
+| T1 | S1-S5 (Sync) | inline (no writer reason) | done | 191b9bd |
+| T2 | S1, S6-S9 (Settings, Achievements) | inline (shares files with T1) | done | this commit |
+| T3 | S10 (checks) | inline | done, see Log | |
 
 ## Log
 
@@ -104,3 +104,11 @@ Each spec is the section of the same name in L1, verbatim (L1 holds the full req
 User: "si si hazlo todo". Approved with the plan: one store per platform, one shared review list, a small
 `app-action-menu` for the "···" menus (`app-dropdown` is a value picker), access tokens moved to Sync, a shared
 achievements source so unlocks are still saved from Settings, two local commits and no push.
+
+**Evidence (2026-12-24)**: `ng test` 159 files, 1674 tests passing; `npm run build` completes. Checked in Edge
+against a mock API on localhost at 1280 and 375 px, dark and light: no accounts, one, two, 0 pending, 30 pending,
+IGDB progress, server not configured, private PSN profile, one failed ignore, and the old links `/steam`,
+`/profile`, `/profile?delete=1`, `/profile?section=achievements`.
+
+**Not tested**: the Android app (usage permission, reminder, playtime panel), the iOS shortcut hint on a device, the
+real Steam / PSN / Google round trips and a screen reader.

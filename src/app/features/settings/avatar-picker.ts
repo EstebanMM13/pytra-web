@@ -13,7 +13,7 @@ interface PickerCategory {
  * Preset avatars grouped by category, after a "no avatar" (initial) option. Described categories
  * (player types) add each preset's one-line description to its tooltip and as aria-description.
  * An "exclusivo" category comes first only with the exclusive presets the API granted this account.
- * Presentational: it only emits the picked key (null = initial); the profile page saves it.
+ * Presentational: it only emits the picked key (null = initial); the settings page saves it.
  */
 @Component({
   selector: 'app-avatar-picker',

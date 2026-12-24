@@ -1,27 +1,16 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NgTemplateOutlet } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink, Scroll } from '@angular/router';
-import { LucideDynamicIcon, LucideIconInput } from '@lucide/angular';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { LucideDynamicIcon } from '@lucide/angular';
 import { ICONS } from '../../shared/ui/icons';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { catchError, combineLatest, of } from 'rxjs';
-import { GameService } from '../../core/services/game.service';
-import { SagaService } from '../../core/services/saga.service';
-import { StatsService } from '../../core/services/stats.service';
-import { AchievementBadge } from '../../shared/achievements/achievement-badge';
-import {
-  Achievement,
-  LEGEND_ID,
-  applyStoredUnlocks,
-  computeAchievements,
-  groupByCategory,
-  topUnlocked,
-} from '../../shared/achievements/achievements';
-import { AchievementService } from '../../core/services/achievement.service';
-import { formatMediumDate } from '../../shared/utils/medium-date';
+import { Observable, catchError, forkJoin, map, of } from 'rxjs';
+import { AchievementsStore } from '../../shared/achievements/achievements-store';
 import { findPlatformByKey, groupPlatformsByFamily, platformNameKey } from '../../core/services/platform.logic';
 import { PlatformService } from '../../core/services/platform.service';
+import { PsnStatus } from '../../core/models/psn.model';
+import { SteamStatus } from '../../core/models/steam.model';
 import { ExportFormat } from '../../core/models/user.model';
 import { AuthService } from '../../core/services/auth.service';
 import { DemoModeService } from '../../core/services/demo-mode.service';
@@ -37,12 +26,14 @@ import {
   applyLanguage,
 } from '../../core/services/preferences.service';
 import { ThemePreference, ThemeService } from '../../core/services/theme.service';
-import { RatingScale } from '../../shared/utils/rating-scale';
+import { formatDecimalInput } from '../../shared/utils/decimal-input';
+import { RatingScale, formatScaledRating, ratingScaleMax } from '../../shared/utils/rating-scale';
+import { PsnService } from '../../core/services/psn.service';
+import { SteamService } from '../../core/services/steam.service';
 import { UserService } from '../../core/services/user.service';
 import { usernameValidators } from '../../core/validators/username';
 import { Navbar } from '../../shared/navbar/navbar';
 import { ToastService } from '../../shared/toast/toast.service';
-import { SectionHeader } from '../../shared/ui/section-header';
 import { Avatar } from '../../shared/ui/avatar';
 import { Segmented, SegmentedOption } from '../../shared/ui/segmented';
 import { MotionPreference } from '../../shared/utils/motion';
@@ -50,85 +41,56 @@ import { Skeleton } from '../../shared/ui/skeleton';
 import { AvatarPicker } from './avatar-picker';
 import { DeleteAccountDialog } from './delete-account-dialog';
 import { ModalSheet } from '../../shared/ui/modal-sheet';
-import {
-  PROFILE_SECTIONS,
-  PROFILE_SECTION_PARAM,
-  ProfileSection,
-  avatarErrorKey,
-  exportErrorKey,
-  formatMemberSince,
-  initialProfileSection,
-} from './profile.logic';
+import { SettingsField, SettingsGroup, SettingsRow } from './settings-layout';
+import { avatarErrorKey, exportErrorKey, formatMemberSince } from './settings.logic';
 
-/**
- * A row of the mobile section list: scrolls to a section on this page, opens another route or logs
- * out. Same entries and order as the desktop sidebar (sections, Sync, log out).
- */
-export type ProfileRow =
-  | { kind: 'anchor'; anchor: ProfileSection; labelKey: string; icon: LucideIconInput }
-  | { kind: 'route'; route: string; labelKey: string; icon: LucideIconInput }
-  | { kind: 'logout'; labelKey: string; icon: LucideIconInput };
+/** Phones: the sheet a row opens to change its value. */
+type SettingsSheet = 'ratings' | 'platform' | 'reminder' | 'theme' | 'motion' | 'language' | 'name' | 'android' | 'shortcut' | 'export';
 
-const SECTION_ICONS: Record<ProfileSection, LucideIconInput> = {
-  account: ICONS.user,
-  achievements: ICONS.trophy,
-  preferences: ICONS.slidersHorizontal,
-  data: ICONS.data,
-};
-
-const MOBILE_ROWS: readonly ProfileRow[] = [
-  ...PROFILE_SECTIONS.map(
-    (section): ProfileRow => ({
-      kind: 'anchor',
-      anchor: section,
-      labelKey: `profile.sections.${section}`,
-      icon: SECTION_ICONS[section],
-    }),
-  ),
-  { kind: 'route', route: '/sync', labelKey: 'nav.sync', icon: ICONS.refreshCw },
-  { kind: 'logout', labelKey: 'nav.logout', icon: ICONS.logOut },
-];
-type AchievementFilter = 'all' | 'unlocked' | 'locked';
-
-const FEATURED_ACHIEVEMENTS = 6;
+/** Rating of the live example (8.75: shows what each scale and precision does to it). */
+const EXAMPLE_RATING = 8.75;
 
 const EXPORT_FALLBACK_NAME: Record<ExportFormat, string> = {
   csv: 'pytra-export.csv',
   markdown: 'pytra-export.md',
 };
 
+/**
+ * `/settings`: account, ratings and runs, appearance, app and data. Web shows every control in its
+ * group; phones show rows with the current value, each one opening a sheet with the same control.
+ */
 @Component({
-  selector: 'app-profile',
+  selector: 'app-settings',
   imports: [
     Navbar,
+    NgTemplateOutlet,
     ReactiveFormsModule,
     RouterLink,
     TranslatePipe,
-    SectionHeader,
     Segmented,
     Skeleton,
     Avatar,
     AvatarPicker,
     DeleteAccountDialog,
     ModalSheet,
-    AchievementBadge,
     LucideDynamicIcon,
+    SettingsField,
+    SettingsGroup,
+    SettingsRow,
   ],
+  providers: [AchievementsStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  templateUrl: './profile.html',
+  templateUrl: './settings.html',
 })
-export class Profile {
+export class Settings {
   protected readonly icons = ICONS;
-  /** The Pytriarca meta badge, the most important one: it spans its own row. */
-  protected readonly legendId = LEGEND_ID;
-
   // Read-only demo: every section is shown; its writes (and the export) stop at the demo toast.
   private readonly demoMode = inject(DemoModeService);
   protected readonly isDemo = this.demoMode.isDemo;
-  /** Web sidebar entries. */
-  protected readonly sections = PROFILE_SECTIONS;
-  /** Phones and tablets: every section (plus Sync) as tappable rows at the top. */
-  protected readonly mobileRows = MOBILE_ROWS;
+  protected readonly achievements = inject(AchievementsStore);
+  /** md+: controls in place; below, rows that open a sheet. */
+  protected readonly wide = inject(CollapseStateService).atLeast('md');
+  protected readonly sheet = signal<SettingsSheet | null>(null);
 
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly userService = inject(UserService);
@@ -181,52 +143,37 @@ export class Profile {
 
   protected readonly user = this.userService.currentUser;
   protected readonly displayName = this.userService.displayName;
-  protected readonly memberSince = computed(() =>
-    formatMemberSince(this.user()?.createdAt, this.translate.currentLang() === 'en' ? 'en' : 'es'),
+  private readonly lang = computed(() => (this.translate.currentLang() === 'en' ? 'en' : 'es'));
+  protected readonly memberSince = computed(() => formatMemberSince(this.user()?.createdAt, this.lang()));
+
+  /** "Una nota de 8,75 se verá así": the example as every rating of the app is shown right now. */
+  protected readonly exampleInput = computed(() => formatDecimalInput(EXAMPLE_RATING, this.lang()));
+  protected readonly exampleRating = computed(() =>
+    formatScaledRating(
+      EXAMPLE_RATING,
+      this.preferences.ratingScale(),
+      this.preferences.ratingPrecision(),
+      this.lang() === 'en' ? 'en-US' : 'es-ES',
+    ),
+  );
+  protected readonly exampleMax = computed(() => `/ ${ratingScaleMax(this.preferences.ratingScale())}`);
+
+  /** Current values of the phone rows, as translation keys. */
+  protected readonly platformKey = computed(() => {
+    const platform = findPlatformByKey(this.platformService.platforms() ?? [], this.preferences.defaultPlatform());
+    return platform ? this.platformLabel(platform.name) : '—';
+  });
+  protected readonly themeKey = computed(() => `theme.${this.theme.preference()}`);
+  protected readonly motionKey = computed(() => `motion.${this.preferences.motion()}`);
+  protected readonly languageKey = computed(() => `language.${this.preferences.language()}`);
+
+  /** The home screen shortcut only makes sense where the browser can add it, or already did. */
+  protected readonly showShortcut = computed(
+    () => this.installPrompt.canInstall() || this.installPrompt.showIosHint() || this.installPrompt.installed(),
   );
 
-  /** "1 nov 2026" / "Nov 1, 2026" for a stored achievement; null when it has no unlock date. */
-  protected unlockDate(badge: Achievement): string | null {
-    return badge.unlocked ? formatMediumDate(badge.unlockedAt, this.translate.currentLang() === 'en' ? 'en' : 'es') : null;
-  }
-
-
-  /** Highlighted sidebar entry: the targeted section on arrival (the top, "Cuenta", by default). */
-  protected readonly activeSection = signal<ProfileSection>('account');
-  /** Section the URL targets (`?section=`), scrolled to once the achievements are in (they set the page height). */
-  private targetSection: ProfileSection = 'account';
-  /**
-   * True from a navigation's activation until the router's own scroll for it (`Scroll` event, after
-   * `NavigationEnd`): that scroll goes to the top, so an arrival scroll made before it is undone
-   * (cached data loads synchronously, so on the device the jump used to run first and get reset).
-   */
-  private awaitingRouterScroll = false;
-  private readonly collapseState = inject(CollapseStateService);
-
-  /** All badges in definition order (category, easier first); `null` while loading, `[]` when the data could not load. */
-  protected readonly achievements = signal<Achievement[] | null>(null);
-  protected readonly unlockedCount = computed(() => (this.achievements() ?? []).filter((a) => a.unlocked).length);
-  protected readonly unlockedPercent = computed(() => {
-    const total = this.achievements()?.length ?? 0;
-    return total ? Math.round((this.unlockedCount() / total) * 100) : 0;
-  });
-  /** Collapsed view: the most impressive unlocked badges. */
-  protected readonly featuredAchievements = computed(() => topUnlocked(this.achievements() ?? [], FEATURED_ACHIEVEMENTS));
-  protected readonly showAllAchievements = signal(false);
-  protected readonly achievementFilter = signal<AchievementFilter>('all');
-  protected readonly achievementFilterOptions: SegmentedOption<AchievementFilter>[] = [
-    { value: 'all', label: 'achievements.filter.all' },
-    { value: 'unlocked', label: 'achievements.filter.unlocked' },
-    { value: 'locked', label: 'achievements.filter.locked' },
-  ];
-  /** Expanded view: filtered badges grouped by category with per-group unlocked counts. */
-  protected readonly achievementGroups = computed(() => {
-    const filter = this.achievementFilter();
-    const list = (this.achievements() ?? []).filter((a) => filter === 'all' || a.unlocked === (filter === 'unlocked'));
-    return groupByCategory(list).map((g) => ({ ...g, unlocked: g.items.filter((a) => a.unlocked).length }));
-  });
-  /** Below md the expanded list uses compact two-column badges. */
-  protected readonly isMobile = signal(typeof matchMedia === 'function' && matchMedia('(max-width: 767px)').matches);
+  /** Games to review of both platforms, for the phone row of Sync; 0 until known. */
+  protected readonly pendingCount = signal(0);
 
   protected setLanguage(language: Language): void {
     this.preferences.setLanguage(language);
@@ -279,70 +226,22 @@ export class Profile {
   readonly errorKey = signal<string | null>(null);
 
   protected readonly savingAvatar = signal(false);
-  /** The avatar picker sheet, opened from the "Avatar" row of the account section. */
+  /** The avatar picker sheet, opened from the avatar at the top. */
   protected readonly avatarOpen = signal(false);
 
   protected readonly exporting = signal<ExportFormat | null>(null);
   protected readonly deleteOpen = signal(false);
 
   constructor() {
-    if (typeof matchMedia === 'function') {
-      const mq = matchMedia('(max-width: 767px)');
-      const onChange = (e: MediaQueryListEvent) => this.isMobile.set(e.matches);
-      mq.addEventListener('change', onChange);
-      inject(DestroyRef).onDestroy(() => mq.removeEventListener('change', onChange));
-    }
-
     this.platformService.load().subscribe({ error: () => {} });
 
-    // Back from a Google re-login started by the delete dialog: reopen it to retry. Read before the
-    // section subscription so the cleanup navigation below keeps "Datos" highlighted.
+    // Back from a Google re-login started by the delete dialog: reopen it to retry.
     if (this.route.snapshot.queryParamMap.get('delete') === '1') {
       this.deleteOpen.set(true);
       this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
     }
 
-    // Opens at the top unless an entry point targets a section (dashboard "Ver todos":
-    // ?section=achievements). Also runs when the page is reused, e.g. the avatar menu from here.
-    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
-      this.targetSection = this.deleteOpen() ? 'data' : initialProfileSection(params.get(PROFILE_SECTION_PARAM));
-      this.activeSection.set(this.targetSection);
-      this.awaitingRouterScroll = true;
-    });
-    this.router.events.pipe(takeUntilDestroyed()).subscribe((event) => {
-      if (event instanceof Scroll) {
-        this.awaitingRouterScroll = false;
-        // Back/forward restores the remembered position instead of jumping to the target again.
-        if (event.position) this.targetSection = 'account';
-        this.scrollToTarget();
-      }
-    });
-
-    // combineLatest, not forkJoin: the cached lists render at once, a fresher emission recomputes.
-    const achievementService = inject(AchievementService);
-    combineLatest({
-      games: inject(GameService).findAll(),
-      sagas: inject(SagaService).findAll(),
-      summary: inject(StatsService).getSummary(),
-      years: inject(StatsService).getByYear().pipe(catchError(() => of([]))),
-      // Stored unlocks stay unlocked; without them the page still shows the computed ones.
-      stored: achievementService.getUnlocked().pipe(catchError(() => of([]))),
-    })
-      .pipe(catchError(() => of(null)))
-      .subscribe((data) => {
-        if (!data) {
-          this.achievements.set([]);
-        } else {
-          const computed = computeAchievements(data);
-          const merged = applyStoredUnlocks(computed, data.stored);
-          this.achievements.set(merged);
-          // Saves the new unlocks; the answer brings their unlock dates.
-          achievementService
-            .recordNew(merged, data.stored)
-            .subscribe((stored) => this.achievements.set(applyStoredUnlocks(computed, stored)));
-        }
-        this.scrollToTarget();
-      });
+    if (!this.wide()) this.loadPendingCount(inject(SteamService), inject(PsnService));
 
     // Prefill once the profile is available (it loads asynchronously after the token is read).
     effect(() => {
@@ -354,26 +253,15 @@ export class Profile {
     });
   }
 
-  /**
-   * Jumps to the targeted section once, if any, when both the achievements (they set the page height)
-   * and the router's own scroll are in; the top needs no scroll (the router already lands there). The
-   * target is consumed so a later data load cannot pull the user back to it. A collapsed target card
-   * is opened first: the link promised its content.
-   */
-  private scrollToTarget(): void {
-    const section = this.targetSection;
-    if (section === 'account' || this.awaitingRouterScroll || this.achievements() === null) return;
-    this.targetSection = 'account';
-    this.collapseState.expand(`profile.${section}`);
-    // Next task: lets the expanded card and the loaded badges render before measuring.
-    setTimeout(() => this.scrollTo(section, 'instant'));
-  }
-
-  protected scrollTo(section: ProfileSection, behavior: ScrollBehavior = 'smooth'): void {
-    // A section the user picks wins over a pending arrival target.
-    this.targetSection = 'account';
-    this.activeSection.set(section);
-    document.getElementById(`profile-${section}`)?.scrollIntoView({ behavior, block: 'start' });
+  private loadPendingCount(steam: SteamService, psn: PsnService): void {
+    const pending = (status: Observable<SteamStatus | PsnStatus>) =>
+      status.pipe(
+        map((s) => (s.linked ? s.pendingCount : 0)),
+        catchError(() => of(0)),
+      );
+    forkJoin([pending(steam.getStatus()), pending(psn.getStatus())]).subscribe(([fromSteam, fromPsn]) =>
+      this.pendingCount.set(fromSteam + fromPsn),
+    );
   }
 
   /** The password page sends a reset email: not something a demo visitor may trigger. */
@@ -385,12 +273,18 @@ export class Profile {
     const user = this.user();
     this.form.reset({ username: user ? user.usernameDisplay || user.username : '' });
     this.errorKey.set(null);
-    this.editingName.set(true);
+    if (this.wide()) this.editingName.set(true);
+    else this.sheet.set('name');
   }
 
   protected cancelEditName(): void {
-    this.editingName.set(false);
+    this.closeName();
     this.errorKey.set(null);
+  }
+
+  private closeName(): void {
+    this.editingName.set(false);
+    if (this.sheet() === 'name') this.sheet.set(null);
   }
 
   submit(): void {
@@ -408,7 +302,7 @@ export class Profile {
     this.userService.updateProfile(this.form.getRawValue()).subscribe({
       next: (user) => {
         this.submitting.set(false);
-        this.editingName.set(false);
+        this.closeName();
         this.form.reset({ username: user.usernameDisplay || user.username });
         this.toast.success(this.translate.instant('profile.saved'));
       },
@@ -442,6 +336,12 @@ export class Profile {
     if (findPlatformByKey(this.platformService.platforms() ?? [], value)) {
       this.preferences.setDefaultPlatform(value);
     }
+  }
+
+  /** Phones: picking a platform is the whole task of its sheet. */
+  protected pickPlatform(id: number): void {
+    this.setPlatform(String(id));
+    this.sheet.set(null);
   }
 
   protected exportData(format: ExportFormat): void {

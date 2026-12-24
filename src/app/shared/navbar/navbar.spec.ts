@@ -58,7 +58,7 @@ describe('Navbar', () => {
     el.querySelector<HTMLButtonElement>('button[aria-label="nav.menu"]')!.click();
     fixture.detectChanges();
     const items = [...el.querySelectorAll('header [role="menu"] [role="menuitem"]')].map((i) => i.textContent!.trim());
-    expect(items).toEqual(['nav.profile', 'nav.sync', 'nav.logout']);
+    expect(items).toEqual(['nav.settings', 'nav.sync', 'nav.logout']);
   });
 
   it('shows Home, Games, "+", Stats and Diary in the mobile tab bar', () => {

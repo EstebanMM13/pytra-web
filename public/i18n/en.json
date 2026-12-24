@@ -43,7 +43,7 @@
       "sent": "If that email exists, we've sent a recovery link.",
       "backToLogin": "Back to sign in",
       "subtitle": "We'll send you a link to create a new password.",
-      "backToProfile": "Back to profile"
+      "backToSettings": "Back to settings"
     },
     "resetPassword": {
       "title": "New password",
@@ -218,33 +218,51 @@
       "since": "waiting since {{date}}"
     }
   },
+  "settings": {
+    "title": "Settings",
+    "changeAvatar": "Change avatar",
+    "groups": {
+      "account": "Account",
+      "ratings": "Ratings and runs",
+      "appearance": "Appearance",
+      "app": "App and data"
+    },
+    "descriptions": {
+      "account": "How you sign in to Pytra.",
+      "ratings": "How you rate and what comes preselected on a new run. Saved on this device.",
+      "appearance": "How Pytra looks. Saved on this device.",
+      "app": "Take Pytra to your phone or your data somewhere else."
+    },
+    "example": "A rating of {{rating}} will look like this",
+    "ratings": "Ratings",
+    "ratingScale": "Scale",
+    "ratingPrecision": "Decimals",
+    "ratingsNote": "Your saved ratings don't change. New ones are typed on this scale.",
+    "off": "Off",
+    "deviceNote": "Ratings, platform and appearance are saved on this device.",
+    "exportHint": "A copy of your library, runs and ratings.",
+    "exportFormats": "CSV or Markdown",
+    "accounts": "Connected accounts",
+    "accountsHint": "Steam, PlayStation, Android and Obsidian.",
+    "goToSync": "Go to Sync",
+    "pending": "{{count}} to review",
+    "deleteAccount": "Delete account…"
+  },
   "profile": {
-    "title": "Profile",
     "email": "Email",
     "username": "Name",
     "submit": "Save",
     "saved": "Username updated.",
     "usernameTaken": "That username is already taken.",
     "usernameRequired": "Username is required.",
-    "preferences": "Preferences",
     "theme": "Theme",
     "motion": "Animations",
     "memberSince": "On Pytra since {{date}}",
-    "sectionsLabel": "Profile sections",
-    "sections": {
-      "account": "Account",
-      "achievements": "Achievements",
-      "preferences": "Preferences",
-      "data": "Data"
-    },
     "password": "Password",
     "changePassword": "Change",
     "noPassword": "You sign in with Google: no password set.",
     "createPassword": "Create password",
-    "ratingPrecision": "Rating decimals",
-    "ratingScale": "Rating scale",
     "defaultPlatform": "Default platform",
-    "preferencesHint": "Preferences are saved on this device.",
     "avatar": {
       "title": "Avatar",
       "hint": "Choose how you look on Pytra.",
@@ -406,12 +424,10 @@
       }
     },
     "delete": {
-      "label": "Delete account",
-      "open": "Delete…",
       "title": "Delete account",
       "submit": "Delete my account",
       "deleting": "Deleting…",
-      "warning": "Your games, runs, sagas, yearly notes and Steam link will be deleted forever. This can't be undone.",
+      "warning": "Your games, runs, sagas, yearly notes and Steam and PlayStation links will be deleted forever. This can't be undone.",
       "exportHint": "To keep your data, export it first with “Export everything”.",
       "confirmLabel": "Type {{username}} to confirm",
       "password": "Current password",
@@ -719,7 +735,7 @@
     "sagas": "Sagas",
     "stats": "Stats",
     "sync": "Sync",
-    "profile": "Profile",
+    "settings": "Settings",
     "search": "Search",
     "newRunAria": "New run",
     "account": "Account",
@@ -1573,8 +1589,6 @@
       "unlocked": "Unlocked",
       "locked": "Locked"
     },
-    "showAll": "See all ({{total}})",
-    "showLess": "Show less",
     "noneUnlocked": "No achievements unlocked yet. Log your first run!",
     "emptyFilter": "No achievements in this filter."
   },

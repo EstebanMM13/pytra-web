@@ -150,3 +150,35 @@ describe('old /years links', () => {
     expect(await navigate('/years', [])).toBe('/stats');
   });
 });
+
+describe('old /profile links', () => {
+  async function navigate(url: string): Promise<string> {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([
+          ...routes.filter((route) => route.path === 'profile'),
+          { path: 'settings', component: SyncStub },
+          { path: 'achievements', component: SyncStub },
+        ]),
+      ],
+    });
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl(url);
+    return TestBed.inject(Router).url;
+  }
+
+  afterEach(() => TestBed.resetTestingModule());
+
+  for (const [from, to] of [
+    ['/profile', '/settings'],
+    // The way back from Google to delete an account.
+    ['/profile?delete=1', '/settings?delete=1'],
+    ['/profile?section=achievements', '/achievements'],
+    ['/profile?section=achievements&from=home', '/achievements?from=home'],
+    ['/profile?section=data#x', '/settings?section=data#x'],
+  ]) {
+    it(`sends ${from} to ${to}`, async () => {
+      expect(await navigate(from)).toBe(to);
+    });
+  }
+});

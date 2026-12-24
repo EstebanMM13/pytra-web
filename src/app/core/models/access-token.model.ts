@@ -1,4 +1,4 @@
-/** A personal access token as listed on the profile (the token itself is never returned again). */
+/** A personal access token as listed on the Sync page (the token itself is never returned again). */
 export interface AccessToken {
   id: number;
   name: string;

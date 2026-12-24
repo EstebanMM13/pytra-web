@@ -13,12 +13,12 @@ import {
   clearPostLoginRedirect,
   rememberPostLoginRedirect,
 } from '../../shared/utils/post-login-redirect';
-import { REAUTH_REQUIRED_KEY, confirmsUsername, deleteAccountErrorKey } from './profile.logic';
+import { REAUTH_REQUIRED_KEY, confirmsUsername, deleteAccountErrorKey } from './settings.logic';
 
 /**
  * Account deletion confirmation: the user types their username (and password when the account
  * has one). A Google-only account with an old session is asked to log in again with Google;
- * the flow then comes back here (`/profile?delete=1`) to retry.
+ * the flow then comes back here (`/settings?delete=1`) to retry.
  */
 @Component({
   selector: 'app-delete-account-dialog',
@@ -142,7 +142,7 @@ export class DeleteAccountDialog {
     this.closed.emit();
   }
 
-  /** Fresh Google login, then back to `/profile?delete=1` (see OauthCallback). */
+  /** Fresh Google login, then back to `/settings?delete=1` (see OauthCallback). */
   protected reauthenticate(): void {
     rememberPostLoginRedirect(RESUME_DELETE_ACCOUNT);
     void this.nativeOAuth.openExternalFlow(`${API_ORIGIN}/oauth2/authorization/google`);

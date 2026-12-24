@@ -6,7 +6,7 @@
  */
 const KEY = 'pytra_post_login';
 
-export const RESUME_DELETE_ACCOUNT = '/profile?delete=1';
+export const RESUME_DELETE_ACCOUNT = '/settings?delete=1';
 
 /** How long a remembered destination stays valid. */
 export const POST_LOGIN_REDIRECT_TTL_MS = 5 * 60 * 1000;

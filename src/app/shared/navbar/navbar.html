@@ -89,9 +89,9 @@
     </div>
 
     <a
-      routerLink="/profile"
+      routerLink="/settings"
       class="rounded-full"
-      [attr.aria-label]="'nav.profile' | translate"
+      [attr.aria-label]="'nav.settings' | translate"
       [title]="displayName() ?? ''"
     >
       <app-avatar [avatar]="avatar()" [name]="displayName()" />
@@ -151,12 +151,12 @@
           }
           <a
             role="menuitem"
-            routerLink="/profile"
+            routerLink="/settings"
             (click)="menuOpen.set(false)"
             class="flex items-center gap-3 px-4 py-2.5 text-text-2 hover:bg-hover"
           >
             <svg [lucideIcon]="icons.user" [size]="16" class="text-brand-light"></svg>
-            {{ 'nav.profile' | translate }}
+            {{ 'nav.settings' | translate }}
           </a>
           <a
             role="menuitem"

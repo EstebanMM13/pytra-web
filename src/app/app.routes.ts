@@ -42,6 +42,17 @@ const yearRedirect: RedirectFunction = ({ params, queryParams }) => {
   return router.createUrlTree(['/stats'], { queryParams: withYear });
 };
 
+/**
+ * The old profile page: `?section=achievements` is now the achievements page, anything else the
+ * settings, with the same query params (`?delete=1` reopens the account deletion) and fragment.
+ */
+const profileRedirect: RedirectFunction = ({ queryParams, fragment }) => {
+  const { section, ...rest } = queryParams;
+  return section === 'achievements'
+    ? inject(Router).createUrlTree(['/achievements'], { queryParams: rest })
+    : inject(Router).createUrlTree(['/settings'], { queryParams, fragment: fragment ?? undefined });
+};
+
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
   {
@@ -166,9 +177,15 @@ export const routes: Routes = [
       inject(Router).createUrlTree(['/sync'], { queryParams, fragment: fragment ?? undefined }),
   },
   {
-    path: 'profile',
+    path: 'settings',
     canActivate: [authGuard],
-    loadComponent: () => import('./features/profile/profile').then((m) => m.Profile),
+    loadComponent: () => import('./features/settings/settings').then((m) => m.Settings),
   },
+  {
+    path: 'achievements',
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/achievements/achievements-page').then((m) => m.AchievementsPage),
+  },
+  { path: 'profile', redirectTo: profileRedirect },
   { path: '**', redirectTo: 'dashboard' },
 ];

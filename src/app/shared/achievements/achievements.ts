@@ -276,14 +276,6 @@ export function sortAchievements(list: readonly Achievement[]): Achievement[] {
   });
 }
 
-/** The `count` most impressive unlocked badges. */
-export function topUnlocked(list: readonly Achievement[], count = 4): Achievement[] {
-  return list
-    .filter((a) => a.unlocked)
-    .sort((a, b) => b.rank - a.rank)
-    .slice(0, count);
-}
-
 /** Badges grouped by category in display order (empty categories omitted), keeping input order. */
 export function groupByCategory(list: readonly Achievement[]): { category: AchievementCategory; items: Achievement[] }[] {
   return ACHIEVEMENT_CATEGORIES.map((category) => ({ category, items: list.filter((a) => a.category === category) })).filter(

@@ -367,7 +367,7 @@
           <div class="flex items-center gap-3 mb-3">
             <app-section-header tone="gold" class="min-w-0 flex-1" [label]="'dashboard.nextAchievement.title' | translate" />
             <ng-container
-              *ngTemplateOutlet="cardLink; context: { label: 'dashboard.links.achievements', link: '/profile', params: { section: 'achievements' } }"
+              *ngTemplateOutlet="cardLink; context: { label: 'dashboard.links.achievements', link: '/achievements', params: null }"
             />
           </div>
           @if (next(); as n) {

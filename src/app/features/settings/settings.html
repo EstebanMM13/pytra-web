@@ -1,0 +1,535 @@
+<app-navbar />
+
+<main class="mx-auto flex max-w-7xl flex-col gap-5 px-5 pt-3 pb-10 md:gap-7 md:px-6 md:pt-10 md:pb-12 lg:px-10">
+  <h1 class="font-display text-stat font-bold tracking-[-0.03em] md:text-display md:tracking-[-0.035em]">{{ 'settings.title' | translate }}</h1>
+
+  <!-- Who you are, and the achievements -->
+  <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between md:gap-5">
+    <div class="flex min-w-0 items-center gap-3.5 md:gap-[18px]">
+      <button
+        type="button"
+        (click)="avatarOpen.set(true)"
+        [disabled]="!user()"
+        class="press relative shrink-0 rounded-full"
+        [attr.aria-label]="'settings.changeAvatar' | translate"
+        aria-haspopup="dialog"
+        data-avatar-button
+      >
+        <app-avatar size="lg" [avatar]="user()?.avatar" [name]="displayName()" />
+        <span
+          class="absolute -right-0.5 -bottom-0.5 grid size-6 place-items-center rounded-full border border-border bg-surface text-text-2 md:size-7"
+          aria-hidden="true"
+        >
+          <svg [lucideIcon]="icons.pencil" [size]="13"></svg>
+        </span>
+      </button>
+      <div class="flex min-w-0 flex-col gap-0.5 md:gap-1">
+        @if (user()) {
+          <p class="truncate font-display text-title font-bold tracking-[-0.02em] md:text-stat" [title]="displayName()">{{ displayName() }}</p>
+          @if (memberSince(); as since) {
+            <p class="text-label text-muted">{{ 'profile.memberSince' | translate: { date: since } }}</p>
+          }
+        } @else {
+          <app-skeleton class="h-6 w-40 rounded-md" />
+          <app-skeleton class="mt-1 h-4 w-52 rounded-md" />
+        }
+      </div>
+    </div>
+
+    <a
+      routerLink="/achievements"
+      class="press flex items-center gap-3.5 rounded-[14px] border border-gold-card-border bg-gold-card px-4 py-3.5 md:w-[380px] md:shrink-0"
+      data-achievements-card
+    >
+      <span class="grid size-10 shrink-0 place-items-center rounded-[11px] bg-gold-tint text-gold" aria-hidden="true">
+        <svg [lucideIcon]="icons.trophy" [size]="20"></svg>
+      </span>
+      <span class="flex min-w-0 flex-1 flex-col gap-2">
+        <span class="flex items-baseline justify-between gap-3">
+          <span class="text-body font-semibold">{{ 'achievements.title' | translate }}</span>
+          @if (achievements.total(); as total) {
+            <span class="font-mono text-label text-text-3">{{ 'achievements.count' | translate: { unlocked: achievements.unlockedCount(), total } }}</span>
+          }
+        </span>
+        <span class="block h-1.5 overflow-hidden rounded-full bg-gold-tint" aria-hidden="true">
+          <span class="bar-fill block h-full rounded-full bg-gold" [style.width.%]="achievements.unlockedPercent()" data-achievements-bar></span>
+        </span>
+      </span>
+      <svg [lucideIcon]="icons.chevronRight" [size]="18" class="shrink-0 text-gold" aria-hidden="true"></svg>
+    </a>
+  </div>
+
+  @if (wide()) {
+    <app-settings-group [title]="'settings.groups.account' | translate" [description]="'settings.descriptions.account' | translate" data-group="account">
+      @if (user(); as u) {
+        @if (editingName()) {
+          <form [formGroup]="form" (ngSubmit)="submit()" novalidate class="flex flex-col gap-2.5 px-[18px] py-4 text-sm">
+            <ng-container [ngTemplateOutlet]="nameFields" />
+            <div class="flex justify-end gap-2">
+              <button type="button" (click)="cancelEditName()" class="btn btn-secondary btn-md">{{ 'common.cancel' | translate }}</button>
+              <button type="submit" [disabled]="submitting()" class="btn btn-primary btn-md">{{ 'profile.submit' | translate }}</button>
+            </div>
+          </form>
+        } @else {
+          <app-settings-field [label]="'profile.username' | translate">
+            <span class="max-w-[320px] truncate text-text-3" [title]="displayName()">{{ displayName() }}</span>
+            <button type="button" (click)="startEditName()" class="btn btn-secondary btn-md" data-edit-name>{{ 'common.edit' | translate }}</button>
+          </app-settings-field>
+        }
+        <app-settings-field [label]="'profile.email' | translate">
+          <ng-container [ngTemplateOutlet]="email" />
+        </app-settings-field>
+        <app-settings-field [label]="'profile.password' | translate" [hint]="u.hasPassword ? '' : ('profile.noPassword' | translate)">
+          <a
+            [routerLink]="isDemo() ? null : '/forgot-password'"
+            [queryParams]="{ email: u.email }"
+            (click)="onPasswordLink()"
+            class="btn btn-secondary btn-md cursor-pointer"
+            data-password-link
+          >
+            {{ (u.hasPassword ? 'profile.changePassword' : 'profile.createPassword') | translate }}
+          </a>
+        </app-settings-field>
+      } @else {
+        <div class="p-[18px]"><app-skeleton class="h-[150px] rounded-[10px]" /></div>
+      }
+    </app-settings-group>
+
+    <app-settings-group [title]="'settings.groups.ratings' | translate" [description]="'settings.descriptions.ratings' | translate" data-group="ratings">
+      <ng-container [ngTemplateOutlet]="example" />
+      <app-settings-field [label]="'settings.ratingScale' | translate">
+        <div class="w-[300px]"><ng-container [ngTemplateOutlet]="scaleControl" /></div>
+      </app-settings-field>
+      <app-settings-field [label]="'settings.ratingPrecision' | translate">
+        <div class="w-[300px]"><ng-container [ngTemplateOutlet]="precisionControl" /></div>
+      </app-settings-field>
+      <app-settings-field [label]="'profile.defaultPlatform' | translate">
+        <select
+          (change)="setPlatform($any($event.target).value)"
+          class="h-10 w-[300px] rounded-lg border border-border bg-bg px-3 text-label text-text"
+          [attr.aria-label]="'profile.defaultPlatform' | translate"
+          data-platform-select
+        >
+          @for (group of platformGroups(); track group.family) {
+            <optgroup [label]="'platformFamily.' + group.family | translate">
+              @for (p of group.platforms; track p.id) {
+                <option [value]="p.id" [selected]="p.id === defaultPlatformId()">{{ platformLabel(p.name) | translate }}</option>
+              }
+            </optgroup>
+          }
+        </select>
+      </app-settings-field>
+      @if (reminder.available) {
+        <div class="px-[18px] py-3.5"><ng-container [ngTemplateOutlet]="reminderControl" /></div>
+      }
+    </app-settings-group>
+
+    <app-settings-group [title]="'settings.groups.appearance' | translate" [description]="'settings.descriptions.appearance' | translate" data-group="appearance">
+      <app-settings-field [label]="'profile.theme' | translate">
+        <div class="w-[300px]"><ng-container [ngTemplateOutlet]="themeControl" /></div>
+      </app-settings-field>
+      <app-settings-field [label]="'profile.motion' | translate">
+        <div class="w-[300px]"><ng-container [ngTemplateOutlet]="motionControl" /></div>
+      </app-settings-field>
+      <app-settings-field [label]="'profile.language' | translate">
+        <div class="w-[300px]"><ng-container [ngTemplateOutlet]="languageControl" /></div>
+      </app-settings-field>
+    </app-settings-group>
+
+    <app-settings-group [title]="'settings.groups.app' | translate" [description]="'settings.descriptions.app' | translate" data-group="app">
+      @if (androidApp.available) {
+        <app-settings-field [label]="'profile.androidApp' | translate" [hint]="'profile.androidAppHint' | translate">
+          <ng-container [ngTemplateOutlet]="androidControl" />
+        </app-settings-field>
+      }
+      @if (showShortcut()) {
+        <app-settings-field [label]="'profile.app' | translate" [hint]="'profile.appHint' | translate">
+          <ng-container [ngTemplateOutlet]="shortcutControl" />
+        </app-settings-field>
+      }
+      <app-settings-field [label]="'profile.export.label' | translate" [hint]="'settings.exportHint' | translate">
+        <div class="flex gap-2"><ng-container [ngTemplateOutlet]="exportControl" /></div>
+      </app-settings-field>
+      <app-settings-field [label]="'settings.accounts' | translate" [hint]="'settings.accountsHint' | translate">
+        <a routerLink="/sync" class="btn btn-secondary btn-md" data-sync-link>{{ 'settings.goToSync' | translate }}</a>
+      </app-settings-field>
+    </app-settings-group>
+  } @else {
+    <app-settings-group [title]="'settings.groups.ratings' | translate" data-group="ratings">
+      <button appSettingsRow type="button" aria-haspopup="dialog" [label]="'settings.ratings' | translate" [value]="exampleRating() + ' ' + exampleMax()" (click)="sheet.set('ratings')" data-row="ratings"></button>
+      <button appSettingsRow type="button" aria-haspopup="dialog" [label]="'profile.defaultPlatform' | translate" [value]="platformKey() | translate" (click)="sheet.set('platform')" data-row="platform"></button>
+      @if (reminder.available) {
+        <button
+          appSettingsRow
+          type="button"
+          aria-haspopup="dialog"
+          [label]="'profile.reminder.label' | translate"
+          [value]="preferences.diaryReminder() ? preferences.diaryReminderTime() : ('settings.off' | translate)"
+          (click)="sheet.set('reminder')"
+          data-row="reminder"
+        ></button>
+      }
+    </app-settings-group>
+
+    <app-settings-group [title]="'settings.groups.appearance' | translate" data-group="appearance">
+      <button appSettingsRow type="button" aria-haspopup="dialog" [label]="'profile.theme' | translate" [value]="themeKey() | translate" (click)="sheet.set('theme')" data-row="theme"></button>
+      <button appSettingsRow type="button" aria-haspopup="dialog" [label]="'profile.motion' | translate" [value]="motionKey() | translate" (click)="sheet.set('motion')" data-row="motion"></button>
+      <button appSettingsRow type="button" aria-haspopup="dialog" [label]="'profile.language' | translate" [value]="languageKey() | translate" (click)="sheet.set('language')" data-row="language"></button>
+    </app-settings-group>
+    <p class="-mt-3 px-1 text-xs leading-normal text-muted" data-device-note>{{ 'settings.deviceNote' | translate }}</p>
+
+    <app-settings-group [title]="'settings.groups.account' | translate" data-group="account">
+      @if (user(); as u) {
+        <button appSettingsRow type="button" aria-haspopup="dialog" [label]="'profile.username' | translate" [value]="displayName()!" (click)="startEditName()" data-row="name"></button>
+        <!-- Nothing to change here, so no chevron. -->
+        <div class="flex min-h-[52px] items-center justify-between gap-3 px-3.5 py-2 text-body">
+          {{ 'profile.email' | translate }}
+          <ng-container [ngTemplateOutlet]="email" />
+        </div>
+        <a
+          appSettingsRow
+          [label]="'profile.password' | translate"
+          [value]="(u.hasPassword ? 'profile.changePassword' : 'profile.createPassword') | translate"
+          [routerLink]="isDemo() ? null : '/forgot-password'"
+          [queryParams]="{ email: u.email }"
+          (click)="onPasswordLink()"
+          data-password-link
+        ></a>
+      } @else {
+        <div class="p-3.5"><app-skeleton class="h-[120px] rounded-[10px]" /></div>
+      }
+    </app-settings-group>
+
+    <app-settings-group [title]="'settings.groups.app' | translate" data-group="app">
+      <a
+        appSettingsRow
+        routerLink="/sync"
+        [label]="'nav.sync' | translate"
+        [value]="pendingCount() > 0 ? ('settings.pending' | translate: { count: pendingCount() }) : ''"
+        data-sync-link
+      ></a>
+      <button appSettingsRow type="button" aria-haspopup="dialog" [label]="'profile.export.label' | translate" [value]="'settings.exportFormats' | translate" (click)="sheet.set('export')" data-row="export"></button>
+      @if (androidApp.available) {
+        <button appSettingsRow type="button" aria-haspopup="dialog" [label]="'profile.androidApp' | translate" (click)="sheet.set('android')" data-row="android"></button>
+      }
+      @if (showShortcut()) {
+        <button
+          appSettingsRow
+          type="button"
+          aria-haspopup="dialog"
+          [label]="'profile.app' | translate"
+          [value]="installPrompt.canInstall() || installPrompt.showIosHint() ? '' : ('profile.appInstalled' | translate)"
+          (click)="sheet.set('shortcut')"
+          data-row="shortcut"
+        ></button>
+      }
+    </app-settings-group>
+  }
+
+  <div class="flex flex-col gap-2.5 md:flex-row-reverse md:gap-3">
+    <button type="button" (click)="logout()" class="btn btn-secondary min-h-12 px-4 md:min-h-10" data-logout>{{ 'nav.logout' | translate }}</button>
+    <button
+      type="button"
+      (click)="deleteOpen.set(true)"
+      [disabled]="!user()"
+      aria-haspopup="dialog"
+      class="btn min-h-12 px-4 text-danger hover:bg-danger-bg md:min-h-10"
+      data-delete-account
+    >
+      {{ 'settings.deleteAccount' | translate }}
+    </button>
+  </div>
+</main>
+
+@if (deleteOpen() && user(); as u) {
+  <app-delete-account-dialog [user]="u" (closed)="deleteOpen.set(false)" />
+}
+
+@if (avatarOpen() && user(); as u) {
+  <app-modal-sheet viewOnly [title]="'profile.avatar.title' | translate" (closed)="avatarOpen.set(false)">
+    <p class="mb-3 text-xs text-muted">{{ 'profile.avatar.hint' | translate }}</p>
+    <app-avatar-picker
+      [selected]="u.avatar"
+      [name]="displayName()"
+      [exclusive]="u.exclusiveAvatars"
+      [disabled]="savingAvatar()"
+      [attr.aria-busy]="savingAvatar()"
+      (picked)="setAvatar($event)"
+    />
+  </app-modal-sheet>
+}
+
+<!-- Phones: one sheet per row, with the control web shows in place. -->
+@switch (sheet()) {
+  @case ('ratings') {
+    <app-modal-sheet viewOnly [title]="'settings.ratings' | translate" (closed)="sheet.set(null)">
+      <div class="flex flex-col gap-5">
+        <div class="overflow-hidden rounded-xl"><ng-container [ngTemplateOutlet]="example" /></div>
+        <div class="flex flex-col gap-2">
+          <p class="text-label font-medium text-text-3">{{ 'settings.ratingScale' | translate }}</p>
+          <ng-container [ngTemplateOutlet]="scaleControl" />
+        </div>
+        <div class="flex flex-col gap-2">
+          <p class="text-label font-medium text-text-3">{{ 'settings.ratingPrecision' | translate }}</p>
+          <ng-container [ngTemplateOutlet]="precisionControl" />
+        </div>
+        <p class="text-label leading-normal text-muted">{{ 'settings.ratingsNote' | translate }}</p>
+      </div>
+    </app-modal-sheet>
+  }
+  @case ('platform') {
+    <app-modal-sheet viewOnly [title]="'profile.defaultPlatform' | translate" (closed)="sheet.set(null)">
+      <div class="flex flex-col gap-5" role="radiogroup" [attr.aria-label]="'profile.defaultPlatform' | translate">
+        @for (group of platformGroups(); track group.family) {
+          <div>
+            <p class="mb-2 text-xs font-semibold tracking-[0.08em] text-text-3 uppercase">{{ 'platformFamily.' + group.family | translate }}</p>
+            <div class="divide-y divide-divider overflow-hidden rounded-[14px] border border-card-border bg-surface">
+              @for (p of group.platforms; track p.id) {
+                <button
+                  type="button"
+                  role="radio"
+                  [attr.aria-checked]="p.id === defaultPlatformId()"
+                  (click)="pickPlatform(p.id)"
+                  class="flex min-h-12 w-full items-center justify-between gap-3 px-3.5 py-2 text-left text-body"
+                  [class.text-brand-lighter]="p.id === defaultPlatformId()"
+                >
+                  {{ platformLabel(p.name) | translate }}
+                  @if (p.id === defaultPlatformId()) {
+                    <svg [lucideIcon]="icons.check" [size]="18" aria-hidden="true"></svg>
+                  }
+                </button>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    </app-modal-sheet>
+  }
+  @case ('reminder') {
+    <app-modal-sheet viewOnly [title]="'profile.reminder.label' | translate" (closed)="sheet.set(null)">
+      <ng-container [ngTemplateOutlet]="reminderControl" />
+    </app-modal-sheet>
+  }
+  @case ('theme') {
+    <app-modal-sheet viewOnly [title]="'profile.theme' | translate" (closed)="sheet.set(null)">
+      <ng-container [ngTemplateOutlet]="themeControl" />
+    </app-modal-sheet>
+  }
+  @case ('motion') {
+    <app-modal-sheet viewOnly [title]="'profile.motion' | translate" (closed)="sheet.set(null)">
+      <ng-container [ngTemplateOutlet]="motionControl" />
+    </app-modal-sheet>
+  }
+  @case ('language') {
+    <app-modal-sheet viewOnly [title]="'profile.language' | translate" (closed)="sheet.set(null)">
+      <ng-container [ngTemplateOutlet]="languageControl" />
+    </app-modal-sheet>
+  }
+  @case ('name') {
+    <app-modal-sheet
+      [title]="'profile.username' | translate"
+      [saveLabel]="'profile.submit' | translate"
+      [saving]="submitting()"
+      (save)="submit()"
+      (closed)="cancelEditName()"
+    >
+      <form [formGroup]="form" (ngSubmit)="submit()" novalidate class="flex flex-col gap-2.5 text-sm">
+        <ng-container [ngTemplateOutlet]="nameFields" />
+      </form>
+    </app-modal-sheet>
+  }
+  @case ('android') {
+    <app-modal-sheet viewOnly [title]="'profile.androidApp' | translate" (closed)="sheet.set(null)">
+      <div class="flex flex-col gap-4">
+        <p class="text-sm leading-normal text-text-3">{{ 'profile.androidAppHint' | translate }}</p>
+        <ng-container [ngTemplateOutlet]="androidControl" />
+      </div>
+    </app-modal-sheet>
+  }
+  @case ('shortcut') {
+    <app-modal-sheet viewOnly [title]="'profile.app' | translate" (closed)="sheet.set(null)">
+      <div class="flex flex-col gap-4">
+        <p class="text-sm leading-normal text-text-3">{{ 'profile.appHint' | translate }}</p>
+        <ng-container [ngTemplateOutlet]="shortcutControl" />
+      </div>
+    </app-modal-sheet>
+  }
+  @case ('export') {
+    <app-modal-sheet viewOnly [title]="'profile.export.label' | translate" (closed)="sheet.set(null)">
+      <div class="flex flex-col gap-3">
+        <p class="text-sm leading-normal text-text-3">{{ 'settings.exportHint' | translate }}</p>
+        <ng-container [ngTemplateOutlet]="exportControl" />
+      </div>
+    </app-modal-sheet>
+  }
+}
+
+<ng-template #example>
+  <p class="flex items-center justify-between gap-4 bg-gold-card px-[18px] py-3.5 text-sm" aria-live="polite" data-rating-example>
+    <span class="text-gold-tint-fg">{{ 'settings.example' | translate: { rating: exampleInput() } }}</span>
+    <span class="shrink-0 font-mono text-text-3"><b class="text-title font-semibold text-gold">{{ exampleRating() }}</b> {{ exampleMax() }}</span>
+  </p>
+</ng-template>
+
+<ng-template #scaleControl>
+  <app-segmented
+    stretch
+    class="font-mono"
+    [attr.aria-label]="'settings.ratingScale' | translate"
+    [options]="scaleOptions"
+    [value]="preferences.ratingScale()"
+    (valueChange)="preferences.setRatingScale($event)"
+    data-control="scale"
+  />
+</ng-template>
+
+<ng-template #precisionControl>
+  <app-segmented
+    stretch
+    class="font-mono"
+    [attr.aria-label]="'settings.ratingPrecision' | translate"
+    [options]="precisionOptions"
+    [value]="preferences.ratingPrecision()"
+    (valueChange)="preferences.setRatingPrecision($event)"
+    data-control="precision"
+  />
+</ng-template>
+
+<ng-template #themeControl>
+  <app-segmented
+    stretch
+    [attr.aria-label]="'profile.theme' | translate"
+    [options]="themeOptions"
+    [value]="theme.preference()"
+    (valueChange)="theme.setPreference($event)"
+    data-control="theme"
+  />
+</ng-template>
+
+<ng-template #motionControl>
+  <app-segmented
+    stretch
+    [attr.aria-label]="'profile.motion' | translate"
+    [options]="motionOptions"
+    [value]="preferences.motion()"
+    (valueChange)="preferences.setMotion($event)"
+    data-control="motion"
+  />
+</ng-template>
+
+<ng-template #languageControl>
+  <app-segmented
+    stretch
+    [attr.aria-label]="'profile.language' | translate"
+    [options]="languageOptions"
+    [value]="preferences.language()"
+    (valueChange)="setLanguage($event)"
+    data-control="language"
+  />
+</ng-template>
+
+<ng-template #reminderControl>
+  <div data-diary-reminder class="flex flex-col gap-3 text-sm">
+    <div class="flex items-center justify-between gap-4">
+      <span id="pref-reminder" class="font-medium">{{ 'profile.reminder.label' | translate }}</span>
+      <button
+        type="button"
+        role="switch"
+        aria-labelledby="pref-reminder"
+        [attr.aria-checked]="preferences.diaryReminder()"
+        [disabled]="reminderBusy()"
+        (click)="toggleReminder()"
+        class="tap-area relative inline-flex h-[26px] w-11 shrink-0 items-center rounded-full transition-colors disabled:opacity-60"
+        [class]="preferences.diaryReminder() ? 'bg-brand' : 'bg-border'"
+      >
+        <span
+          class="absolute top-[3px] left-[3px] size-5 rounded-full transition-transform"
+          [class]="preferences.diaryReminder() ? 'translate-x-[18px] bg-white' : 'bg-muted'"
+        ></span>
+      </button>
+    </div>
+    @if (preferences.diaryReminder()) {
+      <label class="flex items-center justify-between gap-4">
+        <span class="text-text-3">{{ 'profile.reminder.time' | translate }}</span>
+        <input
+          type="time"
+          class="h-11 rounded-lg border border-border bg-bg px-3 font-mono text-label text-text md:h-10"
+          [value]="preferences.diaryReminderTime()"
+          [disabled]="reminderBusy()"
+          (change)="setReminderTime($any($event.target).value)"
+        />
+      </label>
+    }
+    <p class="text-xs leading-normal text-muted">{{ 'profile.reminder.hint' | translate }}</p>
+  </div>
+</ng-template>
+
+<ng-template #androidControl>
+  <a
+    [href]="androidApp.url"
+    target="_blank"
+    rel="noopener"
+    (click)="androidApp.open($event)"
+    class="btn btn-secondary min-h-11 px-4 md:min-h-10"
+    data-android-app
+  >
+    <svg [lucideIcon]="icons.install" [size]="16" aria-hidden="true"></svg>
+    {{ androidApp.labelKey | translate }}
+  </a>
+</ng-template>
+
+<ng-template #shortcutControl>
+  @if (installPrompt.canInstall()) {
+    <button type="button" (click)="installPrompt.install()" class="btn btn-secondary min-h-11 px-4 md:min-h-10" data-install>
+      <svg [lucideIcon]="icons.install" [size]="16" aria-hidden="true"></svg>
+      {{ 'profile.installApp' | translate }}
+    </button>
+  } @else if (installPrompt.showIosHint()) {
+    <span class="text-sm text-text-2">{{ 'profile.installIosHint' | translate }}</span>
+  } @else {
+    <span class="text-sm text-text-3">{{ 'profile.appInstalled' | translate }}</span>
+  }
+</ng-template>
+
+<ng-template #exportControl>
+  <button type="button" (click)="exportData('csv')" [disabled]="exporting() !== null" class="btn btn-secondary min-h-11 px-4 md:min-h-10" data-export="csv">
+    {{ (exporting() === 'csv' ? 'profile.export.exporting' : 'profile.export.csv') | translate }}
+  </button>
+  <button type="button" (click)="exportData('markdown')" [disabled]="exporting() !== null" class="btn btn-secondary min-h-11 px-4 md:min-h-10" data-export="markdown">
+    {{ (exporting() === 'markdown' ? 'profile.export.exporting' : 'profile.export.markdown') | translate }}
+  </button>
+</ng-template>
+
+<ng-template #email>
+  <span class="flex min-w-0 items-center gap-2 text-sm text-text-3">
+    <span class="truncate" [title]="user()?.email">{{ user()?.email }}</span>
+    @if (user()?.googleLinked) {
+      <span class="shrink-0 rounded-full border border-border px-2 py-0.5 text-caption text-text-3">Google</span>
+    }
+  </span>
+</ng-template>
+
+<ng-template #nameFields>
+  <ng-container [formGroup]="form">
+    <label for="settings-username" class="text-text-3">{{ 'profile.username' | translate }}</label>
+    <input
+      id="settings-username"
+      type="text"
+      formControlName="username"
+      autocomplete="username"
+      autocapitalize="off"
+      data-autofocus
+      class="h-[46px] w-full rounded-[10px] border border-border bg-bg px-3.5 text-lead text-text md:text-body"
+    />
+    @if (form.controls.username.touched && form.controls.username.hasError('required')) {
+      <p class="text-xs text-danger">{{ 'profile.usernameRequired' | translate }}</p>
+    } @else {
+      <p class="text-xs" [class]="form.controls.username.touched && form.controls.username.invalid ? 'text-danger' : 'text-muted'">
+        {{ 'auth.register.usernameHint' | translate }}
+      </p>
+    }
+    @if (errorKey(); as key) {
+      <p class="text-xs text-danger" role="alert">{{ key | translate }}</p>
+    }
+  </ng-container>
+</ng-template>

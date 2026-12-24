@@ -43,7 +43,7 @@
       "sent": "Si ese email existe, te hemos enviado un enlace de recuperación.",
       "backToLogin": "Volver a iniciar sesión",
       "subtitle": "Te enviaremos un enlace para crear una contraseña nueva.",
-      "backToProfile": "Volver al perfil"
+      "backToSettings": "Volver a Ajustes"
     },
     "resetPassword": {
       "title": "Nueva contraseña",
@@ -218,33 +218,51 @@
       "since": "esperando desde {{date}}"
     }
   },
+  "settings": {
+    "title": "Ajustes",
+    "changeAvatar": "Cambiar avatar",
+    "groups": {
+      "account": "Cuenta",
+      "ratings": "Notas y partidas",
+      "appearance": "Aspecto",
+      "app": "App y datos"
+    },
+    "descriptions": {
+      "account": "Cómo entras en Pytra.",
+      "ratings": "Cómo puntúas y qué sale ya elegido al crear una partida. Se guarda en este dispositivo.",
+      "appearance": "Cómo se ve Pytra. Se guarda en este dispositivo.",
+      "app": "Llévate Pytra al móvil o tus datos a otro sitio."
+    },
+    "example": "Una nota de {{rating}} se verá así",
+    "ratings": "Notas",
+    "ratingScale": "Escala",
+    "ratingPrecision": "Decimales",
+    "ratingsNote": "Tus notas guardadas no cambian. Las nuevas se escriben en esta escala.",
+    "off": "Desactivado",
+    "deviceNote": "Las notas, la plataforma y el aspecto se guardan en este dispositivo.",
+    "exportHint": "Una copia de tu biblioteca, partidas y notas.",
+    "exportFormats": "CSV o Markdown",
+    "accounts": "Cuentas conectadas",
+    "accountsHint": "Steam, PlayStation, Android y Obsidian.",
+    "goToSync": "Ir a Sincronizar",
+    "pending": "{{count}} por revisar",
+    "deleteAccount": "Borrar cuenta…"
+  },
   "profile": {
-    "title": "Perfil",
     "email": "Email",
     "username": "Nombre",
     "submit": "Guardar",
     "saved": "Nombre de usuario actualizado.",
     "usernameTaken": "Ese usuario ya está en uso.",
     "usernameRequired": "El usuario es obligatorio.",
-    "preferences": "Preferencias",
     "theme": "Tema",
     "motion": "Animaciones",
     "memberSince": "En Pytra desde {{date}}",
-    "sectionsLabel": "Secciones del perfil",
-    "sections": {
-      "account": "Cuenta",
-      "achievements": "Logros",
-      "preferences": "Preferencias",
-      "data": "Datos"
-    },
     "password": "Contraseña",
     "changePassword": "Cambiar",
     "noPassword": "Entras con Google: no tienes contraseña.",
     "createPassword": "Crear contraseña",
-    "ratingPrecision": "Notas con decimales",
-    "ratingScale": "Escala de notas",
     "defaultPlatform": "Plataforma por defecto",
-    "preferencesHint": "Las preferencias se guardan en este dispositivo.",
     "avatar": {
       "title": "Avatar",
       "hint": "Elige cómo te verás en Pytra.",
@@ -406,12 +424,10 @@
       }
     },
     "delete": {
-      "label": "Borrar cuenta",
-      "open": "Borrar…",
       "title": "Borrar cuenta",
       "submit": "Borrar mi cuenta",
       "deleting": "Borrando…",
-      "warning": "Se borrarán para siempre tus juegos, partidas, sagas, notas anuales y la vinculación con Steam. No se puede deshacer.",
+      "warning": "Se borrarán para siempre tus juegos, partidas, sagas, notas anuales y la vinculación con Steam y PlayStation. No se puede deshacer.",
       "exportHint": "Si quieres conservar tus datos, expórtalos antes desde «Exportar todo».",
       "confirmLabel": "Escribe {{username}} para confirmar",
       "password": "Contraseña actual",
@@ -719,7 +735,7 @@
     "sagas": "Sagas",
     "stats": "Estadísticas",
     "sync": "Sincronizar",
-    "profile": "Perfil",
+    "settings": "Ajustes",
     "search": "Buscar",
     "newRunAria": "Nueva partida",
     "account": "Cuenta",
@@ -1573,8 +1589,6 @@
       "unlocked": "Desbloqueados",
       "locked": "Pendientes"
     },
-    "showAll": "Ver todos ({{total}})",
-    "showLess": "Ver menos",
     "noneUnlocked": "Aún no has desbloqueado logros. ¡Registra tu primera partida!",
     "emptyFilter": "No hay logros en este filtro."
   },

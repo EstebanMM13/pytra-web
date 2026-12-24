@@ -37,7 +37,8 @@ const PAGES: (SearchPage & { icon: LucideIconInput })[] = [
   { path: '/sagas', labelKey: 'nav.sagas', icon: ICONS.sagas },
   { path: '/diary', labelKey: 'nav.diary', icon: ICONS.calendarDays },
   { path: '/sync', labelKey: 'nav.sync', icon: ICONS.refreshCw },
-  { path: '/profile', labelKey: 'nav.profile', icon: ICONS.user },
+  { path: '/achievements', labelKey: 'achievements.title', icon: ICONS.trophy },
+  { path: '/settings', labelKey: 'nav.settings', icon: ICONS.user },
 ];
 
 const GROUP_LABEL_KEYS: Record<SearchGroupKind, string> = {

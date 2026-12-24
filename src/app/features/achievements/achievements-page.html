@@ -1,0 +1,62 @@
+<app-navbar />
+
+<main class="mx-auto flex max-w-7xl flex-col gap-4 px-5 pt-3 pb-10 md:gap-6 md:px-6 md:pt-10 md:pb-12 lg:px-10">
+  <header class="flex flex-col gap-3 md:gap-4">
+    <div class="flex items-baseline justify-between gap-4">
+      <h1 class="font-display text-stat font-bold tracking-[-0.03em] md:text-display md:tracking-[-0.035em]">{{ 'achievements.title' | translate }}</h1>
+      @if (store.total(); as total) {
+        <span class="shrink-0 font-mono text-sm text-muted md:text-base" data-achievements-count>
+          {{ 'achievements.count' | translate: { unlocked: store.unlockedCount(), total } }}
+        </span>
+      }
+    </div>
+    @if (store.total()) {
+      <div
+        class="h-1.5 overflow-hidden rounded-full bg-divider"
+        role="progressbar"
+        [attr.aria-valuenow]="store.unlockedPercent()"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        [attr.aria-label]="'achievements.progress' | translate"
+      >
+        <span class="bar-fill block h-full rounded-full bg-linear-to-r from-brand to-gold" [style.width.%]="store.unlockedPercent()"></span>
+      </div>
+      <div class="md:w-[420px]">
+        <app-segmented stretch [attr.aria-label]="'achievements.filter.label' | translate" [options]="filterOptions" [(value)]="filter" />
+      </div>
+    }
+  </header>
+
+  @if (store.achievements(); as list) {
+    @if (list.length) {
+      @for (group of groups(); track group.category) {
+        <section
+          class="rounded-[14px] border border-card-border card-glass p-4 md:p-[22px]"
+          [attr.aria-labelledby]="'achievements-' + group.category"
+          [attr.data-category]="group.category"
+        >
+          <div class="mb-3.5 flex items-center justify-between gap-3">
+            <h2 class="font-display text-lg font-bold tracking-[-0.02em]" [id]="'achievements-' + group.category">
+              {{ 'achievements.categories.' + group.category | translate }}
+            </h2>
+            <span class="font-mono text-xs text-muted">{{ group.unlocked }}/{{ group.items.length }}</span>
+          </div>
+          <ul class="grid grid-cols-2 gap-x-3 gap-y-3.5 md:gap-x-6 md:gap-y-4 lg:grid-cols-3">
+            @for (badge of group.items; track badge.id) {
+              <li class="min-w-0" [class.col-span-full]="badge.id === legendId">
+                <app-achievement-badge [compact]="!wide()" [achievement]="badge" [unlockedOn]="unlockDate(badge)" />
+              </li>
+            }
+          </ul>
+        </section>
+      } @empty {
+        <p class="text-sm text-muted">{{ emptyKey() | translate }}</p>
+      }
+    } @else {
+      <p class="text-sm text-muted">{{ 'common.noData' | translate }}</p>
+    }
+  } @else {
+    <app-skeleton class="h-[180px] rounded-[14px]" />
+    <app-skeleton class="h-[180px] rounded-[14px]" />
+  }
+</main>
