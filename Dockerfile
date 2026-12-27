@@ -7,7 +7,7 @@ COPY . .
 RUN npm run build
 
 # Runtime stage: serve static files with nginx, listening on $PORT.
-FROM nginx:1.27-alpine
+FROM nginx:1.30-alpine
 ENV PORT=8080
 # The official image runs envsubst on /etc/nginx/templates/*.template at startup.
 COPY nginx.conf.template /etc/nginx/templates/default.conf.template

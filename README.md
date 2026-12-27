@@ -71,7 +71,7 @@ npm start          # ng serve on http://localhost:4200
 | i18n | @ngx-translate/core 18, `public/i18n/es.json` and `en.json` (Spanish by default) |
 | Mobile | Capacitor 8.5 (Android): `app`, `browser`, `filesystem`, `share`, `local-notifications`, plus a native APK installer plugin for in-app updates |
 | Tests | Vitest 5 + jsdom (through `ng test`) |
-| Serving | nginx 1.27 (Docker), Node 24 build stage |
+| Serving | nginx 1.30 (Docker), Node 24 build stage |
 
 ## Project structure
 
@@ -153,7 +153,7 @@ docker run -p 8080:8080 pytra-web
 
 - **SPA fallback:** unknown routes serve `index.html` (`Cache-Control: no-cache`).
 - **Long caching** for content-hashed `.js`/`.css` (`1y`, `immutable`).
-- **Security headers** on every response: `Content-Security-Policy` (`script-src 'self'`, `frame-ancestors 'none'`, API-only `connect-src`), `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options: DENY`, `Permissions-Policy`.
+- **Security headers** on every response: `Content-Security-Policy` (`script-src 'self'`, `frame-ancestors 'none'`, API-only `connect-src`), `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options: DENY`, `Strict-Transport-Security` (1 year), `Permissions-Policy`.
 - gzip for text assets.
 
 Critical CSS inlining is disabled in `angular.json` so the build emits no inline scripts and the strict `script-src` holds.
@@ -182,6 +182,8 @@ git tag v1.2.0 && git push --tags  # CI publishes the signed APK as a GitHub rel
 **In-app updates.** At launch the app checks the latest GitHub release and offers to download and install the new APK.
 
 **How login works on Android:** Google rejects OAuth in embedded WebViews, so Google login and Steam linking open in a Custom Tab with `client=android`. The API finishes by redirecting to `com.estebanmm13.pytra://oauth-callback?code=...`; the app catches that deep link, closes the tab and routes to `/oauth-callback`, which exchanges the one-time code for a JWT. Another app could register the same scheme, so the login uses PKCE (`core/pkce.ts`): the code only works with the verifier this app kept, and a code of a login the app did not start is refused. Linking Steam never signs in: it returns a `linkCode` that the app confirms with the session it already has. On the web, the same flows use a normal full-page redirect.
+
+**No backups.** `allowBackup="false"` and the extraction rules keep the session token out of cloud backups and phone-to-phone transfers, so a new phone asks to sign in again.
 
 The Android WebView origin is `https://localhost`, which the API allows in CORS by default.
 
