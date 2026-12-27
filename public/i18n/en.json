@@ -54,6 +54,7 @@
       "invalidLink": "This reset link is invalid or has already been used.",
       "requestNew": "Request a new link",
       "passwordTooShort": "The password must be at least 8 characters.",
+      "passwordTooLong": "The password is too long: 72 characters at most, or fewer if it has accents or emojis.",
       "subtitle": "Choose a new password for your account."
     },
     "oauthCallback": {
@@ -1620,6 +1621,8 @@
     "concurrentEdit": "It was saved from somewhere else at the same time. Try again.",
     "platformCatalogFull": "The custom platform limit has been reached.",
     "platformRateLimited": "You created several platforms in a row. Wait a bit before adding another.",
+    "genreCatalogFull": "The genre limit has been reached.",
+    "genreRateLimited": "You created several genres in a row. Wait a bit before adding another.",
     "invalidPlatform": "That platform doesn't exist. Reload and pick another.",
     "invalidYear": "That year isn't valid.",
     "field": "{{field}}: {{message}}",

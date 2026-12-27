@@ -1,9 +1,10 @@
 import { Component, inject, signal } from '@angular/core';
-import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AuthShell } from '../auth-shell';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AuthService } from '../../../core/services/auth.service';
+import { newPasswordErrorKey, newPasswordValidators } from '../../../core/validators/password';
 
 @Component({
   selector: 'app-reset-password',
@@ -18,8 +19,10 @@ export class ResetPassword {
   private readonly token = this.route.snapshot.queryParamMap.get('token') ?? '';
 
   readonly form = this.fb.group({
-    newPassword: this.fb.control('', [Validators.required, Validators.minLength(8)]),
+    newPassword: this.fb.control('', newPasswordValidators),
   });
+
+  protected readonly passwordErrorKey = newPasswordErrorKey;
 
   readonly submitting = signal(false);
   readonly success = signal(false);

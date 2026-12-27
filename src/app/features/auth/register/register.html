@@ -64,7 +64,7 @@
           </button>
         </div>
         @if (form.controls.password.touched && form.controls.password.invalid) {
-          <span class="text-xs text-danger">{{ 'auth.resetPassword.passwordTooShort' | translate }}</span>
+          <span class="text-xs text-danger">{{ passwordErrorKey(form.controls.password) | translate }}</span>
         }
       </label>
 

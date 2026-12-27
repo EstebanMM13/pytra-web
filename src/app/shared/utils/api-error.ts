@@ -16,6 +16,8 @@ const MESSAGE_KEYS: Record<string, string> = {
   'Year note was saved concurrently, retry': 'errors.concurrentEdit',
   PLATFORM_CATALOG_FULL: 'errors.platformCatalogFull',
   PLATFORM_RATE_LIMITED: 'errors.platformRateLimited',
+  GENRE_CATALOG_FULL: 'errors.genreCatalogFull',
+  GENRE_RATE_LIMITED: 'errors.genreRateLimited',
   EXPORT_RATE_LIMITED: 'profile.export.rateLimited',
   INVALID_PLATFORM: 'errors.invalidPlatform',
   PLATFORM_HOURS_EXCEED_TOTAL: 'game.online.platformHoursExceed',

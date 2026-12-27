@@ -54,6 +54,7 @@
       "invalidLink": "Este enlace de restablecimiento no es válido o ya se ha usado.",
       "requestNew": "Solicitar un enlace nuevo",
       "passwordTooShort": "La contraseña debe tener al menos 8 caracteres.",
+      "passwordTooLong": "La contraseña es demasiado larga: como máximo 72 caracteres, o menos si lleva tildes, eñes o emojis.",
       "subtitle": "Elige una contraseña nueva para tu cuenta."
     },
     "oauthCallback": {
@@ -1620,6 +1621,8 @@
     "concurrentEdit": "Se guardó a la vez desde otro sitio. Inténtalo de nuevo.",
     "platformCatalogFull": "Se ha alcanzado el máximo de plataformas personalizadas.",
     "platformRateLimited": "Has creado varias plataformas seguidas. Espera un poco antes de añadir otra.",
+    "genreCatalogFull": "Se ha alcanzado el máximo de géneros.",
+    "genreRateLimited": "Has creado varios géneros seguidos. Espera un poco antes de añadir otro.",
     "invalidPlatform": "Esa plataforma no existe. Recarga y elige otra.",
     "invalidYear": "Ese año no es válido.",
     "field": "{{field}}: {{message}}",

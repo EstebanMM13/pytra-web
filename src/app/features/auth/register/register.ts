@@ -6,6 +6,7 @@ import { RouterLink } from '@angular/router';
 import { AuthShell } from '../auth-shell';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AuthService } from '../../../core/services/auth.service';
+import { newPasswordErrorKey, newPasswordValidators } from '../../../core/validators/password';
 import { usernameValidators } from '../../../core/validators/username';
 import { ResendVerification } from '../../../shared/resend-verification/resend-verification';
 
@@ -24,8 +25,10 @@ export class Register {
   readonly form = this.fb.group({
     username: this.fb.control('', usernameValidators),
     email: this.fb.control('', [Validators.required, Validators.email]),
-    password: this.fb.control('', [Validators.required, Validators.minLength(8)]),
+    password: this.fb.control('', newPasswordValidators),
   });
+
+  protected readonly passwordErrorKey = newPasswordErrorKey;
 
   readonly submitting = signal(false);
   /** Email the verification link was sent to; set once registration succeeds. */

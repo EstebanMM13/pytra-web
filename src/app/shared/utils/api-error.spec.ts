@@ -21,6 +21,12 @@ describe('describeApiError', () => {
     expect(describeApiError(httpError(409, { message: 'PLATFORM_CATALOG_FULL' }), fallback)?.key).toBe(
       'errors.platformCatalogFull',
     );
+    expect(describeApiError(httpError(429, { message: 'GENRE_RATE_LIMITED' }), fallback)?.key).toBe(
+      'errors.genreRateLimited',
+    );
+    expect(describeApiError(httpError(409, { message: 'GENRE_CATALOG_FULL' }), fallback)?.key).toBe(
+      'errors.genreCatalogFull',
+    );
     expect(describeApiError(httpError(429, { message: 'PLATFORM_RATE_LIMITED' }), fallback)?.key).toBe(
       'errors.platformRateLimited',
     );
