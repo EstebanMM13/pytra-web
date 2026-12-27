@@ -1,6 +1,7 @@
 import { Injectable, InjectionToken, NgZone, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { isNativePlatform } from '../native-platform';
+import { startPkce } from '../pkce';
 
 /** Custom-scheme callback the API redirects to when a login/link flow was started from the app. */
 const NATIVE_CALLBACK_PROTOCOL = 'com.estebanmm13.pytra:';
@@ -85,8 +86,9 @@ export class NativeOAuthService {
   /**
    * Opens an external login flow: Custom Tab on native, full-page navigation on web. Never
    * rejects: if the Custom Tab cannot open, it falls back to navigating the app's own page.
+   * `pkce` is for flows that end in a sign-in: on native it protects their one-time code.
    */
-  async openExternalFlow(url: string): Promise<void> {
+  async openExternalFlow(url: string, { pkce = false } = {}): Promise<void> {
     if (!this.isNative) {
       this.platform.navigate(url);
       return;
@@ -94,7 +96,8 @@ export class NativeOAuthService {
     const separator = url.includes('?') ? '&' : '?';
     try {
       const { Browser } = await importWithRetry(this.platform.loadBrowser, '@capacitor/browser');
-      await Browser.open({ url: `${url}${separator}${NATIVE_CLIENT_PARAM}` });
+      const challenge = pkce ? `&code_challenge=${await startPkce()}` : '';
+      await Browser.open({ url: `${url}${separator}${NATIVE_CLIENT_PARAM}${challenge}` });
     } catch (error) {
       console.error('Custom Tab unavailable, opening the flow in the app', error);
       this.platform.navigate(url);
@@ -123,7 +126,9 @@ export class NativeOAuthService {
     const queryParams: Record<string, string> = {};
     const code = params.get('code');
     const error = params.get('error');
+    const linkCode = params.get('linkCode');
     if (code) queryParams['code'] = code;
+    if (linkCode) queryParams['linkCode'] = linkCode;
     if (error) queryParams['error'] = error;
     // Forwarded as-is: /oauth-callback only honours whitelisted values.
     const next = params.get('next');

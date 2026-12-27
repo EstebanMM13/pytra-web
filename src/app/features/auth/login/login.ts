@@ -88,6 +88,6 @@ export class Login {
   }
 
   loginWithGoogle(): void {
-    void this.nativeOAuth.openExternalFlow(`${API_ORIGIN}/oauth2/authorization/google`);
+    void this.nativeOAuth.openExternalFlow(`${API_ORIGIN}/oauth2/authorization/google`, { pkce: true });
   }
 }

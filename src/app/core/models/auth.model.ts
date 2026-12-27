@@ -34,4 +34,6 @@ export interface ResetPasswordRequest {
 
 export interface ExchangeCodeTokenRequest {
   code: string;
+  /** PKCE verifier (Android app, see `pkce.ts`). */
+  codeVerifier?: string;
 }

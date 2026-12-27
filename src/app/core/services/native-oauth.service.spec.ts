@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
+import { pendingPkceVerifier, pkceChallenge } from '../pkce';
 import { NATIVE_PLATFORM, NativeOAuthService, NativePlatform, importWithRetry } from './native-oauth.service';
 
 const CALLBACK = 'com.estebanmm13.pytra://oauth-callback?code=abc&next=/steam';
@@ -98,6 +99,23 @@ describe('NativeOAuthService', () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 
+  it('sends a PKCE challenge on native when the flow signs in', async () => {
+    await setup().openExternalFlow('https://api.example/login', { pkce: true });
+    const url = new URL(browserOpen.mock.calls[0][0].url);
+    expect(url.searchParams.get('client')).toBe('android');
+    expect(url.searchParams.get('code_challenge')).toBe(await pkceChallenge(pendingPkceVerifier()!));
+    localStorage.clear();
+  });
+
+  it('forwards the Steam link code', async () => {
+    await setup().init();
+    listeners[0]({ url: 'com.estebanmm13.pytra://oauth-callback?linkCode=abc&next=steam' });
+    expect(routerNavigate).toHaveBeenCalledWith(['/oauth-callback'], {
+      queryParams: { linkCode: 'abc', next: 'steam' },
+      replaceUrl: true,
+    });
+  });
+
   it('falls back to a page navigation when the Custom Tab cannot open', async () => {
     const loadBrowser = vi.fn(() => Promise.reject(new Error('chunk')));
     await expect(setup({ loadBrowser }).openExternalFlow('https://api.example/login')).resolves.toBeUndefined();
@@ -115,7 +133,7 @@ describe('NativeOAuthService', () => {
     const loadApp = vi.fn();
     const service = setup({ isNative: false, loadApp });
     await service.init();
-    await service.openExternalFlow('https://api.example/login');
+    await service.openExternalFlow('https://api.example/login', { pkce: true });
     expect(loadApp).not.toHaveBeenCalled();
     expect(navigate).toHaveBeenCalledWith('https://api.example/login');
   });

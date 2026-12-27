@@ -34,6 +34,14 @@ export class SteamService {
     return `${this.baseUrl}/login?state=${encodeURIComponent(token)}`;
   }
 
+  /**
+   * Last step of the link: sends back the one-time code of the callback with the user's session, so
+   * only whoever started the flow can link the account.
+   */
+  completeLink(code: string): Observable<void> {
+    return this.http.post<void>(`${this.baseUrl}/complete`, { code });
+  }
+
   getStatus(): Observable<SteamStatus> {
     return this.http.get<SteamStatus>(`${this.baseUrl}/status`);
   }

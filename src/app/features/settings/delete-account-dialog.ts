@@ -145,6 +145,6 @@ export class DeleteAccountDialog {
   /** Fresh Google login, then back to `/settings?delete=1` (see OauthCallback). */
   protected reauthenticate(): void {
     rememberPostLoginRedirect(RESUME_DELETE_ACCOUNT);
-    void this.nativeOAuth.openExternalFlow(`${API_ORIGIN}/oauth2/authorization/google`);
+    void this.nativeOAuth.openExternalFlow(`${API_ORIGIN}/oauth2/authorization/google`, { pkce: true });
   }
 }
