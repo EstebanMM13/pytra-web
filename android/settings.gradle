@@ -1,7 +1,7 @@
 // Lets Gradle download the JDK version a plugin's toolchain asks for (e.g. Java 21
 // for @capacitor/filesystem) instead of requiring it to be installed locally.
 plugins {
-    id 'org.gradle.toolchains.foojay-resolver-convention' version '0.10.0'
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
 }
 
 include ':app'
